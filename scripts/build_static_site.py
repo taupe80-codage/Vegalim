@@ -125,6 +125,12 @@ def build(out: Path, api_origin: str, base_url: str, frontend_dist: Path | None,
             manquants.append(chemin)
             continue
         ecrire(rel, html)
+    if limit:
+        # Essai : le plan du site ne cite que les pages réellement produites
+        gardes = set(chemins) - set(manquants)
+        sitemap = re.sub(r"\s*<url>.*?</url>",
+                         lambda m: m.group(0) if urlsplit(re.search(r"<loc>(.*?)</loc>", m.group(0)).group(1)).path in gardes else "",
+                         sitemap, flags=re.S)
     ecrire("sitemap.xml", sitemap)
     ecrire("robots.txt", sp.render_robots(base))
     ecrire("idees/style.css", sp.CSS)

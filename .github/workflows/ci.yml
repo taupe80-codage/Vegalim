@@ -223,10 +223,23 @@ jobs:
     needs: [test, frontend]
 
     steps:
-      - name: Checkout (avec les photos Git LFS)
+      - name: Checkout
         uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
+
+      # Photos Git LFS (≈ 220 Mo) : gardées en cache, sinon chaque exécution les
+      # retéléchargeait et entamait le quota gratuit de 10 Go par mois.
+      - name: Liste des fichiers Git LFS
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-ids
+      - name: Cache des photos
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          restore-keys: lfs-
+      - name: Récupérer les photos
+        run: git lfs pull
 
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
