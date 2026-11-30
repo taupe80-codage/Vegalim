@@ -3,7 +3,7 @@ mail_service.py — Envoi d'e-mails (SMTP), sans dépendance externe.
 
 Configuration (.env) :
   SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASSWORD,
-  SMTP_FROM (« ALIM <no-reply@exemple.fr> »), SMTP_SECURITY (starttls | ssl | none),
+  SMTP_FROM (« VEGALIM <no-reply@exemple.fr> »), SMTP_SECURITY (starttls | ssl | none),
   APP_BASE_URL (adresse de l'interface, pour les liens : https://alim.exemple.fr/ui)
 
 Sans SMTP_HOST, les e-mails ne partent pas : ils sont seulement journalisés
@@ -33,7 +33,7 @@ def _cfg() -> dict:
         "port": int(os.getenv("SMTP_PORT", "587") or 587),
         "user": os.getenv("SMTP_USER", "").strip(),
         "password": os.getenv("SMTP_PASSWORD", ""),
-        "from": os.getenv("SMTP_FROM", "").strip() or "ALIM <no-reply@localhost>",
+        "from": os.getenv("SMTP_FROM", "").strip() or "VEGALIM <no-reply@localhost>",
         "security": (os.getenv("SMTP_SECURITY", "starttls") or "starttls").lower(),
     }
 
@@ -58,8 +58,8 @@ def _html(paragraphs: list[str], link: tuple[str, str] | None) -> str:
         "<!doctype html><html lang=\"fr\"><body style=\"font-family:system-ui,sans-serif;color:#0d1f13;"
         "background:#eef5f0;padding:24px\"><div style=\"max-width:560px;margin:auto;background:#fff;"
         "border-radius:12px;padding:24px\">"
-        f"<p style=\"font-weight:700;font-size:18px;color:#1d6b40;margin:0 0 18px\">ALIM</p>{body}"
-        "<p style=\"color:#4b6f5a;font-size:12px;margin-top:28px\">Vous recevez cet e-mail car vous avez un compte ALIM. "
+        f"<p style=\"font-weight:700;font-size:18px;color:#1d6b40;margin:0 0 18px\">VEGALIM</p>{body}"
+        "<p style=\"color:#4b6f5a;font-size:12px;margin-top:28px\">Vous recevez cet e-mail car vous avez un compte VEGALIM. "
         f"Pour ne plus en recevoir : <a href=\"{html.escape(app_url('/mes-recettes'))}\">Mes recettes proposées</a>.</p>"
         "</div></body></html>"
     )

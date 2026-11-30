@@ -7,12 +7,14 @@
  */
 import { useState } from 'react';
 import { planning as planningApi, getToken } from '../api';
+import { useToast } from '../ToastContext';
 
 export default function PriceEditInline({ item, onSaved }) {
   const [open,    setOpen]    = useState(false);
   const [value,   setValue]   = useState('');
   const [saving,  setSaving]  = useState(false);
   const [error,   setError]   = useState(null);
+  const toast = useToast();
 
   // Correction réservée aux comptes connectés (le catalogue de prix est partagé)
   if (!item || item.price_unknown || !item.package_label || !getToken()) return null;
@@ -30,8 +32,14 @@ export default function PriceEditInline({ item, onSaved }) {
     if (!newPrice || newPrice <= 0) { setError('Prix invalide'); return; }
     setSaving(true); setError(null);
     try {
-      await planningApi.updatePrice(item.ingredient, item.package_label, newPrice);
-      // Mise à jour locale : recalcul prix total = n_packages × nouveau_prix_unitaire
+      const res = await planningApi.updatePrice(item.ingredient, item.package_label, newPrice);
+      // Membre : le prix part en relecture, le catalogue (partagé) ne change pas encore
+      if (res?.pending) {
+        setOpen(false);
+        toast(res.message || 'Merci : ce prix sera relu avant d’être appliqué.');
+        return;
+      }
+      // Modération : prix appliqué, recalcul local = n_packages × nouveau_prix_unitaire
       const n          = item.n_packages || 1;
       const updatedItem = {
         ...item,

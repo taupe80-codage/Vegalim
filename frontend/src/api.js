@@ -53,7 +53,12 @@ const patch = (path, body) => request('PATCH', path, body);
 
 export const auth = {
   login:          (email, password) => post('/auth/login',    { email, password }),
-  register:       (email, password, name) => post('/auth/register', { email, password, name }),
+  register:       (email, password, name, turnstile_token = '', age_15_ou_plus = false) =>
+                    post('/auth/register', { email, password, name, turnstile_token, age_15_ou_plus }),
+  deleteAccount:  ()                => request('DELETE', '/auth/account'),
+  logoutAll:      ()                => post('/auth/logout-all', {}),
+  verifyEmail:    (token)           => post('/auth/verify-email', { token }),
+  resendVerification: ()            => post('/auth/resend-verification', {}),
   me:             ()                => get('/auth/me'),
   forgotPassword: (email)           => post('/auth/forgot-password', { email }),
   resetPassword:  (token, new_password) => post('/auth/reset-password', { token, new_password }),
@@ -159,8 +164,13 @@ export const planning = {
   weekCarbon:              (payload) => post('/planning/week_carbon', payload),
   batchSession:            (payload) => post('/planning/batch_session', payload),
   shoppingListFromRecipes: (payload) => post('/planning/shopping_list_from_recipes', payload),
+  // Membre : proposition relue par la modération (réponse 202, pending: true) ;
+  // modération : appliqué tout de suite
   updatePrice: (ingredient_key, package_label, new_price) =>
     put(`/planning/prices/${encodeURIComponent(ingredient_key)}`, { package_label, new_price }),
+  priceQueue:  (status = 'submitted') => get(`/planning/prices/moderation/queue?status=${status}`),
+  priceAccept: (id, message = '') => post(`/planning/prices/moderation/${encodeURIComponent(id)}/accept`, { message }),
+  priceReject: (id, message = '') => post(`/planning/prices/moderation/${encodeURIComponent(id)}/reject`, { message }),
   seasonal:     (month)       => get(`/planning/seasonal?month=${month}`),
   exportIcs:    (payload)     => post('/planning/mealplan/export_ics', payload),
 };
@@ -172,6 +182,8 @@ export const profile = {
   update: (payload) => post('/profil/update', payload),
   // Consentement RGPD art. 9 : requis pour enregistrer l'objectif ; le révoquer l'efface
   consent: (health_consent) => patch('/profil/consent', { health_consent }),
+  // Droit d'accès et de portabilité (RGPD art. 15 et 20)
+  export:  ()               => get('/profil/export'),
   // Interactions (compte connecté) : like | unlike | view… — alimentent la personnalisation
   interaction: (recipe_id, action) => post('/profil/interaction', { recipe_id, action }),
   likes:       ()                  => get('/profil/likes'),

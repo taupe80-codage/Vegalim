@@ -96,3 +96,37 @@ def EncryptedString(length: int = 255):
             return decrypt_health(value)
 
     return _EncryptedString(length)
+
+
+def EncryptedJSON():
+    """
+    Comme EncryptedString, pour une valeur JSON (liste d'allergies…) : sérialisée
+    puis chiffrée, stockée en texte. Tolère à la lecture les valeurs enregistrées
+    en clair avant le chiffrement (re-chiffrées à la prochaine écriture).
+    Allergies chiffrées depuis le 2026-11-27 (données de santé, RGPD art. 9).
+    """
+    import json
+    from sqlalchemy import Text
+    from sqlalchemy.types import TypeDecorator
+
+    class _EncryptedJSON(TypeDecorator):
+        impl     = Text
+        cache_ok = True
+
+        def process_bind_param(self, value, dialect):
+            if value is None:
+                return None
+            return encrypt_health(json.dumps(value, ensure_ascii=False))
+
+        def process_result_value(self, value, dialect):
+            if value is None:
+                return None
+            if not isinstance(value, str):          # déjà décodé par le pilote (ancienne colonne JSON)
+                return value
+            try:
+                return json.loads(decrypt_health(value))
+            except (ValueError, TypeError):
+                logger.warning("EncryptedJSON : valeur illisible ignorée")
+                return None
+
+    return _EncryptedJSON()

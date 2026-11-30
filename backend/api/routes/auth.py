@@ -15,13 +15,16 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from backend.services.user_service    import create_user, authenticate, delete_user
 from backend.services.profile_service import delete_profile
 from backend.core.jwt_handler   import create_token
 from backend.core.auth_deps     import get_user
 from backend.core.rate_limiter  import check_rate_limit
+from backend.core.validators    import normalize_email
+from backend.db.session         import get_db
+from sqlalchemy.orm              import Session
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +123,11 @@ class UserCredentials(BaseModel):
     password: str
     name: str | None = None     # Nom d'affichage optionnel — porté par le JWT, pas stocké en DB
 
+    @field_validator("email")
+    @classmethod
+    def email_normalized(cls, v: str) -> str:
+        return normalize_email(v)
+
     @field_validator("password")
     @classmethod
     def password_strength(cls, v: str) -> str:
@@ -144,8 +152,26 @@ class UserCredentials(BaseModel):
         return v or None
 
 
+class RegisterRequest(UserCredentials):
+    # Jeton du widget Cloudflare Turnstile (vide si l'anti-robot n'est pas configuré)
+    turnstile_token: str = Field(default="", max_length=4096)
+    # Case « j'ai 15 ans ou plus et j'accepte les conditions d'utilisation » :
+    # 15 ans = âge du consentement numérique en France (loi Informatique et
+    # Libertés, art. 45). Sans la case cochée, pas de compte.
+    age_15_ou_plus: bool = False
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def email_normalized(cls, v: str) -> str:
+        return normalize_email(v)
 
 
 class ResetPasswordRequest(BaseModel):
@@ -163,19 +189,77 @@ class ResetPasswordRequest(BaseModel):
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(credentials: UserCredentials, request: Request):
-    """Crée un nouveau compte et retourne directement un token JWT."""
+def register(credentials: RegisterRequest, request: Request, background: BackgroundTasks):
+    """Crée un compte, envoie le lien de confirmation et retourne un token JWT.
+
+    Le compte sert tout de suite (profil, menus, courses) ; les contributions
+    publiques et la modération attendent la confirmation de l'adresse.
+    """
     check_rate_limit(request, limit=5, window_seconds=600)
+    if not credentials.age_15_ou_plus:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            detail="VEGALIM est réservé aux personnes de 15 ans et plus : cochez la case "
+                                   "pour confirmer votre âge et accepter les conditions d'utilisation.")
+    if not _verify_turnstile(credentials.turnstile_token,
+                             request.client.host if request.client else None):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Vérification anti-robot échouée : rechargez la page et réessayez.")
     try:
         create_user(str(credentials.email), credentials.password)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    verification = _issue_verification(str(credentials.email), background)
     # Inclure 'name' dans le JWT si fourni — retournable via GET /auth/me sans colonne DB
     token_payload: dict = {"email": str(credentials.email)}
     if credentials.name:
         token_payload["name"] = credentials.name
     token = create_token(token_payload)
-    return {"access_token": token, "token_type": "Bearer", "message": "Compte créé avec succès"}
+    response = {"access_token": token, "token_type": "Bearer", "email_verified": False,
+                "message": "Compte créé : confirmez votre adresse avec le lien reçu par e-mail."}
+    if _IS_DEV and verification:
+        response["_dev_verification_token"] = verification
+    return response
+
+
+@router.post("/verify-email")
+def verify_email(payload: VerifyEmailRequest, request: Request):
+    """Confirme l'adresse avec le jeton du lien reçu par e-mail (usage unique, 48 h)."""
+    check_rate_limit(request, limit=10, window_seconds=600)
+    email = None
+    if _RESET_DB_OK and is_db_available():
+        from backend.db.repositories import EmailVerificationRepository
+        with db_session() as db:
+            email = EmailVerificationRepository(db).consume(payload.token)
+    if not email:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Lien de confirmation invalide ou expiré : demandez-en un nouveau.")
+    from backend.services.user_service import mark_email_verified
+    if not mark_email_verified(email):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Lien de confirmation invalide ou expiré : demandez-en un nouveau.")
+    return {"message": "Adresse confirmée.", "email": email}
+
+
+@router.post("/resend-verification")
+def resend_verification(request: Request, background: BackgroundTasks,
+                        user: dict = Depends(get_user)):
+    """Renvoie le lien de confirmation (un envoi par adresse toutes les 10 minutes)."""
+    email = user["email"]
+    check_rate_limit(request, limit=3, window_seconds=3600, email=f"verify:{email}")
+    from backend.core.auth_deps import email_verified
+    from backend.db.repositories import EmailVerificationRepository
+    with db_session() as db:
+        if email_verified(email, db):
+            return {"message": "Adresse déjà confirmée.", "email_verified": True}
+        last = EmailVerificationRepository(db).last_sent_at(email)
+    response: dict = {"message": "Un nouveau lien de confirmation vient de partir.", "email_verified": False}
+    if last and datetime.now(timezone.utc) - last < timedelta(minutes=RESET_EMAIL_COOLDOWN_MINUTES):
+        response["message"] = "Un lien est déjà parti il y a moins de 10 minutes : vérifiez vos e-mails."
+        return response
+    verification = _issue_verification(email, background)
+    if _IS_DEV and verification:
+        response["_dev_verification_token"] = verification
+    return response
 
 
 @router.post("/login")
@@ -193,16 +277,25 @@ def login(credentials: UserCredentials, request: Request):
 
 
 @router.get("/me")
-def me(user: dict = Depends(get_user)):
+def me(user: dict = Depends(get_user), db: Session = Depends(get_db)):
     """Retourne les informations de l'utilisateur connecté depuis son token JWT."""
     from backend.api.routes.contributions import is_moderator
+    from backend.core.auth_deps import email_verified
     return {"email": user.get("email"), "name": user.get("name", ""),
-            "is_moderator": is_moderator(user.get("email"))}
+            "email_verified": email_verified(user.get("email"), db),
+            "is_moderator": is_moderator(user.get("email"), db)}
 
 
 @router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(user: dict = Depends(get_user)):
     """Supprime définitivement le compte (RGPD droit à l'effacement)."""
+    delete_account_data(user["email"])
+
+
+def delete_account_data(email: str) -> None:
+    """Efface le compte et ses données, comme DELETE /auth/account.
+    Sert aussi à la suppression des comptes inactifs (services/account_retention.py)."""
+    user = {"email": email}
     # Recettes proposées : propositions, photos et recettes publiées retirées.
     # Photos de plats : les publiées restent avec leur pseudo, le reste est effacé.
     # Recettes modifiées enregistrées : effacées. Corrections d'ingrédients :
@@ -220,6 +313,8 @@ def delete_account(user: dict = Depends(get_user)):
             delete_user_versions(db, user["email"])
             from backend.api.routes.ingredient_corrections import delete_user_corrections
             delete_user_corrections(db, user["email"])
+            from backend.api.routes.planning import delete_user_price_proposals
+            delete_user_price_proposals(db, user["email"])
             from backend.db.models import Notification
             db.query(Notification).filter(Notification.user_email == user["email"]).delete()
             db.commit()
@@ -229,11 +324,81 @@ def delete_account(user: dict = Depends(get_user)):
     delete_profile(user["email"])
 
 
+@router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
+def logout_all(user: dict = Depends(get_user)):
+    """Déconnecte tous les appareils : chaque jeton déjà émis est refusé."""
+    from backend.services.user_service import bump_session_version
+    bump_session_version(user["email"])
+
+
 @router.post("/refresh")
 def refresh_token(user: dict = Depends(get_user)):
     """Renouvelle un token JWT valide avant expiration."""
-    new_token = create_token({"email": user["email"]})
+    from backend.services.user_service import touch_activity
+    touch_activity(user["email"])      # compte utilisé : le délai d'inactivité repart
+    new_token = create_token({"email": user["email"], "sv": int(user.get("sv", 0))})
     return {"access_token": new_token, "token_type": "Bearer"}
+
+
+VERIFY_TTL_HOURS = 48
+
+
+def _send_verification_email(email: str, token: str) -> None:
+    """Lien de confirmation : ouvre l'interface, qui valide le jeton."""
+    from backend.services import mail_service
+    mail_service.send(
+        email,
+        "Confirmez votre adresse VEGALIM",
+        [
+            "Bienvenue sur VEGALIM. Confirmez votre adresse pour pouvoir proposer des recettes, "
+            "des photos et des avis.",
+            f"Le lien ci-dessous est valable {VERIFY_TTL_HOURS} heures et ne sert qu'une fois.",
+            "Si vous n'avez pas créé de compte, ignorez cet e-mail : sans confirmation, "
+            "le compte ne peut rien publier.",
+        ],
+        ("Confirmer mon adresse", mail_service.app_url(f"/?verifier={token}")),
+    )
+
+
+def _issue_verification(email: str, background: BackgroundTasks) -> str | None:
+    """Crée un lien de confirmation (remplace le précédent) et l'envoie en tâche
+    de fond. Retourne le jeton brut, ou None sans base de données."""
+    if not (_RESET_DB_OK and is_db_available()):
+        logger.warning("Lien de confirmation non créé (base indisponible) pour %s", email)
+        return None
+    from backend.db.repositories import EmailVerificationRepository
+    token = secrets.token_urlsafe(32)
+    with db_session() as db:
+        EmailVerificationRepository(db).store(token, email, ttl_hours=VERIFY_TTL_HOURS)
+    background.add_task(_send_verification_email, email, token)
+    return token
+
+
+def _verify_turnstile(token: str, remote_ip: str | None) -> bool:
+    """Jeton Cloudflare Turnstile du formulaire d'inscription.
+
+    Sans TURNSTILE_SECRET_KEY : contrôle désactivé (développement, tests),
+    comme sur Sciencaroma. Avec la clé : refusé si le jeton manque, si
+    Cloudflare le rejette ou ne répond pas en 5 s (on préfère refuser que
+    bloquer un fil de traitement).
+    """
+    secret = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+    if not secret:
+        return True
+    if not token:
+        return False
+    import json as _json
+    import urllib.parse
+    import urllib.request
+    data = urllib.parse.urlencode({"secret": secret, "response": token,
+                                   "remoteip": remote_ip or ""}).encode()
+    try:
+        with urllib.request.urlopen(
+                "https://challenges.cloudflare.com/turnstile/v0/siteverify", data=data, timeout=5) as r:
+            return bool(_json.loads(r.read() or b"{}").get("success"))
+    except Exception:
+        logger.exception("Vérification Turnstile impossible")
+        return False
 
 
 def _send_reset_email(email: str, token: str) -> None:
@@ -242,9 +407,9 @@ def _send_reset_email(email: str, token: str) -> None:
     link = mail_service.app_url(f"/?reinitialiser={token}")
     mail_service.send(
         email,
-        "Réinitialiser votre mot de passe ALIM",
+        "Réinitialiser votre mot de passe VEGALIM",
         [
-            "Vous avez demandé à réinitialiser le mot de passe de votre compte ALIM.",
+            "Vous avez demandé à réinitialiser le mot de passe de votre compte VEGALIM.",
             f"Le lien ci-dessous est valable {_RESET_TTL_MINUTES} minutes et ne sert qu'une fois.",
             "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : "
             "votre mot de passe actuel reste valable.",
@@ -313,6 +478,11 @@ def reset_password(payload: ResetPasswordRequest, request: Request):
             user = UserRepository(db).get_by_email(email)
             if user:
                 user.password_hash = hash_password(payload.new_password)
+                # Un jeton volé avant le changement ne doit plus servir.
+                user.session_version = (user.session_version or 0) + 1
+                # Le lien est arrivé dans cette boîte : l'adresse est confirmée.
+                if user.email_verified_at is None:
+                    user.email_verified_at = datetime.now(timezone.utc)
     else:
         from backend.services.user_service import _load, _save, _json_lock
         with _json_lock:

@@ -45,7 +45,8 @@ Référence complète et commentée : [`.env.example`](.env.example).
 | `APP_ENV` | `production` \| `development` | `development` (avertissement au démarrage) |
 | `SECRET_KEY` | Clé JWT — **bloquante en production** | clé éphémère |
 | `HEALTH_DATA_KEY` | Chiffrement Fernet des données de santé (RGPD Art. 9) — **bloquante en production** | données en clair |
-| `ADMIN_EMAILS` | Emails autorisés sur `/admin/*` (en plus d'une clé API) | vide = admin désactivé |
+| `ADMIN_EMAILS` | Emails autorisés sur `/admin/*` (en plus d'une clé API) et à la modération, une fois l'adresse confirmée | vide = admin désactivé |
+| `TURNSTILE_SECRET_KEY` | Anti-robot Cloudflare Turnstile à l'inscription (clé publique : `VITE_TURNSTILE_SITE_KEY` au build du frontend) | vide = contrôle désactivé |
 | `DATABASE_URL` | `postgresql://user:pwd@host:5432/db` | SQLite `alim_dev.db` |
 | `CORS_ORIGINS` | Origines autorisées (virgules) | `*` |
 | `REDIS_URL` | Rate limiting partagé entre workers | mémoire |
@@ -88,8 +89,9 @@ redémarrage nécessaire après un rebuild).
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
-| POST | `/auth/register`, `/auth/login` | public (limité) | Compte, jeton JWT |
-| POST | `/auth/forgot-password`, `/auth/reset-password` | public (limité) | Réinitialisation |
+| POST | `/auth/register`, `/auth/login` | public (limité) | Compte, jeton JWT ; anti-robot Turnstile si `TURNSTILE_SECRET_KEY` |
+| POST | `/auth/verify-email`, `/auth/resend-verification` | public / JWT (limité) | Confirmation de l'adresse (lien de 48 h) |
+| POST | `/auth/forgot-password`, `/auth/reset-password` | public (limité) | Réinitialisation (confirme aussi l'adresse) |
 | DELETE | `/auth/account` | JWT | Suppression du compte (RGPD) |
 | GET / POST | `/profil/`, `/profil/update` | JWT | Profil utilisateur |
 | GET | `/recettes/top`, `/recettes/search`, `/recettes/{id}` | public | Catalogue |
@@ -172,6 +174,22 @@ partie de ce rebuild : ils régénèrent
 les fichiers actuels (vérifié le 2026-09-14) — à ne relancer qu'après revue.
 
 ---
+
+## Site statique (Cloudflare) + API (alwaysdata)
+
+Montage retenu pour la mise en ligne (`recettes.sciencaroma.com`) : les pages pour
+Google et l'appli sont des fichiers statiques sur Cloudflare, l'API seule tourne
+ailleurs.
+
+```bash
+cd frontend && VITE_API_URL=https://<compte>.alwaysdata.net npm run build && cd ..
+python scripts/build_static_site.py --out site-statique --api-origin https://<compte>.alwaysdata.net
+```
+
+Le dossier produit contient les 1 386 pages, l'appli sous `/ui`, le plan du site et
+les fichiers `_headers` (en-têtes de sécurité, CSP avec l'origine de l'API) et
+`_redirects` de Cloudflare. Côté API : `CORS_ORIGINS=https://recettes.sciencaroma.com`,
+un seul processus, `RATE_LIMIT_TRUSTED_HOPS` à mesurer (voir `.env.example`).
 
 ## Production (Docker)
 

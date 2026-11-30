@@ -40,7 +40,7 @@ function FallbackUI({ error, onRetry }) {
 
       <p style={{ margin: 0, color: '#666', maxWidth: '420px', lineHeight: 1.6 }}>
         {isNetworkError
-          ? "L'API ALIM est momentanément indisponible. Vérifiez votre connexion ou réessayez dans quelques instants."
+          ? "L'API VEGALIM est momentanément indisponible. Vérifiez votre connexion ou réessayez dans quelques instants."
           : "L'application a rencontré un problème inattendu. Vos données sont préservées."
         }
       </p>
@@ -111,7 +111,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     // Log structuré — récupérable dans Sentry / Datadog si branché
-    console.error('[ALIM] Erreur non gérée :', {
+    console.error('[VEGALIM] Erreur non gérée :', {
       message:    error?.message,
       stack:      error?.stack,
       component:  info?.componentStack,

@@ -21,6 +21,20 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
+# ── Adresses e-mail ────────────────────────────────────────────────────────────
+
+def normalize_email(email: Any) -> str:
+    """Forme unique d'une adresse : sans espaces autour, en minuscules.
+
+    Toute adresse qui entre (inscription, connexion, jeton, clé API) passe par
+    ici avant d'être stockée ou comparée. Sans cela, « Admin@x.fr » et
+    « admin@x.fr » donnaient deux comptes distincts, et le second héritait des
+    droits de modération de ADMIN_EMAILS, comparé en minuscules
+    (constaté le 2026-11-27).
+    """
+    return str(email or "").strip().lower()
+
+
 # ── Taxonomie des régimes ──────────────────────────────────────────────────────
 #
 # Structure : clé canonique → frozenset d'alias acceptés en entrée (API, profil).

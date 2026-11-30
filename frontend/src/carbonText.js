@@ -6,7 +6,7 @@
 export function compareText(perPortion, average) {
   if (!average || !perPortion) return '';
   const d = Math.round((perPortion / average - 1) * 100);
-  if (Math.abs(d) < 5) return 'dans la moyenne des plats ALIM';
-  return d < 0 ? `${-d} % de moins que la moyenne des plats ALIM` : `${d} % de plus que la moyenne des plats ALIM`;
+  if (Math.abs(d) < 5) return 'dans la moyenne des plats VEGALIM';
+  return d < 0 ? `${-d} % de moins que la moyenne des plats VEGALIM` : `${d} % de plus que la moyenne des plats VEGALIM`;
 }
 

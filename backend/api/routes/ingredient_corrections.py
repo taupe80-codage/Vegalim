@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.api.routes.contributions import require_moderator, wants_email
-from backend.core.auth_deps import get_user
+from backend.core.auth_deps import get_user, get_verified_user
 from backend.core.rate_limiter import check_rate_limit
 from backend.db.models import IngredientCorrection
 from backend.db.session import get_db
@@ -174,7 +174,7 @@ def notify_moderators(background, db: Session, c: IngredientCorrection) -> None:
 
 @router.post("", status_code=201)
 def propose(payload: CorrectionPayload, request: Request, background: BackgroundTasks,
-            user: dict = Depends(get_user), db: Session = Depends(get_db)):
+            user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Proposer une correction d'une fiche ingrédient : source obligatoire."""
     check_rate_limit(request, limit=20, window_seconds=3600)
     from backend.core.data_io import load_ingredients_dict

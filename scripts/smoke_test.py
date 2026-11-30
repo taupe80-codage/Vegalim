@@ -116,7 +116,7 @@ def run(args) -> int:
     # ── Compte ────────────────────────────────────────────────────────────────
     email = f"smoke-{uuid.uuid4().hex[:12]}@example.com"
     password = f"Smoke-{uuid.uuid4().hex}-Aa1!"
-    s.expect("POST /auth/register", s.call("POST", "/auth/register", {"email": email, "password": password}), {200, 201})
+    s.expect("POST /auth/register", s.call("POST", "/auth/register", {"email": email, "password": password, "age_15_ou_plus": True}), {200, 201})
     login = s.json_of(s.expect("POST /auth/login",
                                s.call("POST", "/auth/login", {"email": email, "password": password}), {200})) or {}
     s.token = login.get("access_token")

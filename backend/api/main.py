@@ -166,7 +166,7 @@ _redoc_url   = None if settings.is_production else "/redoc"
 _openapi_url = None if settings.is_production else "/openapi.json"
 
 app = FastAPI(
-    title       = "ALIM — Plateforme Culinaire Végétarienne",
+    title       = "VEGALIM — Plateforme Culinaire Végétarienne",
     description = (
         "API de recommandation végétarienne. 40+ cuisines. "
         "Score CDC_03c 7 dimensions. Auth JWT (B2C) + API key (B2B). "
@@ -492,6 +492,6 @@ def health():
     return {
         "status":  "ok",
         "version": "6.0.0",
-        "project": "ALIM",
+        "project": "VEGALIM",
         "docs":    "/docs",
     }

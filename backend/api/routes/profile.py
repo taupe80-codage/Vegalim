@@ -45,7 +45,9 @@ def update_profile(update: ProfileUpdate, user: dict = Depends(get_user)):
     profile_current = get_profile(user["email"])
     # 'goal' est l'alias de 'health_goal' envoyé par ProfileUpdate — inclus dans le guard
     # Une valeur vide efface la donnée : ce n'est pas une donnée de santé.
-    health_fields   = {"cycle_phase", "health_goal", "goal"}
+    # Allergies : données de santé pour la CNIL (une allergie révèle un état de
+    # santé) — sous le même consentement depuis le 2026-11-27.
+    health_fields   = {"cycle_phase", "health_goal", "goal", "allergies"}
     if any(data.get(f) for f in health_fields) and not profile_current.get("health_consent"):
         raise HTTPException(
             status_code=403,
@@ -129,7 +131,7 @@ def get_learning_stats(user: dict = Depends(get_user)):
 class ConsentUpdate(BaseModel):
     health_consent: bool = Field(
         ...,
-        description="Consentement explicite pour stocker données de santé (cycle, objectif)"
+        description="Consentement explicite pour stocker données de santé (objectif, allergies, cycle)"
     )
 
 
@@ -149,7 +151,7 @@ def update_consent(payload: ConsentUpdate, user: dict = Depends(get_user)):
         # retirer les clés du dict ne les effaçait pas, il faut les mettre à None
         # ('goal' : ancien nom JSON de health_goal).
         updates = {"health_consent": False, "cycle_phase": None,
-                   "health_goal": None, "goal": None}
+                   "health_goal": None, "goal": None, "allergies": []}
     else:
         updates = {"health_consent": True}
 
@@ -261,7 +263,7 @@ def export_profile_csv(user: dict = Depends(get_user)):
     output  = io.StringIO()
     writer  = csv.writer(output)
 
-    writer.writerow(["# Export ALIM — Données personnelles"])
+    writer.writerow(["# Export VEGALIM — Données personnelles"])
     writer.writerow(["# Date", datetime.datetime.now(datetime.timezone.utc).isoformat()])
     writer.writerow(["# Email", email])
     writer.writerow([])

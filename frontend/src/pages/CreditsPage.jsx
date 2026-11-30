@@ -94,7 +94,7 @@ export default function CreditsPage() {
           <div className="credits-hero-badge">📷 Crédits</div>
           <h1 className="credits-hero-title">Crédits photos</h1>
           <p className="credits-hero-sub">
-            Les photos de recettes d'ALIM proviennent de Wikimedia Commons et d'Openverse,
+            Les photos de recettes de VEGALIM proviennent de Wikimedia Commons et d'Openverse,
             sous licences Creative Commons. Chaque auteur est cité ci-dessous, avec sa
             licence et la page d'origine de la photo.
           </p>
@@ -153,7 +153,7 @@ export default function CreditsPage() {
         {members.length > 0 && (
           <section className="credits-note" aria-labelledby="credits-members">
             <h2 id="credits-members" className="credits-note-title">Photos des membres</h2>
-            <p>Ces photos ont été prises et proposées par des membres d'ALIM, puis relues par l'équipe.
+            <p>Ces photos ont été prises et proposées par des membres de VEGALIM, puis relues par l'équipe.
               Elles restent la propriété de leurs auteurs : merci de ne pas les réutiliser sans leur accord.</p>
             <ul>
               {members.map(m => (

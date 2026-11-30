@@ -19,10 +19,10 @@ from datetime import datetime, date, timezone
 from typing   import Optional
 
 from sqlalchemy import (
-    Column, String, Integer, Boolean, Date, DateTime, Text,
+    Column, String, Integer, Boolean, Date, DateTime, Float, Text,
     ForeignKey, JSON, UniqueConstraint, Index, text,
 )
-from backend.core.encryption import EncryptedString
+from backend.core.encryption import EncryptedJSON, EncryptedString
 from sqlalchemy.orm import DeclarativeBase, relationship
 
 
@@ -54,6 +54,19 @@ class User(Base):
     # E-mails de suivi (statut des recettes proposées) — désactivables
     email_notifications = Column(Boolean, nullable=False, default=True,
                                  server_default=text("true"))
+    # Date du clic sur le lien de confirmation (ou d'une réinitialisation du
+    # mot de passe, qui prouve aussi l'accès à la boîte). Vide = adresse non
+    # vérifiée : pas de modération, pas de contribution publique.
+    email_verified_at = Column(DateTime(timezone=True), nullable=True)
+    # Durée de conservation annoncée dans la politique de confidentialité : un
+    # compte sans connexion depuis 3 ans est averti par e-mail, puis supprimé
+    # 30 jours plus tard (services/account_retention.py, comme Sciencaroma).
+    last_login_at        = Column(DateTime(timezone=True), nullable=True)
+    # Version des sessions : portée par chaque jeton (« sv »). L'incrémenter
+    # (mot de passe réinitialisé, « se déconnecter partout ») invalide tous les
+    # jetons émis avant (revue de sécurité 2026-11-27).
+    session_version      = Column(Integer, nullable=False, default=0, server_default="0")
+    inactivity_warned_at = Column(DateTime(timezone=True), nullable=True)
     created_at    = Column(DateTime(timezone=True), nullable=False,
                           default=lambda: datetime.now(timezone.utc))
     updated_at    = Column(DateTime(timezone=True), nullable=False,
@@ -79,7 +92,9 @@ class UserProfile(Base):
     # Régime alimentaire
     diet          = Column(String(30),  nullable=True)   # vegan, vegetarien…
     # Données structurées stockées en JSON (liste d'allergènes, préférences…)
-    allergies     = Column(JSON, nullable=True, default=list)
+    # Donnée de santé (allergie = état de santé pour la CNIL) : chiffrée et
+    # soumise au consentement santé, comme cycle_phase et health_goal
+    allergies     = Column(EncryptedJSON(), nullable=True, default=list)
     liked_ingredients   = Column(JSON, nullable=True, default=list)
     disliked_ingredients= Column(JSON, nullable=True, default=list)
     # Budget et convives
@@ -249,6 +264,28 @@ class PasswordResetToken(Base):
         return f"<PasswordResetToken email={self.email} expires={self.expires_at}>"
 
 
+class EmailVerificationToken(Base):
+    """
+    Lien de confirmation de l'adresse, envoyé à l'inscription (ou sur demande).
+
+    Table distincte des jetons de réinitialisation : un lien de confirmation ne
+    doit jamais pouvoir servir à changer le mot de passe, et inversement.
+    Seul le hachage SHA-256 est stocké ; usage unique ; un nouveau lien
+    remplace le précédent.
+    """
+    __tablename__ = "email_verification_tokens"
+
+    token_hash = Column(String(64),  primary_key=True)   # SHA-256 du jeton brut
+    email      = Column(String(254), ForeignKey("users.email", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+
+    def is_expired(self) -> bool:
+        return datetime.now(timezone.utc) > as_utc(self.expires_at)
+
+
 # ── Recettes proposées par les utilisateurs ───────────────────────────────────
 
 class RecipeSubmission(Base):
@@ -346,6 +383,33 @@ class PhotoSubmission(Base):
 
 
 # ── Corrections des fiches ingrédients ────────────────────────────────────────
+
+class PriceProposal(Base):
+    """
+    Prix d'un paquet proposé par un membre (page Courses), relu par la modération.
+
+    Avant le 2026-11-27, la correction réécrivait aussitôt le catalogue partagé
+    (×5 au plus par correction, sans relecture) : quelques comptes suffisaient à
+    fausser les coûts de tout le site. Désormais seule la modération applique
+    directement ; les autres propositions attendent ici.
+    """
+    __tablename__ = "price_proposals"
+
+    id              = Column(String(36), primary_key=True)
+    ingredient_key  = Column(String(120), nullable=False)
+    package_label   = Column(String(120), nullable=False)
+    old_price       = Column(Float, nullable=False)
+    new_price       = Column(Float, nullable=False)
+    user_email      = Column(String(254), ForeignKey("users.email", ondelete="SET NULL"), nullable=True)
+    status          = Column(String(20), nullable=False, default="submitted", server_default="submitted")
+    moderator_email = Column(String(254), nullable=True)
+    moderator_note  = Column(Text, nullable=True)
+    created_at      = Column(DateTime(timezone=True), nullable=False,
+                             default=lambda: datetime.now(timezone.utc))
+    reviewed_at     = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (Index("ix_price_proposals_status", "status"),)
+
 
 class IngredientCorrection(Base):
     """

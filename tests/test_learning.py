@@ -94,8 +94,11 @@ def learning(tmp_history_dir):
     data_io.load_recipes = lambda: []
     sys.modules["backend.core.data_io"] = data_io
 
-    # DB indisponible par défaut
+    # DB indisponible par défaut — remise en place au nettoyage : sans cela,
+    # tous les tests suivants qui lisaient session.db_session recevaient
+    # « DB KO » (constaté le 2026-11-27 sur test_verification_adresse.py)
     session_mod = sys.modules["backend.db.session"]
+    vrai_db_session = session_mod.db_session
     session_mod.db_session = MagicMock(side_effect=Exception("DB KO"))
 
     import importlib.util
@@ -112,6 +115,7 @@ def learning(tmp_history_dir):
                                  data_io=data_io)
 
     # Nettoyage
+    session_mod.db_session = vrai_db_session
     for key in [k for k in sys.modules if "learning" in k]:
         del sys.modules[key]
 

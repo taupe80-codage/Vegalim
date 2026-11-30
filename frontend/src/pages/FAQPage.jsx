@@ -1,5 +1,5 @@
 /**
- * FAQPage.jsx — Foire Aux Questions ALIM v6
+ * FAQPage.jsx — Foire Aux Questions VEGALIM
  *
  * Accordéon animé par thème, barre de recherche live,
  * persistance de l'onglet ouvert en localStorage.
@@ -21,11 +21,11 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'Comment sont sélectionnées les recettes ?',
-        a: `Les recettes d'ALIM sont sourcées depuis des bases de données culinaires vérifiées et enrichies manuellement. Chaque recette passe par un processus de validation nutritionnelle basé sur les données CIQUAL (table de composition des aliments de l'ANSES). Nous privilégions les recettes végétales, équilibrées et accessibles en moins de 45 minutes.`,
+        a: `Les recettes de VEGALIM sont sourcées depuis des bases de données culinaires vérifiées et enrichies manuellement. Chaque recette passe par un processus de validation nutritionnelle basé sur les données CIQUAL (table de composition des aliments de l'ANSES). Nous privilégions les recettes végétales, équilibrées et accessibles en moins de 45 minutes.`,
       },
       {
         q: 'Que signifie le score NRF (score nutritionnel) ?',
-        a: `Le score NRF (Nutrient-Rich Food) est un index scientifique qui évalue la qualité nutritionnelle d'un aliment en tenant compte de 9 nutriments bénéfiques (protéines, fibres, calcium, fer, zinc, magnésium, vitamines A/C/E) et de 3 nutriments à limiter (graisses saturées, sucres ajoutés, sodium). Plus le score est élevé, plus la recette est nutritionnellement dense. ALIM affiche ce score sur chaque carte recette.`,
+        a: `Le score NRF (Nutrient-Rich Food) est un index scientifique qui évalue la qualité nutritionnelle d'un aliment en tenant compte de 9 nutriments bénéfiques (protéines, fibres, calcium, fer, zinc, magnésium, vitamines A/C/E) et de 3 nutriments à limiter (graisses saturées, sucres ajoutés, sodium). Plus le score est élevé, plus la recette est nutritionnellement dense. VEGALIM affiche ce score sur chaque carte recette.`,
       },
       {
         q: 'Comment filtrer par régime alimentaire ?',
@@ -61,7 +61,7 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'Comment fonctionne la suggestion par ingrédients ?',
-        a: `La page "Mon Frigo" vous permet de sélectionner les ingrédients que vous avez chez vous. ALIM analyse ensuite votre sélection et vous propose des recettes réalisables avec ces ingrédients, en priorisant celles qui en utilisent le plus grand nombre. Les recettes sont triées par score nutritionnel NRF et par nombre d'ingrédients correspondants.`,
+        a: `La page "Mon Frigo" vous permet de sélectionner les ingrédients que vous avez chez vous. VEGALIM analyse ensuite votre sélection et vous propose des recettes réalisables avec ces ingrédients, en priorisant celles qui en utilisent le plus grand nombre. Les recettes sont triées par score nutritionnel NRF et par nombre d'ingrédients correspondants.`,
       },
       {
         q: 'Mes sélections sont-elles sauvegardées si je me déconnecte ?',
@@ -69,7 +69,7 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'Comment ajouter un ingrédient qui n\'est pas dans la liste ?',
-        a: `Utilisez la barre de recherche en haut de la page Frigo. En tapant au moins 2 caractères, ALIM propose des suggestions issues de la base d'ingrédients complète (plus de 2 000 ingrédients). Cliquez sur une suggestion pour l'ajouter à votre sélection. Son nom s'affichera correctement en français dans vos chips d'ingrédients sélectionnés.`,
+        a: `Utilisez la barre de recherche en haut de la page Frigo. En tapant au moins 2 caractères, VEGALIM propose des suggestions issues de la base d'ingrédients complète (plus de 2 000 ingrédients). Cliquez sur une suggestion pour l'ajouter à votre sélection. Son nom s'affichera correctement en français dans vos chips d'ingrédients sélectionnés.`,
       },
       {
         q: 'Combien d\'ingrédients puis-je sélectionner ?',
@@ -101,11 +101,11 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'Comment générer une liste de courses depuis le planning ?',
-        a: `Depuis la page Courses (icône 🛒 dans la navigation), ALIM analyse les recettes planifiées et génère automatiquement une liste de courses consolidée. Les ingrédients communs à plusieurs recettes sont regroupés et les quantités additionnées. Vous pouvez cocher les articles au fur et à mesure de vos achats.`,
+        a: `Depuis la page Courses (icône 🛒 dans la navigation), VEGALIM analyse les recettes planifiées et génère automatiquement une liste de courses consolidée. Les ingrédients communs à plusieurs recettes sont regroupés et les quantités additionnées. Vous pouvez cocher les articles au fur et à mesure de vos achats.`,
       },
       {
         q: 'Puis-je exporter ou partager mon planning ?',
-        a: `Cette fonctionnalité est en développement. Dans une future version, vous pourrez exporter votre planning en PDF ou le partager avec d'autres utilisateurs ALIM (idéal pour les couples ou les familles qui coordonnent leurs repas).`,
+        a: `Cette fonctionnalité est en développement. Dans une future version, vous pourrez exporter votre planning en PDF ou le partager avec d'autres utilisateurs VEGALIM (idéal pour les couples ou les familles qui coordonnent leurs repas).`,
       },
     ],
   },
@@ -117,7 +117,7 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'Qu\'est-ce qu\'un AJR (Apport Journalier Recommandé) ?',
-        a: `Les AJR (Apports Journaliers Recommandés) sont des valeurs de référence établies par les autorités sanitaires européennes pour indiquer la quantité quotidienne de chaque nutriment nécessaire au bon fonctionnement de l'organisme. Ils varient selon l'âge, le sexe et l'état physiologique. ALIM utilise les valeurs de référence européennes (UE) comme base de calcul.`,
+        a: `Les AJR (Apports Journaliers Recommandés) sont des valeurs de référence établies par les autorités sanitaires européennes pour indiquer la quantité quotidienne de chaque nutriment nécessaire au bon fonctionnement de l'organisme. Ils varient selon l'âge, le sexe et l'état physiologique. VEGALIM utilise les valeurs de référence européennes (UE) comme base de calcul.`,
       },
       {
         q: 'Comment analyser la nutrition d\'une recette ?',
@@ -125,7 +125,7 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'Comment voir mon bilan nutritionnel sur la semaine ?',
-        a: `Sur la page Nutrition, sélectionnez la vue "Ma semaine" (icône ▦). ALIM agrège automatiquement les données nutritionnelles de toutes les recettes présentes dans votre planning hebdomadaire et calcule le cumul sur 7 jours, comparé aux AJR × 7. Cela vous donne une vision globale de l'équilibre de votre alimentation sur la semaine.`,
+        a: `Sur la page Nutrition, sélectionnez la vue "Ma semaine" (icône ▦). VEGALIM agrège automatiquement les données nutritionnelles de toutes les recettes présentes dans votre planning hebdomadaire et calcule le cumul sur 7 jours, comparé aux AJR × 7. Cela vous donne une vision globale de l'équilibre de votre alimentation sur la semaine.`,
       },
       {
         q: 'Les calculs nutritionnels sont-ils fiables ?',
@@ -144,8 +144,8 @@ const FAQ_SECTIONS = [
     color: '#9333ea',
     items: [
       {
-        q: 'Comment ALIM adapte les recettes à mon cycle ?',
-        a: `La page Cycle propose des recommandations nutritionnelles adaptées aux 4 phases du cycle menstruel : menstruelle, folliculaire, ovulatoire et lutéale. Chaque phase a des besoins spécifiques — en fer pendant les règles, en antioxydants en phase folliculaire, en zinc et magnésium en phase lutéale. ALIM met en avant les ingrédients et les recettes qui soutiennent votre corps à chaque étape.`,
+        q: 'Comment VEGALIM adapte les recettes à mon cycle ?',
+        a: `La page Cycle propose des recommandations nutritionnelles adaptées aux 4 phases du cycle menstruel : menstruelle, folliculaire, ovulatoire et lutéale. Chaque phase a des besoins spécifiques — en fer pendant les règles, en antioxydants en phase folliculaire, en zinc et magnésium en phase lutéale. VEGALIM met en avant les ingrédients et les recettes qui soutiennent votre corps à chaque étape.`,
       },
       {
         q: 'Les données de mon cycle sont-elles privées ?',
@@ -156,7 +156,7 @@ const FAQ_SECTIONS = [
         a: `Sur la page Cycle, sélectionnez votre phase actuelle puis cliquez sur "En savoir plus →". Vous accéderez à une vue détaillée avec : la courbe hormonale caractéristique de la phase, les symptômes courants, les aliments à favoriser et à éviter, des conseils d'activité physique, les nutriments clés à surveiller et des exemples de recettes adaptées.`,
       },
       {
-        q: 'ALIM remplace-t-il un suivi médical ?',
+        q: 'VEGALIM remplace-t-il un suivi médical ?',
         a: `Non. Les informations présentées dans la section Cycle sont à titre éducatif et informatif uniquement. Elles ne constituent pas un avis médical. Si vous avez des symptômes préoccupants liés à votre cycle, consultez un professionnel de santé (gynécologue, médecin généraliste, nutritionniste).`,
       },
     ],
@@ -169,7 +169,7 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'Sur quoi est basée la recommandation astrologique ?',
-        a: `La section Astro d'ALIM propose une approche ludique et culturelle de la nutrition en associant les 12 signes astrologiques à leurs 4 éléments (Feu, Terre, Air, Eau). Chaque élément correspond à des saveurs, textures et modes de cuisson typiques. C'est une invitation à explorer de nouveaux horizons culinaires, non une prescription médicale ou diététique.`,
+        a: `La section Astro de VEGALIM propose une approche ludique et culturelle de la nutrition en associant les 12 signes astrologiques à leurs 4 éléments (Feu, Terre, Air, Eau). Chaque élément correspond à des saveurs, textures et modes de cuisson typiques. C'est une invitation à explorer de nouveaux horizons culinaires, non une prescription médicale ou diététique.`,
       },
       {
         q: 'Puis-je choisir un autre signe que le mien ?',
@@ -181,7 +181,7 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'Comment les recettes sont-elles filtrées par élément ?',
-        a: `Chaque recette de la base ALIM est associée à un ou plusieurs éléments astrologiques en fonction de ses ingrédients dominants, de ses saveurs et de son mode de cuisson. Par exemple, les recettes épicées et rapides sont associées au Feu, les plats mijotés aux racines à la Terre, les salades légères et croquantes à l'Air, les bouillons et soupes à l'Eau.`,
+        a: `Chaque recette de la base VEGALIM est associée à un ou plusieurs éléments astrologiques en fonction de ses ingrédients dominants, de ses saveurs et de son mode de cuisson. Par exemple, les recettes épicées et rapides sont associées au Feu, les plats mijotés aux racines à la Terre, les salades légères et croquantes à l'Air, les bouillons et soupes à l'Eau.`,
       },
     ],
   },
@@ -196,16 +196,16 @@ const FAQ_SECTIONS = [
         a: `Oui. La majorité de vos préférences (ingrédients du frigo, planning, favoris, phase de cycle, signe astrologique, filtres, vue nutrition) sont sauvegardées dans le stockage local de votre navigateur (localStorage). Elles fonctionnent parfaitement sans compte et sans connexion internet. Un compte vous permet uniquement de synchroniser ces données entre plusieurs appareils.`,
       },
       {
-        q: 'Quels sont les avantages d\'un compte ALIM ?',
-        a: `Avec un compte ALIM, vous bénéficiez de : la synchronisation de vos favoris et de votre planning sur tous vos appareils, des recommandations personnalisées basées sur votre historique, la sauvegarde sécurisée de votre profil nutritionnel, et l'accès aux futures fonctionnalités sociales (partage de planning, recettes communautaires).`,
+        q: 'Quels sont les avantages d\'un compte VEGALIM ?',
+        a: `Avec un compte VEGALIM, vous bénéficiez de : la synchronisation de vos favoris et de votre planning sur tous vos appareils, des recommandations personnalisées basées sur votre historique, la sauvegarde sécurisée de votre profil nutritionnel, et l'accès aux futures fonctionnalités sociales (partage de planning, recettes communautaires).`,
       },
       {
         q: 'Comment supprimer mon compte ?',
         a: `Pour supprimer votre compte, rendez-vous sur la page Profil, puis dans la section "Paramètres du compte". Vous trouverez l'option "Supprimer mon compte". Cette action est irréversible et supprimera toutes vos données personnelles de nos serveurs. Seule exception, annoncée au moment de l'envoi : les photos de plats que vous avez proposées et qui ont été publiées restent sur les fiches, avec votre pseudo mais sans lien avec votre adresse e-mail. Pour les retirer, faites-le depuis « Mes recettes » avant de supprimer votre compte. Les données locales (localStorage) devront être effacées manuellement depuis les paramètres de votre navigateur.`,
       },
       {
-        q: 'ALIM utilise-t-il mes données personnelles ?',
-        a: `ALIM ne vend ni ne partage vos données personnelles avec des tiers. Les données de santé (cycle, préférences nutritionnelles) restent locales sur votre appareil. Seul votre email et votre profil nutritionnel (si vous créez un compte) sont stockés sur nos serveurs sécurisés, conformément au RGPD. Vous pouvez demander l'export ou la suppression de ces données à tout moment.`,
+        q: 'VEGALIM utilise-t-il mes données personnelles ?',
+        a: `VEGALIM ne vend ni ne partage vos données personnelles avec des tiers. Les données de santé (cycle, préférences nutritionnelles) restent locales sur votre appareil. Seul votre email et votre profil nutritionnel (si vous créez un compte) sont stockés sur nos serveurs sécurisés, conformément au RGPD. Vous pouvez demander l'export ou la suppression de ces données à tout moment.`,
       },
       {
         q: 'Comment modifier mon profil nutritionnel ?',
@@ -224,16 +224,16 @@ const FAQ_SECTIONS = [
         a: `Partiellement. L'interface, vos sélections et préférences sauvegardées localement sont accessibles hors ligne. En revanche, le chargement des recettes, les suggestions du Frigo et l'analyse nutritionnelle IA nécessitent une connexion internet pour interroger notre serveur. Une version PWA (Progressive Web App) avec cache avancé est envisagée pour une future version.`,
       },
       {
-        q: 'Sur quels appareils ALIM est-il disponible ?',
-        a: `ALIM est une application web responsive, accessible depuis n'importe quel navigateur moderne : Chrome, Firefox, Safari, Edge. Elle s'adapte aux smartphones, tablettes et ordinateurs. Pour une expérience optimale, nous recommandons Chrome ou Firefox à jour. L'interface mobile a été soigneusement optimisée avec un menu hamburger dédié.`,
+        q: 'Sur quels appareils VEGALIM est-il disponible ?',
+        a: `VEGALIM est une application web responsive, accessible depuis n'importe quel navigateur moderne : Chrome, Firefox, Safari, Edge. Elle s'adapte aux smartphones, tablettes et ordinateurs. Pour une expérience optimale, nous recommandons Chrome ou Firefox à jour. L'interface mobile a été soigneusement optimisée avec un menu hamburger dédié.`,
       },
       {
         q: 'Pourquoi certaines recettes n\'ont pas d\'image ?',
-        a: `Les images des recettes sont chargées depuis des URLs externes. Si une image n'est pas disponible (lien rompu, hébergeur inaccessible), ALIM affiche un placeholder avec un emoji représentatif de la catégorie de plat. Nous travaillons à enrichir notre base d'images pour assurer un affichage complet.`,
+        a: `Les images des recettes sont chargées depuis des URLs externes. Si une image n'est pas disponible (lien rompu, hébergeur inaccessible), VEGALIM affiche un placeholder avec un emoji représentatif de la catégorie de plat. Nous travaillons à enrichir notre base d'images pour assurer un affichage complet.`,
       },
       {
         q: 'Les données de mon navigateur sont-elles sécurisées ?',
-        a: `Les données stockées dans le localStorage de votre navigateur sont accessibles uniquement au domaine ALIM — aucun autre site ne peut les lire. Elles ne sont pas chiffrées par défaut (c'est une limitation du navigateur), nous vous déconseillons donc d'utiliser ALIM sur un ordinateur partagé ou public pour des données sensibles. Sur votre appareil personnel, elles sont aussi sécurisées que votre navigateur lui-même.`,
+        a: `Les données stockées dans le localStorage de votre navigateur sont accessibles uniquement au domaine VEGALIM — aucun autre site ne peut les lire. Elles ne sont pas chiffrées par défaut (c'est une limitation du navigateur), nous vous déconseillons donc d'utiliser VEGALIM sur un ordinateur partagé ou public pour des données sensibles. Sur votre appareil personnel, elles sont aussi sécurisées que votre navigateur lui-même.`,
       },
       {
         q: 'Comment signaler un bug ou suggérer une amélioration ?',
@@ -349,7 +349,7 @@ export default function FAQPage() {
           <div className="faq-hero-badge">❓ FAQ</div>
           <h1 className="faq-hero-title">Questions fréquentes</h1>
           <p className="faq-hero-sub">
-            Tout ce que vous devez savoir sur ALIM — recettes, nutrition, planning, et bien-être.
+            Tout ce que vous devez savoir sur VEGALIM — recettes, nutrition, planning, et bien-être.
           </p>
 
           {/* Barre de recherche */}
@@ -449,7 +449,7 @@ export default function FAQPage() {
               <div className="faq-contact-icon">💬</div>
               <h3 className="faq-contact-title">Une question non répertoriée ?</h3>
               <p className="faq-contact-sub">
-                Notre équipe est disponible pour répondre à toutes vos questions sur ALIM, la nutrition ou les données.
+                Notre équipe est disponible pour répondre à toutes vos questions sur VEGALIM, la nutrition ou les données.
               </p>
               <div className="faq-contact-actions">
                 <button className="faq-contact-btn faq-contact-btn--primary" onClick={() => navigate('/profil')}>

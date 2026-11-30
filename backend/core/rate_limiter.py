@@ -21,7 +21,21 @@ compteur par IP pour toutes les routes).
 
 Configuration .env :
     REDIS_URL=redis://localhost:6379/0
+    RATE_LIMIT_TRUSTED_HOPS=0   # voir client_ip() ci-dessous
+
+Adresse du client derrière un relais (revue de sécurité 2026-11-27, même
+mécanisme que Sciencaroma) : derrière Caddy, alwaysdata ou un CDN,
+request.client.host est l'adresse du RELAIS. Tous les visiteurs partageaient
+alors un seul compteur : un seul abuseur bloquait la connexion de tout le monde.
+À l'inverse, croire le premier X-Forwarded-For venu laisse chacun choisir
+l'adresse qu'il veut et contourner la limite. RATE_LIMIT_TRUSTED_HOPS = N
+retient la N-ième entrée de X-Forwarded-For en partant de la DROITE, c'est-à-dire
+celle posée par le N-ième relais de confiance — la seule qu'un client ne puisse
+pas fabriquer. 0 (défaut) : on ignore l'en-tête. Valeur à MESURER sur
+l'hébergement (champ xff= du journal des 429), jamais à deviner :
+    derrière le Caddy du docker-compose (qui réécrit l'en-tête) : 1
 """
+import ipaddress
 import logging
 import math
 import os
@@ -98,6 +112,37 @@ def _check_memory(bucket: str, limit: int, window_seconds: int) -> None:
     _store[bucket].append(now)
 
 
+# ── Adresse du client ─────────────────────────────────────────────────────────
+
+def _trusted_hops() -> int:
+    try:
+        return max(0, int(os.getenv("RATE_LIMIT_TRUSTED_HOPS", "0").strip() or 0))
+    except ValueError:
+        logger.warning("RATE_LIMIT_TRUSTED_HOPS illisible — en-tête X-Forwarded-For ignoré")
+        return 0
+
+
+def forwarded_chain(request: Request) -> list[str]:
+    """Entrées de X-Forwarded-For, de la plus ancienne (gauche) à la plus récente (droite)."""
+    xff = request.headers.get("x-forwarded-for") or ""
+    return [p.strip() for p in xff.split(",") if p.strip()]
+
+
+def client_ip(request: Request) -> str:
+    """Adresse retenue pour la limitation (voir l'en-tête du module)."""
+    hops = _trusted_hops()
+    parts = forwarded_chain(request)
+    if hops and parts:
+        # Chaîne plus courte que prévu : la DERNIÈRE entrée, jamais la plus à
+        # gauche (celle que le client écrit lui-même).
+        chosen = parts[-hops] if len(parts) >= hops else parts[-1]
+        try:
+            return str(ipaddress.ip_address(chosen))
+        except ValueError:
+            pass
+    return request.client.host if request.client else "unknown"
+
+
 # ── API publique ──────────────────────────────────────────────────────────────
 
 def check_rate_limit(request: Request, limit: int, window_seconds: int,
@@ -113,14 +158,21 @@ def check_rate_limit(request: Request, limit: int, window_seconds: int,
     Lève HTTP 429 si la limite est atteinte.
     """
     # Clé de rate limiting : email > IP
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     identifier = email if email else ip
     bucket = f"{route_scope(request)}|{identifier}"
     r = _get_redis()
-    if r is not None:
-        _check_redis(bucket, limit, window_seconds)
-    else:
-        _check_memory(bucket, limit, window_seconds)
+    try:
+        if r is not None:
+            _check_redis(bucket, limit, window_seconds)
+        else:
+            _check_memory(bucket, limit, window_seconds)
+    except HTTPException:
+        # xff= : de quoi mesurer RATE_LIMIT_TRUSTED_HOPS sur l'hébergement réel
+        logger.warning("ratelimit.exceeded route=%s ip=%s xff=%s peer=%s",
+                       route_scope(request), ip, request.headers.get("x-forwarded-for", "-"),
+                       request.client.host if request.client else "-")
+        raise
 
 
 def route_scope(request: Request) -> str:

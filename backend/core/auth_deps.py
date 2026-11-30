@@ -16,6 +16,9 @@ import os
 from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy.orm import Session
+
+from backend.db.session import get_db
 from backend.core.jwt_handler import verify_token
 
 logger = logging.getLogger(__name__)
@@ -36,7 +39,7 @@ def get_user(authorization: Optional[str] = Header(default=None)) -> dict:
             headers={"WWW-Authenticate": "Bearer"},
         )
     token = authorization.removeprefix("Bearer ").strip()
-    data  = verify_token(token)
+    data  = _normalized(verify_token(token))
     if not data or not _account_active(data):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -46,10 +49,25 @@ def get_user(authorization: Optional[str] = Header(default=None)) -> dict:
     return data
 
 
+def _normalized(claims: dict | None) -> dict | None:
+    """E-mail du jeton ramené en minuscules : un jeton émis avant la
+    normalisation (« Admin@x.fr ») désigne le même compte et ne doit plus être
+    traité comme une adresse distincte par les contrôles de droits."""
+    if claims and claims.get("email"):
+        from backend.core.validators import normalize_email
+        claims = {**claims, "email": normalize_email(claims["email"])}
+    return claims
+
+
 def _account_active(claims: dict) -> bool:
-    """Jeton signé valide ET compte toujours existant (supprimé → refusé)."""
+    """Jeton signé valide ET compte toujours existant (supprimé → refusé) ET
+    version de session à jour (mot de passe changé → anciens jetons refusés)."""
     from backend.services.user_service import account_is_active
-    return account_is_active(str(claims.get("email") or ""))
+    try:
+        sv = int(claims.get("sv", 0))
+    except (TypeError, ValueError):
+        return False
+    return account_is_active(str(claims.get("email") or ""), sv=sv)
 
 
 # ── JWT Bearer — optionnel (CDC_06 plan freemium) ─────────────────────────────
@@ -72,7 +90,7 @@ def get_optional_user(authorization: Optional[str] = Header(default=None)) -> di
     if not token:
         return None
     try:
-        data = verify_token(token)
+        data = _normalized(verify_token(token))
         return data if data and _account_active(data) else None
     except Exception:
         return None
@@ -119,6 +137,37 @@ def require_admin(user: dict = Depends(require_api_key)) -> dict:
     if email not in settings.admin_emails:
         logger.warning("Accès admin refusé pour %s", email or "<clé sans email>")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès administrateur requis")
+    return user
+
+
+# ── Adresse vérifiée (contributions publiques, modération) ────────────────────
+
+UNVERIFIED_DETAIL = ("Adresse e-mail à confirmer : cliquez sur le lien reçu à l'inscription "
+                     "(un nouveau lien peut être demandé depuis votre compte).")
+
+
+def email_verified(email: str | None, db: Session) -> bool:
+    """L'adresse a-t-elle été confirmée (lien reçu ou mot de passe réinitialisé) ?"""
+    from backend.core.validators import normalize_email
+    from backend.db.models import User
+    if not email:
+        return False
+    row = db.query(User.email_verified_at).filter(User.email == normalize_email(email)).first()
+    return bool(row and row[0])
+
+
+def get_verified_user(user: dict = Depends(get_user), db: Session = Depends(get_db)) -> dict:
+    """
+    Comme get_user, mais refuse (403) une adresse non confirmée.
+
+    Sert aux écritures visibles par les autres ou qui changent les données
+    communes : propositions de recettes et de photos, avis, corrections
+    d'ingrédients, prix. Sans confirmation, n'importe qui pouvait créer des
+    comptes au nom d'autrui et publier, ou faire envoyer des e-mails, à leur
+    place (revue de sécurité 2026-11-27).
+    """
+    if not email_verified(user.get("email"), db):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=UNVERIFIED_DETAIL)
     return user
 
 
