@@ -232,7 +232,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build image (validation sans push)
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: false
@@ -271,7 +271,7 @@ jobs:
   #       uses: docker/setup-buildx-action@v3
   #
   #     - name: Build et push
-  #       uses: docker/build-push-action@v5
+  #       uses: docker/build-push-action@v7
   #       with:
   #         context: .
   #         push: true
