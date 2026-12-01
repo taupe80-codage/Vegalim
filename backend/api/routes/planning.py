@@ -11,11 +11,14 @@ MIGRATION étape 3 — imports obsolètes remplacés :
 import logging
 logger = logging.getLogger(__name__)
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from typing import Optional, List
 
-from backend.core.auth_deps import get_user, get_optional_user
+from backend.core.auth_deps import get_optional_user, get_user, get_verified_user
+from backend.db.session import get_db
+from backend.api.routes.contributions import require_moderator
 
 router = APIRouter(prefix="/planning", tags=["Planification"])
 
@@ -240,9 +243,84 @@ class PriceUpdateRequest(BaseModel):
     new_price:     float = Field(..., gt=0, le=1000, description="Nouveau prix en euros")
 
 
+class PriceReviewMessage(BaseModel):
+    message: str = Field(default="", max_length=1500)
+
+
 # Garde-fous : la correction touche un catalogue PARTAGÉ par tous les utilisateurs.
 PRICE_MAX_RATIO = 5.0          # refus au-delà de ×5 ou ÷5 par rapport au prix actuel
 PRICE_EDITS_PER_HOUR = 20      # par utilisateur
+PRICE_MAX_PENDING = 20         # propositions en attente de relecture, par compte
+
+
+def _catalog_path():
+    from pathlib import Path
+    return Path(__file__).parent.parent.parent / "data/config/prices_catalog.json"
+
+
+def _read_catalog() -> dict:
+    import json
+    try:
+        return json.loads(_catalog_path().read_text(encoding="utf-8"))
+    except Exception:
+        logger.exception("Lecture du catalogue de prix impossible")
+        raise HTTPException(status_code=500, detail="Lecture du catalogue de prix impossible")
+
+
+def _target_package(raw: dict, ingredient_key: str, package_label: str) -> tuple[dict, dict, str]:
+    """(entrée, paquet, libellé) visés, ou 404/422. Tolère les préfixes « N× ». Plus
+    de repli silencieux sur le premier paquet : il modifiait un autre conditionnement."""
+    entry = raw.get(ingredient_key)
+    if not entry:
+        raise HTTPException(status_code=404, detail=f"Ingrédient inconnu : {ingredient_key}")
+    packages = entry.get("packages", [])
+    if not packages:
+        raise HTTPException(status_code=422, detail="Aucun conditionnement pour cet ingrédient")
+    clean_label = package_label.split("× ", 1)[-1] if "× " in package_label else package_label
+    target = next((p for p in packages if p["label"] == clean_label), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail=f"Conditionnement inconnu : {clean_label}")
+    return entry, target, clean_label
+
+
+def _check_ratio(old_price: float, new_price: float) -> None:
+    if old_price > 0 and not (1 / PRICE_MAX_RATIO <= new_price / old_price <= PRICE_MAX_RATIO):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Variation trop forte ({old_price} € → {new_price} €) : "
+                   f"correction limitée à ×{PRICE_MAX_RATIO:g}",
+        )
+
+
+def _apply_price(ingredient_key: str, package_label: str, new_price: float, by: str) -> dict:
+    """Écrit le nouveau prix dans prices_catalog.json (modération uniquement)."""
+    import json
+    from datetime import date
+    from backend.core.data_io import load_prices_catalog
+    raw = _read_catalog()
+    entry, target, clean_label = _target_package(raw, ingredient_key, package_label)
+    old_price = target["price"]
+    _check_ratio(old_price, new_price)
+    if old_price > 0:
+        ratio = new_price / old_price
+        for pkg in entry["packages"]:
+            pkg["price"] = round(pkg["price"] * ratio, 2)
+    target["price"] = round(new_price, 2)      # exact sur le paquet cible
+    entry["last_updated"] = str(date.today())
+    entry["user_corrected"] = True
+    path = _catalog_path()
+    try:
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(path)                      # écriture atomique
+    except Exception:
+        logger.exception("Écriture du catalogue de prix impossible")
+        raise HTTPException(status_code=500, detail="Écriture du catalogue de prix impossible")
+    logger.info("Prix appliqué par %s : %s [%s] %s → %s €", by, ingredient_key, clean_label,
+                old_price, round(new_price, 2))
+    load_prices_catalog.cache_clear()          # le prochain calcul lit les nouveaux prix
+    return {"ok": True, "ingredient": ingredient_key, "package_label": clean_label,
+            "old_price": old_price, "new_price": round(new_price, 2)}
 
 
 @router.put("/prices/{ingredient_key}")
@@ -250,74 +328,101 @@ def update_ingredient_price(
     ingredient_key: str,
     body: PriceUpdateRequest,
     request: Request,
-    user: dict = Depends(get_user),
+    response: Response,
+    user: dict = Depends(get_verified_user),
+    db: Session = Depends(get_db),
 ):
-    """Corrige le prix d'un paquet dans prices_catalog.json.
+    """Propose (ou, pour la modération, applique) le prix d'un paquet.
 
-    Compte obligatoire (le catalogue est partagé : la route était ouverte
-    à tous), 20 corrections/heure par utilisateur, variation limitée à ×5.
+    Le catalogue est partagé par tout le monde : un membre propose, la
+    modération relit puis applique (revue de sécurité 2026-11-27). Adresse
+    confirmée, 20 propositions par heure, variation limitée à ×5.
     """
-    import json
-    from datetime import date
-    from pathlib import Path
-    from backend.core.data_io import load_prices_catalog
+    import uuid
+    from backend.api.routes.contributions import is_moderator
     from backend.core.rate_limiter import check_rate_limit
+    from backend.db.models import PriceProposal
 
     email = user.get("email", "")
     check_rate_limit(request, limit=PRICE_EDITS_PER_HOUR, window_seconds=3600, email=f"price:{email}")
+    if is_moderator(email, db):
+        return _apply_price(ingredient_key, body.package_label, body.new_price, by=email)
 
-    catalog_path = Path(__file__).parent.parent.parent / "data/config/prices_catalog.json"
-    try:
-        raw = json.loads(catalog_path.read_text(encoding="utf-8"))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Lecture catalogue impossible : {e}")
+    _, target, clean_label = _target_package(_read_catalog(), ingredient_key, body.package_label)
+    _check_ratio(target["price"], body.new_price)
+    pending = (db.query(PriceProposal)
+                 .filter(PriceProposal.user_email == email, PriceProposal.status == "submitted").count())
+    if pending >= PRICE_MAX_PENDING:
+        raise HTTPException(status_code=429, detail=f"{PRICE_MAX_PENDING} prix au plus en attente de relecture : "
+                                                    "patientez un peu.")
+    db.add(PriceProposal(id=str(uuid.uuid4()), ingredient_key=ingredient_key, package_label=clean_label,
+                         old_price=target["price"], new_price=round(body.new_price, 2), user_email=email))
+    db.commit()
+    response.status_code = 202
+    return {"ok": True, "pending": True, "ingredient": ingredient_key, "package_label": clean_label,
+            "old_price": target["price"], "new_price": round(body.new_price, 2),
+            "message": "Merci : ce prix sera relu par la modération avant d'être appliqué."}
 
-    entry = raw.get(ingredient_key)
-    if not entry:
-        raise HTTPException(status_code=404, detail=f"Ingrédient inconnu : {ingredient_key}")
 
-    packages = entry.get("packages", [])
-    if not packages:
-        raise HTTPException(status_code=422, detail="Aucun conditionnement pour cet ingrédient")
+def _proposal_out(p) -> dict:
+    return {"id": p.id, "ingredient_key": p.ingredient_key, "package_label": p.package_label,
+            "old_price": p.old_price, "new_price": p.new_price, "user_email": p.user_email,
+            "status": p.status, "moderator_note": p.moderator_note,
+            "created_at": p.created_at.isoformat() if p.created_at else None,
+            "reviewed_at": p.reviewed_at.isoformat() if p.reviewed_at else None}
 
-    # Cherche le paquet par label (tolérant aux préfixes "N× "). Plus de repli
-    # silencieux sur le premier paquet : il modifiait un autre conditionnement.
-    clean_label = body.package_label.split("× ", 1)[-1] if "× " in body.package_label else body.package_label
-    target = next((p for p in packages if p["label"] == clean_label), None)
-    if target is None:
-        raise HTTPException(status_code=404, detail=f"Conditionnement inconnu : {clean_label}")
 
-    old_price = target["price"]
-    if old_price > 0:
-        ratio = body.new_price / old_price
-        if not (1 / PRICE_MAX_RATIO <= ratio <= PRICE_MAX_RATIO):
-            raise HTTPException(
-                status_code=422,
-                detail=f"Variation trop forte ({old_price} € → {body.new_price} €) : "
-                       f"correction limitée à ×{PRICE_MAX_RATIO:g}",
-            )
-        for pkg in packages:
-            pkg["price"] = round(pkg["price"] * ratio, 2)
-    target["price"] = round(body.new_price, 2)  # exact sur le paquet cible
+@router.get("/prices/moderation/queue")
+def price_queue(status: str = Query("submitted", pattern="^(submitted|accepted|rejected)$"),
+                _mod: dict = Depends(require_moderator), db: Session = Depends(get_db)):
+    """Prix proposés par les membres, par statut (modération)."""
+    from sqlalchemy import func
+    from backend.db.models import PriceProposal
+    rows = (db.query(PriceProposal).filter(PriceProposal.status == status)
+              .order_by(PriceProposal.created_at.desc()).limit(200).all())
+    counts = dict(db.query(PriceProposal.status, func.count()).group_by(PriceProposal.status).all())
+    return {"status": status, "counts": counts, "results": [_proposal_out(p) for p in rows]}
 
-    entry["last_updated"]    = str(date.today())
-    entry["user_corrected"]  = True
 
-    try:
-        tmp = catalog_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(catalog_path)          # écriture atomique
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Écriture catalogue impossible : {e}")
+def _review(db, pid: str, mod: dict, status: str, note: str):
+    from datetime import datetime, timezone
+    from backend.db.models import PriceProposal
+    p = db.query(PriceProposal).filter(PriceProposal.id == pid).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Proposition introuvable")
+    if p.status != "submitted":
+        raise HTTPException(status_code=409, detail="Cette proposition a déjà été traitée")
+    p.status, p.moderator_email = status, mod.get("email")
+    p.moderator_note = (note or "").strip() or None
+    p.reviewed_at = datetime.now(timezone.utc)
+    return p
 
-    logger.info("Prix corrigé par %s : %s [%s] %s → %s €",
-                email, ingredient_key, clean_label, old_price, round(body.new_price, 2))
 
-    # Invalide le cache pour que le prochain appel lise les nouveaux prix
-    load_prices_catalog.cache_clear()
+@router.post("/prices/moderation/{pid}/accept")
+def price_accept(pid: str, body: PriceReviewMessage = PriceReviewMessage(),
+                 mod: dict = Depends(require_moderator), db: Session = Depends(get_db)):
+    """Applique le prix proposé au catalogue."""
+    p = _review(db, pid, mod, "accepted", body.message)
+    result = _apply_price(p.ingredient_key, p.package_label, p.new_price, by=mod.get("email", ""))
+    db.commit()
+    return {**result, "proposal": _proposal_out(p)}
 
-    return {"ok": True, "ingredient": ingredient_key, "package_label": clean_label,
-            "old_price": old_price, "new_price": round(body.new_price, 2)}
+
+@router.post("/prices/moderation/{pid}/reject")
+def price_reject(pid: str, body: PriceReviewMessage = PriceReviewMessage(),
+                 mod: dict = Depends(require_moderator), db: Session = Depends(get_db)):
+    """Refuse le prix proposé (le catalogue ne change pas)."""
+    p = _review(db, pid, mod, "rejected", body.message)
+    db.commit()
+    return {"ok": True, "proposal": _proposal_out(p)}
+
+
+def delete_user_price_proposals(db, email: str) -> None:
+    """Suppression du compte : les propositions en attente partent avec lui
+    (les traitées restent, sans lien avec l'adresse, par la clé étrangère)."""
+    from backend.db.models import PriceProposal
+    db.query(PriceProposal).filter(PriceProposal.user_email == email,
+                                   PriceProposal.status == "submitted").delete(synchronize_session=False)
 
 
 @router.get("/seasonal")

@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-SITE_NAME = "ALIM"
+SITE_NAME = "VEGALIM"
 MIN_RECIPES = 6
 MAX_LISTED = 40
 
@@ -541,7 +541,7 @@ def _page(title: str, description: str, canonical: str, body: str, jsonld: list[
 <header><a class="logo" href="/idees">{SITE_NAME}</a><a class="cta" href="/ui">Ouvrir l'application</a></header>
 <main>{crumb_html}{body}</main>
 <footer>{SITE_NAME} — recettes végétariennes, valeurs nutritionnelles calculées depuis les tables CIQUAL (Anses), CNF et USDA.
-<a href="/idees">Toutes les idées de recettes</a></footer>
+<a href="/idees">Toutes les idées de recettes</a> · <a href="/ui#/mentions-legales">Mentions légales</a> · <a href="/ui#/confidentialite">Confidentialité</a> · <a href="/ui#/conditions">Conditions d'utilisation</a></footer>
 </body></html>"""
 
 

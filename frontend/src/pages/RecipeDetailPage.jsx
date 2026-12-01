@@ -852,7 +852,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
             {(() => {
               const alim = computeAlimScore(displayed);
               return alim !== null
-                ? <span className="badge score" title="Score ALIM — qualité végé-nutritionnelle">⭐ {alim}/100</span>
+                ? <span className="badge score" title="Score VEGALIM — qualité végé-nutritionnelle">⭐ {alim}/100</span>
                 : null;
             })()}
           </div>

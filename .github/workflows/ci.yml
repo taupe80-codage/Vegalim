@@ -69,6 +69,32 @@ jobs:
 
 
   # ── Frontend ─────────────────────────────────────────────────────────────────
+  # Failles connues dans les dépendances (revue de sécurité 2026-11-27 : Pillow
+  # 12.2.0 en avait 67, python-jose une sans correctif, sans que rien ne le signale).
+  audit:
+    name: Audit des dépendances
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Setup Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Python (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt -r requirements-dev.txt --progress-spinner off
+      - name: Setup Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: JavaScript (npm audit, failles hautes et critiques)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
   frontend:
     name: Frontend (lint, tests, build)
     runs-on: ubuntu-latest

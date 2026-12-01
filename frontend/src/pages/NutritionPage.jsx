@@ -581,7 +581,7 @@ function ProfilJournalView() {
               value={searchQ}
               onChange={e => setSearchQ(e.target.value)}
               onBlur={() => setTimeout(() => setSearchResults([]), 200)}
-              placeholder="Ajouter une recette ALIM au journal…"
+              placeholder="Ajouter une recette VEGALIM au journal…"
               aria-label="Ajouter une recette au journal du jour"
               style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none',
                 color: 'var(--txt)', fontSize: 13, fontFamily: 'inherit' }}
@@ -619,7 +619,7 @@ function ProfilJournalView() {
             borderRadius: 12, border: '1px solid var(--brd)', color: 'var(--mut)', fontSize: 13 }}>
             <div style={{ fontSize: 28, marginBottom: 8 }}>📋</div>
             Aucun repas enregistré aujourd'hui.<br />
-            Recherchez des recettes ALIM pour démarrer votre suivi.
+            Recherchez des recettes VEGALIM pour démarrer votre suivi.
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>

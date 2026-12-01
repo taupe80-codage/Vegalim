@@ -3,11 +3,16 @@ Création et vérification des tokens JWT.
 La variable d'environnement SECRET_KEY est OBLIGATOIRE en production.
 En développement, une clé aléatoire est générée à chaque démarrage (tokens
 non persistants entre redémarrages — comportement attendu en dev).
+
+Bibliothèque : PyJWT (comme Sciencaroma). python-jose 3.5.0 avait une faille
+sans correctif et dépendait d'ecdsa, faillible lui aussi (revue de sécurité
+2026-11-27). Les jetons HS256 déjà émis restent valides : même format.
 """
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError
 
 # Charger .env avant de lire SECRET_KEY
 # (jwt_handler est importe avant load_dotenv dans main.py)
@@ -43,7 +48,9 @@ def create_token(data: dict) -> str:
 
 
 def verify_token(token: str) -> dict | None:
+    """Claims du jeton, ou None s'il est expiré, falsifié, sans date
+    d'expiration, ou signé avec un autre algorithme que HS256."""
     try:
-        return jwt.decode(token, SECRET, algorithms=[ALGO])
-    except JWTError:
+        return jwt.decode(token, SECRET, algorithms=[ALGO], options={"require": ["exp"]})
+    except (PyJWTError, TypeError, ValueError):
         return None

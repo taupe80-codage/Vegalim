@@ -13,6 +13,7 @@ import { useAuth } from '../AuthContext';
 import { useToast } from '../ToastContext';
 import HelpTip from './HelpTip';
 import { PHOTO_TYPES, checkPhotoForm } from '../photoForm';
+import { shrinkPhoto } from '../photoShrink';
 
 
 function ProposalModal({ recipe, hasPhoto, onClose, onSent }) {
@@ -42,11 +43,14 @@ function ProposalModal({ recipe, hasPhoto, onClose, onSent }) {
   };
 
   const send = async () => {
-    const problem = checkPhotoForm({ file, author, consent });
-    if (problem) { setError(problem); return; }
     setSending(true);
     try {
-      const res = await photoProposals.propose(recipe.id, file, author.trim(), consent);
+      // Réduite à 1600 px dans le navigateur d'abord : une photo de téléphone de
+      // 12 Mo passe alors sous la limite de 8 Mo, et le serveur n'a presque rien à décoder.
+      const small = file ? await shrinkPhoto(file) : file;
+      const problem = checkPhotoForm({ file: small, author, consent });
+      if (problem) { setError(problem); return; }
+      const res = await photoProposals.propose(recipe.id, small, author.trim(), consent);
       toast('Merci ! Votre photo sera relue avant publication.');
       onSent(res);
     } catch (e) {
@@ -91,7 +95,7 @@ function ProposalModal({ recipe, hasPhoto, onClose, onSent }) {
         <label className="ct-consent" style={{ marginTop: 14 }}>
           <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
           <span>
-            J'ai pris cette photo moi-même. J'accepte qu'ALIM l'affiche sur la fiche de cette recette, sous mon pseudo,
+            J'ai pris cette photo moi-même. J'accepte que VEGALIM l'affiche sur la fiche de cette recette, sous mon pseudo,
             après relecture. Je peux la retirer à tout moment depuis « Mes recettes » ; si je supprime mon compte,
             la photo publiée reste en ligne avec mon pseudo.
           </span>

@@ -1,26 +1,45 @@
 /* ──────────────────────────────────────────────────────────────────────────────
-   ALIM v6 — Design System
+   ALIM v7 — Design System
    Tokens → Navbar → Modal → Pages → Frigo → Planning → Nutrition → Skeleton
    ────────────────────────────────────────────────────────────────────────────── */
 
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+/* ── Polices auto-hébergées (Geist Variable) ─────────────────────────────────
+   Fichiers dans public/fonts/ — pas de CDN externe en production
+   ────────────────────────────────────────────────────────────────────────── */
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* ── Tokens MARAÎCHER — JOUR par défaut ─────────────────────────────────────
-   Palette : vert forêt (#1d6b40) + fond verdâtre (#eef5f0)
-   Typo : Geist (titres + corps) + Geist Mono (eyebrow labels)
+   Palette : vert forêt (#1a6b3d) + fond verdâtre légèrement plus froid
+   Typo : Geist Variable (titres + corps) + Geist Mono Variable (labels)
    ────────────────────────────────────────────────────────────────────────── */
 :root {
-  /* Surfaces — légèrement verdâtres */
-  --bg:       #eef5f0;
-  --sur:      #f5faf6;
-  --sur2:     #e0ece3;
-  --sur3:     #cfe2d4;
-  --brd:      rgba(29,107,64,0.16);
+  /* Surfaces — fond plus doux, moins saturé */
+  --bg:       #f0f7f2;
+  --sur:      #ffffff;
+  --sur2:     #e8f2eb;
+  --sur3:     #d8eadd;
+  --brd:      rgba(26,107,61,0.12);
+  --brd2:     rgba(26,107,61,0.20);
 
-  /* Accent principal → vert forêt */
-  --grn:      #1d6b40;
-  --grn-h:    #155330;
-  --grn-dim:  rgba(29,107,64,0.10);
+  /* Accent principal → vert forêt (#1a6b3d) */
+  --grn:      #1a6b3d;
+  --grn-h:    #145530;
+  --grn-s:    #22874e;
+  --grn-dim:  rgba(26,107,61,0.09);
+  --grn-glow: rgba(26,107,61,0.22);
 
   /* Accent secondaire → bleu-vert */
   --blu:      #2563a8;
@@ -31,31 +50,36 @@
   --amber:    #8b6914;
 
   /* Texte */
-  --txt:      #0d1f13;
+  --txt:      #0f1c14;
   --txt2:     #2d5c3e;
-  --mut:      #4b6f5a;   /* 4,8:1 sur --sur (était #5a8069, 4,2:1) */
+  --mut:      #4e7260;
   --on-grn:   #ffffff;
 
-  /* Forme */
-  --rad:      10px;
-  --rad-sm:   6px;
+  /* Forme — coins plus ronds pour un look plus fluide */
+  --rad:      14px;
+  --rad-sm:   8px;
+  --rad-lg:   20px;
   --nav-h:    64px;
-  --shadow:   0 8px 32px rgba(10,40,20,0.10);
-  --nav-bg:   rgba(238,245,240,0.92);
+  --shadow:   0 4px 20px rgba(10,40,20,0.08), 0 1px 4px rgba(10,40,20,0.06);
+  --shadow-lg:0 12px 40px rgba(10,40,20,0.14), 0 2px 8px rgba(10,40,20,0.08);
+  --nav-bg:   rgba(240,247,242,0.92);
 }
 
 /* ── Tokens MARAÎCHER — NUIT (data-theme="dark") ──────────────────────────── */
 html[data-theme="dark"] {
-  --bg:       #1a201b;
-  --sur:      #262e27;
-  --sur2:     #222a23;
-  --sur3:     #2c352d;
-  --brd:      rgba(236,230,212,0.12);
+  --bg:       #0d1510;
+  --sur:      #182019;
+  --sur2:     #1e2a1f;
+  --sur3:     #243226;
+  --brd:      rgba(200,220,205,0.10);
+  --brd2:     rgba(200,220,205,0.18);
 
-  /* Vert forêt adapté mode nuit — plus de orange ! */
-  --grn:      #52c47a;
-  --grn-h:    #3db36a;
-  --grn-dim:  rgba(82,196,122,0.14);
+  /* Vert lumineux mode nuit */
+  --grn:      #4ece7a;
+  --grn-h:    #3ab865;
+  --grn-s:    #64d98a;
+  --grn-dim:  rgba(78,206,122,0.13);
+  --grn-glow: rgba(78,206,122,0.25);
 
   /* Bleu adapté mode nuit */
   --blu:      #60a5fa;
@@ -64,22 +88,33 @@ html[data-theme="dark"] {
   --red:      #e57b6c;
   --amber:    #e6b35a;
 
-  --txt:      #ece6d4;
-  --txt2:     #b3b09e;
-  --mut:      #9a9c8f;   /* 5,0:1 sur --sur (était #7c7e72, 3,4:1) */
-  --on-grn:   #1a201b;
+  --txt:      #e2ede6;
+  --txt2:     #a8c4b0;
+  --mut:      #7a9e85;
+  --on-grn:   #0d1510;
 
-  --shadow:   0 8px 32px rgba(0,0,0,0.5);
-  --nav-bg:   rgba(26, 32, 27, 0.92);
+  --shadow:   0 4px 20px rgba(0,0,0,0.35), 0 1px 4px rgba(0,0,0,0.25);
+  --shadow-lg:0 12px 40px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.35);
+  --nav-bg:   rgba(13,21,16,0.92);
 }
 
 /* ── Transitions globales au changement de thème ────────────────────────────── */
 *, *::before, *::after {
   transition:
-    background-color 0.25s ease,
-    border-color     0.25s ease,
-    color            0.25s ease,
-    box-shadow       0.25s ease;
+    background-color 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    border-color     0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    color            0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    box-shadow       0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+/* Les transforms ne font pas partie de la transition globale (saccades) */
+button, a, .recipe-card, .nav-link, .pill, .badge, .frigo-chip {
+  transition:
+    background-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    border-color     0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    color            0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    box-shadow       0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    transform        0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity          0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 /* ── Reset ──────────────────────────────────────────────────────────────────── */
@@ -115,8 +150,8 @@ body {
   top: 0;
   z-index: 100;
   background: var(--nav-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border-bottom: 1px solid var(--brd);
 }
 
@@ -131,15 +166,50 @@ body {
 }
 
 .nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+/* Icône verte du logo */
+.nav-logo-mark {
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(135deg, var(--grn-s, #22874e) 0%, var(--grn) 100%);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px var(--grn-glow);
+  flex-shrink: 0;
+  transform: rotate(-3deg);
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s;
+}
+.nav-logo:hover .nav-logo-mark {
+  transform: rotate(0deg) scale(1.08);
+  box-shadow: 0 6px 24px var(--grn-glow);
+}
+.nav-logo-mark svg { width: 18px; height: 18px; }
+
+.nav-logo-text {
+  font-family: 'Geist', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  color: var(--txt);
+}
+.nav-logo-accent { color: var(--grn); }
+
+/* Fallback si pas de sous-éléments */
+.nav-logo:not(:has(.nav-logo-text)) {
   font-family: 'Geist', system-ui, sans-serif;
   font-size: 22px;
   font-weight: 700;
   color: var(--txt);
-  text-decoration: none;
   letter-spacing: -0.5px;
-  flex-shrink: 0;
 }
-.nav-logo-version { color: var(--grn); }
 
 .nav-links {
   display: flex;
@@ -152,32 +222,33 @@ body {
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
   color: var(--mut);
   text-decoration: none;
-  transition: color 0.15s, background 0.15s;
+  transition: color 0.15s, background 0.15s, transform 0.15s;
 }
-.nav-link:hover { color: var(--txt); background: var(--sur); }
-.nav-link--active { color: var(--txt); background: var(--sur2); }
+.nav-link:hover { color: var(--txt); background: var(--sur); transform: translateY(-1px); }
+.nav-link--active { color: var(--grn); background: var(--grn-dim); font-weight: 600; }
+.nav-link--active:hover { transform: none; }
 .nav-link-icon { font-size: 12px; }
 
 .nav-auth { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
 .nav-login-btn {
-  background: var(--sur);
+  background: var(--sur2);
   border: 1px solid var(--brd);
   color: var(--txt);
-  padding: 7px 16px;
-  border-radius: 8px;
+  padding: 8px 18px;
+  border-radius: 11px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
 }
-.nav-login-btn:hover { background: var(--sur2); border-color: var(--mut); }
+.nav-login-btn:hover { background: var(--sur3); border-color: var(--brd2); transform: translateY(-1px); }
 
 .nav-user { display: flex; align-items: center; gap: 8px; }
 
@@ -210,26 +281,24 @@ body {
 
 /* Bouton dark/light toggle */
 .nav-theme-toggle {
-  background: transparent;
+  width: 36px;
+  height: 36px;
+  background: var(--sur2);
   border: 1px solid var(--brd);
-  border-radius: var(--rad-sm);
+  border-radius: 10px;
   color: var(--mut);
   font-size: 16px;
-  width: 34px;
-  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, transform 0.2s;
-  line-height: 1;
-  padding: 0;
   flex-shrink: 0;
+  padding: 0;
 }
 .nav-theme-toggle:hover {
-  border-color: var(--mut);
-  background: var(--sur2);
-  transform: rotate(20deg);
+  background: var(--sur3);
+  color: var(--txt);
+  transform: scale(1.05);
 }
 
 /* Hamburger mobile */
@@ -289,17 +358,27 @@ body {
 .modal-box {
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: 20px;
+  border-radius: var(--rad-lg);
   padding: 40px;
   width: 100%;
   max-width: 420px;
   position: relative;
-  box-shadow: var(--shadow);
-  animation: modalIn 0.2s ease-out;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  overflow: hidden;
+}
+/* Barre gradient vert en haut du modal */
+.modal-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--grn-s, #22874e), var(--grn), #0d8a7e);
+  border-radius: var(--rad-lg) var(--rad-lg) 0 0;
 }
 
 @keyframes modalIn {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  from { opacity: 0; transform: scale(0.92) translateY(16px); }
   to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 
@@ -360,18 +439,18 @@ body {
   background: var(--grn);
   color: var(--on-grn);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--rad);
   padding: 14px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
   font-family: inherit;
 }
 .form-submit:hover:not(:disabled) {
   background: var(--grn-h);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(63,185,80,0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px var(--grn-glow);
 }
 .form-submit:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -395,17 +474,93 @@ body {
 /* ── Search / Home ──────────────────────────────────────────────────────────── */
 .page-home { animation: fadeIn 0.2s ease-out; }
 
+/* ── Hero avec orbes ─────────────────────────────────────────────────────────── */
 .home-hero {
+  position: relative;
+  overflow: hidden;
   text-align: center;
-  padding: 48px 0 28px;
+  padding: 64px 0 36px;
 }
+
+/* Orbes décoratives flottantes */
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+  animation: heroFloat 10s ease-in-out infinite;
+}
+.hero-orb-1 {
+  width: 480px; height: 480px;
+  background: radial-gradient(circle, rgba(26,107,61,0.14) 0%, transparent 70%);
+  top: -120px; left: -80px;
+  animation-duration: 8s;
+}
+.hero-orb-2 {
+  width: 360px; height: 360px;
+  background: radial-gradient(circle, rgba(13,138,126,0.10) 0%, transparent 70%);
+  top: 40px; right: -60px;
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+.hero-orb-3 {
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(196,123,26,0.08) 0%, transparent 70%);
+  bottom: -40px; left: 50%;
+  animation-duration: 13s;
+}
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  33%       { transform: translateY(-18px) translateX(10px); }
+  66%       { transform: translateY(10px) translateX(-8px); }
+}
+
+.home-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Pill "Cuisine végétale" */
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--grn-dim);
+  border: 1px solid var(--brd2);
+  color: var(--grn);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  animation: slideDown 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+.hero-pill-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--grn);
+  animation: pillPulse 2s ease infinite;
+}
+@keyframes pillPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.4; transform: scale(0.75); }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 .home-headline {
   font-family: 'Geist', system-ui, sans-serif;
-  font-size: clamp(32px, 5vw, 52px);
-  font-weight: 500;
-  line-height: 1.15;
+  font-size: clamp(36px, 5.5vw, 60px);
+  font-weight: 800;
+  line-height: 1.1;
   margin-bottom: 0;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
+  position: relative;
+  z-index: 1;
+  animation: slideDown 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.1s both;
 }
 .accent { color: var(--grn); }
 
@@ -435,20 +590,21 @@ body {
 .search-input {
   flex: 1;
   background: var(--sur);
-  border: 1px solid var(--brd);
+  border: 1.5px solid var(--brd2);
   color: var(--txt);
-  border-radius: var(--rad);
+  border-radius: 14px;
   padding: 14px 20px;
   font-size: 15px;
   font-family: inherit;
   outline: none;
   transition: all 0.2s;
+  box-shadow: 0 2px 10px rgba(10,40,20,0.06);
 }
 .search-input::placeholder { color: var(--mut); }
 .search-input:focus {
   border-color: var(--grn);
-  box-shadow: 0 0 0 3px var(--grn-dim);
-  background: var(--sur2);
+  box-shadow: 0 0 0 4px var(--grn-dim), 0 2px 10px rgba(10,40,20,0.06);
+  background: var(--sur);
 }
 
 .search-button {
@@ -460,14 +616,14 @@ body {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
   white-space: nowrap;
   font-family: inherit;
 }
 .search-button:hover:not(:disabled) {
   background: var(--grn-h);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(63,185,80,0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px var(--grn-glow);
 }
 .search-button:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -480,7 +636,8 @@ body {
   padding: 18px 20px;
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: var(--rad);
+  border-radius: var(--rad-lg);
+  box-shadow: 0 1px 4px rgba(10,40,20,0.04);
 }
 
 /* 3 colonnes côte à côte, chacune 5 lignes de pills */
@@ -1022,17 +1179,17 @@ html[data-theme="dark"] .filter-accordion-child--active-origin {
   background: var(--sur2);
   border: 1px solid var(--brd);
   color: var(--mut);
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 6px 14px;
+  border-radius: 20px;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  transition: color 0.15s, background 0.15s, border-color 0.15s, transform 0.15s;
   font-family: inherit;
   white-space: nowrap;
 }
-.pill:hover { color: var(--txt); border-color: var(--mut); }
-.pill--sm   { font-size: 12px; padding: 5px 10px; }
+.pill:hover { color: var(--txt); border-color: var(--mut); transform: translateY(-1px); }
+.pill--sm   { font-size: 12px; padding: 5px 11px; }
 
 /* Régime → vert */
 .pill--active,
@@ -1136,19 +1293,20 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 .recipe-card {
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: var(--rad);
+  border-radius: var(--rad-lg);
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.22s ease, border-color 0.22s, box-shadow 0.22s;
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), border-color 0.2s, box-shadow 0.25s;
   display: flex;
   flex-direction: column;
   text-align: left;
   width: 100%;
+  box-shadow: 0 1px 3px rgba(10,40,20,0.05);
 }
 .recipe-card:hover {
-  transform: translateY(-5px);
-  border-color: var(--mut);
-  box-shadow: var(--shadow);
+  transform: translateY(-6px) scale(1.01);
+  border-color: var(--brd2);
+  box-shadow: var(--shadow-lg);
 }
 .recipe-card:focus-visible {
   outline: 2px solid var(--blu);
@@ -1167,61 +1325,66 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.35s ease;
+  transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
-.recipe-card:hover .recipe-img-real { transform: scale(1.04); }
+.recipe-card:hover .recipe-img-real { transform: scale(1.06); }
 
 /* Badges flottants sur l'image */
 .recipe-badge-origin {
   position: absolute;
   top: 10px; left: 10px;
-  background: rgba(0,0,0,0.55);
-  backdrop-filter: blur(8px);
-  color: rgba(255,255,255,0.88);
+  background: rgba(0,0,0,0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255,255,255,0.92);
   font-size: 10px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 20px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  border: 1px solid rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.18);
 }
 .recipe-badge-score {
   position: absolute;
   top: 10px; right: 10px;
-  background: rgba(63,185,80,0.88);
+  background: rgba(26,107,61,0.88);
+  backdrop-filter: blur(12px);
   color: #fff;
   font-size: 11px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 20px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.15);
 }
 
-/* Overlay hover CTA */
+/* Gradient overlay toujours présent sur l'image */
 .recipe-hover-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0,0,0,0);
+  background: linear-gradient(to top, rgba(0,0,0,0.42) 0%, transparent 55%);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding-bottom: 18px;
-  transition: background 0.22s ease;
   pointer-events: none;
 }
 .recipe-cta {
-  background: var(--grn);
-  color: var(--on-grn);
+  background: rgba(255,255,255,0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255,255,255,0.95);
+  border: 1px solid rgba(255,255,255,0.22);
   font-size: 13px;
   font-weight: 600;
   padding: 7px 20px;
-  border-radius: 8px;
+  border-radius: 999px;
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(8px);
   transition: opacity 0.22s ease, transform 0.22s ease;
   white-space: nowrap;
 }
-.recipe-card:hover .recipe-hover-overlay { background: rgba(0,0,0,0.25); }
+.recipe-card:hover .recipe-hover-overlay { background: linear-gradient(to top, rgba(0,0,0,0.52) 0%, transparent 55%); }
 .recipe-card:hover .recipe-cta { opacity: 1; transform: translateY(0); }
 
 /* ── Recipe Content ──────────────────────────────────────────────────────────── */
@@ -1262,45 +1425,45 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
   font-weight: 600;
   border: 1px solid var(--brd);
   background: var(--sur2);
   color: var(--txt2);
   white-space: nowrap;
-  line-height: 1.3;
+  line-height: 1.4;
 }
-.badge-symbol { font-size: 12px; line-height: 1; }
-.badge-label  { font-size: 11px; }
+.badge-symbol { font-size: 11px; line-height: 1; }
+.badge-label  { font-size: 10px; }
 
 /* Régime → vert forêt */
 .badge-diet {
   color: var(--grn);
-  border-color: rgba(29,107,64,0.4);
-  background: rgba(29,107,64,0.10);
+  border-color: rgba(26,107,61,0.25);
+  background: var(--grn-dim);
   font-weight: 700;
 }
-/* Allergènes → bleu (même famille que santé) */
+/* Allergènes → bleu */
 .badge-allergen {
   color: var(--blu);
-  border-color: rgba(37,99,168,0.4);
-  background: rgba(37,99,168,0.10);
+  border-color: rgba(37,99,168,0.25);
+  background: var(--blu-dim);
   font-weight: 700;
 }
 /* Santé → bleu */
 .badge-health {
   color: var(--blu);
-  border-color: rgba(37,99,168,0.4);
-  background: rgba(37,99,168,0.10);
+  border-color: rgba(37,99,168,0.25);
+  background: var(--blu-dim);
   font-weight: 700;
 }
 /* Holistique → violet */
 .badge-holistic {
   color: #7c3aed;
-  border-color: rgba(124,58,237,0.35);
-  background: rgba(124,58,237,0.10);
+  border-color: rgba(124,58,237,0.20);
+  background: rgba(124,58,237,0.08);
   font-weight: 700;
 }
 /* Overflow counter */
@@ -1404,9 +1567,10 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   gap: 32px;
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: var(--rad);
+  border-radius: var(--rad-lg);
   padding: 32px;
   margin-bottom: 24px;
+  box-shadow: 0 1px 4px rgba(10,40,20,0.05);
 }
 .detail-hero {
   flex-shrink: 0;
@@ -1470,15 +1634,26 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 .stat-box {
   background: var(--sur2);
   border: 1px solid var(--brd);
-  border-radius: var(--rad-sm);
-  padding: 14px 18px;
+  border-radius: var(--rad);
+  padding: 16px 20px;
   min-width: 110px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  position: relative;
+  overflow: hidden;
+}
+/* Barre colorée en haut de chaque stat */
+.stat-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: var(--rad) var(--rad) 0 0;
+  background: linear-gradient(90deg, var(--grn), var(--grn-s, #22874e));
 }
 .stat-label { font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: 0.5px; }
-.stat-value { font-family: 'Geist', system-ui, sans-serif; font-size: 20px; font-weight: 500; color: var(--grn); }
+.stat-value { font-family: 'Geist', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: var(--grn); }
 
 .detail-grid {
   display: grid;
@@ -1488,8 +1663,9 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 .detail-ingredients, .detail-instructions {
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: var(--rad);
+  border-radius: var(--rad-lg);
   padding: 28px;
+  box-shadow: 0 1px 4px rgba(10,40,20,0.04);
 }
 .detail-ingredients h3, .detail-instructions h3 {
   font-family: 'Geist', system-ui, sans-serif;
@@ -1702,15 +1878,17 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 }
 .page-title {
   font-family: 'Geist', system-ui, sans-serif;
-  font-size: 30px;
-  font-weight: 500;
+  font-size: clamp(24px, 3.5vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
   margin-bottom: 8px;
   display: flex;
   align-items: center;
   gap: 12px;
+  line-height: 1.1;
 }
 .page-icon { font-size: 24px; }
-.page-sub { color: var(--mut); font-size: 15px; max-width: 560px; line-height: 1.5; }
+.page-sub { color: var(--mut); font-size: 15px; max-width: 560px; line-height: 1.6; }
 
 /* ── Frigo ──────────────────────────────────────────────────────────────────── */
 .frigo-layout {
@@ -1723,7 +1901,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 .frigo-panel {
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: var(--rad);
+  border-radius: var(--rad-lg);
   padding: 24px;
 }
 
@@ -2240,7 +2418,8 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   padding: 20px;
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: var(--rad);
+  border-radius: var(--rad-lg);
+  box-shadow: var(--shadow);
 }
 
 .planning-empty-grid, .planning-grid {
@@ -2253,17 +2432,21 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 .planning-day-col {
   background: var(--sur);
   border: 1px solid var(--brd);
-  border-radius: var(--rad-sm);
+  border-radius: var(--rad);
   overflow: hidden;
   min-width: 120px;
+  box-shadow: 0 1px 3px rgba(10,40,20,0.05);
+  transition: box-shadow 0.2s ease;
 }
+.planning-day-col:hover { box-shadow: var(--shadow); }
 .planning-day-col--empty { opacity: 0.4; }
 
 .planning-day-header {
-  background: var(--sur2);
+  background: var(--grn-dim);
+  color: var(--grn);
   padding: 10px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   border-bottom: 1px solid var(--brd);
 }
@@ -2279,12 +2462,14 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 
 .planning-meal-card {
   background: var(--sur2);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 8px;
   display: flex;
   align-items: center;
   gap: 6px;
+  transition: background 0.15s;
 }
+.planning-meal-card:hover { background: var(--sur3); }
 .planning-meal-initial {
   width: 26px;
   height: 26px;
@@ -2362,10 +2547,10 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 .nutr-tabs {
   display: flex;
   background: var(--sur2);
-  border-radius: 10px;
-  padding: 3px;
+  border-radius: var(--rad);
+  padding: 4px;
   margin-bottom: 20px;
-  gap: 3px;
+  gap: 4px;
 }
 .nutr-tab {
   flex: 1;
@@ -2374,16 +2559,18 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   color: var(--mut);
   font-size: 13px;
   font-weight: 500;
-  padding: 8px 0;
-  border-radius: 8px;
+  padding: 9px 0;
+  border-radius: 10px;
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.2s;
+  transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
+.nutr-tab:hover { color: var(--txt); }
 .nutr-tab--active {
   background: var(--sur);
   color: var(--txt);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  font-weight: 600;
+  box-shadow: 0 1px 6px rgba(10,40,20,0.10);
 }
 
 /* Input rows */
@@ -2664,13 +2851,16 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 
 /* Barre individuelle AJR */
 .ajr-bar-row {
-  background: var(--sur2);
-  border-radius: 10px;
+  background: var(--sur);
+  border: 1px solid var(--brd);
+  border-radius: var(--rad);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: box-shadow 0.2s ease;
 }
+.ajr-bar-row:hover { box-shadow: var(--shadow); }
 .ajr-bar-header {
   display: flex;
   align-items: center;
@@ -2684,15 +2874,15 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 
 .ajr-bar-track {
   height: 8px;
-  background: var(--brd);
-  border-radius: 8px;
+  background: var(--sur2);
+  border-radius: 999px;
   overflow: hidden;
   position: relative;
 }
 .ajr-bar-fill {
   height: 100%;
-  border-radius: 8px;
-  transition: width 0.7s cubic-bezier(0.34,1.56,0.64,1);
+  border-radius: 999px;
+  transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
   min-width: 3px;
 }
 .ajr-bar-marker {
@@ -3034,36 +3224,49 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px;
-  border-radius: var(--rad);
+  padding: 13px 16px;
+  border-radius: 13px;
   background: var(--sur);
   border: 1px solid var(--brd);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
   font-size: 14px;
   font-weight: 500;
   color: var(--txt);
   pointer-events: all;
-  animation: toastIn 0.25s ease-out;
+  animation: toastIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
   max-width: 340px;
 }
-.toast--success { border-left: 3px solid var(--grn); }
-.toast--error   { border-left: 3px solid var(--red); }
-.toast--info    { border-left: 3px solid var(--blu); }
+.toast--success {
+  background: rgba(26,107,61,0.08);
+  border-color: rgba(26,107,61,0.22);
+  color: var(--grn);
+}
+.toast--error {
+  background: rgba(192,57,43,0.08);
+  border-color: rgba(192,57,43,0.25);
+  color: var(--red);
+}
+.toast--info {
+  background: rgba(58,130,246,0.08);
+  border-color: rgba(58,130,246,0.22);
+  color: var(--blu);
+}
 .toast-msg { flex: 1; }
 .toast-close {
   background: none;
   border: none;
-  color: var(--mut);
+  color: currentColor;
   cursor: pointer;
   font-size: 18px;
   line-height: 1;
   padding: 0 2px;
   flex-shrink: 0;
+  opacity: 0.6;
 }
-.toast-close:hover { color: var(--txt); }
+.toast-close:hover { opacity: 1; }
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateX(20px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
 }
 
 /* ── Page profil — sections favoris / récents ──────────────────────────────── */
@@ -5210,14 +5413,16 @@ html[data-theme="dark"] .prcard-ahead { color: #e6b35a; }
 
 /* ══ Recettes proposées par les utilisateurs (ct-*) ═══════════════════════════ */
 .nav-propose {
-  display: inline-flex; align-items: center; gap: 2px;
-  padding: 7px 12px; border-radius: 8px; font-size: 14px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 18px; border-radius: 11px; font-size: 14px; font-weight: 600;
   color: var(--on-grn); background: var(--grn); text-decoration: none; white-space: nowrap;
+  box-shadow: 0 2px 10px var(--grn-glow);
 }
-.nav-propose:hover, .nav-propose--active { background: var(--grn-h); }
+.nav-propose:hover { background: var(--grn-h); transform: translateY(-1px); box-shadow: 0 6px 20px var(--grn-glow); }
+.nav-propose--active { background: var(--grn-h); }
 /* Contenu de la barre limité à 1200 px quelle que soit la fenêtre : bouton en icône seule */
 .nav-propose-label { display: none; }
-.nav-propose { padding: 7px 10px; }
+.nav-propose { padding: 8px 12px; }
 /* « Proposer » et la cloche prennent ~90 px : sans ce resserrement « Mon frigo » passait sur deux lignes dès 1265 px */
 @media (min-width: 1101px) { .navbar-inner { gap: 20px; } .nav-link { padding: 6px 10px; } }
 @media (max-width: 900px) { .nav-propose { display: none; } }
@@ -5942,3 +6147,170 @@ a.re-chip { text-decoration: none; display: inline-block; }
 .wc-line a, .wc-alt a { color: var(--grn); }
 .wc-meta { font-size: 13px; color: var(--mut); }
 .wc-alt { font-size: 13px; color: var(--txt2); margin: 4px 0 0; }
+
+/* ── Bandeau « confirmez votre adresse » (VerifyEmailBanner) ─────────────── */
+.verify-email-banner {
+  background: linear-gradient(90deg, rgba(26,107,61,0.09), rgba(13,138,126,0.05));
+  border-bottom: 1px solid rgba(26,107,61,0.18);
+  color: inherit;
+}
+.link-button {
+  background: none; border: 0; padding: 0; font: inherit;
+  color: var(--grn); text-decoration: underline; cursor: pointer;
+}
+.link-button:disabled { opacity: 0.6; cursor: default; }
+
+/* ── Pages légales (LegalPages.jsx) ──────────────────────────────────────── */
+.legal-page { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.6; font-size: 15px; }
+.legal-page h1 { font-size: 28px; margin: 0 0 16px; }
+.legal-page h2 { font-size: 18px; margin: 28px 0 8px; }
+.legal-page ul { padding-left: 20px; }
+.legal-page li { margin: 4px 0; }
+.legal-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+.legal-table th, .legal-table td { border: 1px solid var(--brd); padding: 6px 8px; text-align: left; vertical-align: top; }
+.legal-maj { margin-top: 32px; font-size: 13px; color: var(--mut); }
+.legal-nav { margin-top: 8px; font-size: 13px; }
+
+
+/* ── Cycle Page ──────────────────────────────────────────────────────────── */
+/* Phase selector tabs at top of CyclePage */
+.cycle-phase-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.cycle-phase-tab {
+  flex: 1;
+  min-width: 120px;
+  padding: 14px 12px;
+  border-radius: var(--rad);
+  border: 2px solid transparent;
+  background: var(--sur);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  color: var(--txt2);
+}
+.cycle-phase-tab:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+  color: var(--txt);
+}
+.cycle-phase-tab--active {
+  border-color: var(--phase-color, var(--grn));
+  background: color-mix(in srgb, var(--phase-color, var(--grn)) 10%, var(--sur));
+  color: var(--txt);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--phase-color, var(--grn)) 25%, transparent);
+}
+.cycle-phase-tab-label {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+
+/* Phase card grid */
+.cycle-phase-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.cycle-phase-card {
+  background: var(--sur);
+  border: 1px solid var(--brd);
+  border-radius: var(--rad-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--txt);
+  text-align: left;
+  transition: all 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  box-shadow: 0 1px 4px rgba(10,40,20,0.04);
+}
+.cycle-phase-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+.cycle-phase-card--active {
+  border-color: var(--grn);
+  background: var(--grn-dim);
+}
+
+/* Hormone chart container */
+.cycle-chart-wrap {
+  background: var(--sur);
+  border: 1px solid var(--brd);
+  border-radius: var(--rad-lg);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+/* Necklace SVG (CycleBeads) */
+.cycle-beads-wrap {
+  background: var(--sur);
+  border: 1px solid var(--brd);
+  border-radius: var(--rad-lg);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 20px;
+}
+
+/* Detail section */
+.cycle-detail-panel {
+  background: var(--sur);
+  border: 1px solid var(--brd);
+  border-radius: var(--rad-lg);
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+
+/* ── nutr-input-panel ───────────────────────────────────────────────────── */
+.nutr-input-panel {
+  border-radius: var(--rad-lg) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* ── planning-filter-panel ──────────────────────────────────────────────── */
+.planning-filter-panel {
+  border-radius: var(--rad-lg) !important;
+}
+.planning-sidebar {
+  border-radius: var(--rad-lg);
+}
+
+/* ── Mobile helpers ─────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  /* Masquer les orbes sur petits écrans (évite le défilement horizontal) */
+  .hero-orb { display: none; }
+  .home-hero { padding: 40px 0 24px; min-height: auto; }
+
+  /* Cycle phase tabs en 2 colonnes sur mobile */
+  .cycle-phase-tabs { gap: 6px; }
+  .cycle-phase-tab { min-width: calc(50% - 3px); flex: none; font-size: 13px; padding: 11px 8px; }
+
+  /* Toasts plus petits */
+  .toast-container { bottom: 16px; right: 12px; left: 12px; }
+  .toast { max-width: none; font-size: 13px; }
+
+  /* Page title responsive */
+  .page-title { font-size: 24px; }
+}
+
+@media (max-width: 360px) {
+  .cycle-phase-tab { min-width: 100%; }
+}

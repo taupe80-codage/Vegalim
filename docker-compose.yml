@@ -71,6 +71,9 @@ services:
       # Surcharge DATABASE_URL pour pointer vers le service db interne
       DATABASE_URL: postgresql://${POSTGRES_USER:-alim}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-alim_db}
       REDIS_URL: redis://redis:6379/0
+      # Caddy réécrit X-Forwarded-For avec l'adresse du visiteur (Caddyfile) :
+      # c'est la dernière entrée de l'en-tête (core/rate_limiter.client_ip)
+      RATE_LIMIT_TRUSTED_HOPS: "1"
     # En production avec Caddy : l'API n'est PAS exposée directement.
     # Caddy proxyfie vers api:8000 en interne. Commenter ces lignes en prod.
     # En développement (sans Caddy) : garder pour accès direct sur port 8000.

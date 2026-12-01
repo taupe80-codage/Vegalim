@@ -80,7 +80,7 @@ SOURCES = {
     "CNF": ("Fichier canadien sur les éléments nutritifs (Santé Canada)",
             "https://food-nutrition.canada.ca/cnf-fce/foodDetails?id={id}"),
     "USDA": ("FoodData Central (USDA)", "https://fdc.nal.usda.gov/food-details/{id}/nutrients"),
-    "MANUAL": ("Valeurs établies par ALIM (étiquettes et recoupements)", None),
+    "MANUAL": ("Valeurs établies par VEGALIM (étiquettes et recoupements)", None),
 }
 
 ALLERGENS_FR = {

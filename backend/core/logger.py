@@ -35,7 +35,7 @@ logging.basicConfig(
 )
 
 # Réduire le bruit des bibliothèques tierces
-for noisy in ("uvicorn.access", "passlib", "jose"):
+for noisy in ("uvicorn.access",):
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
 

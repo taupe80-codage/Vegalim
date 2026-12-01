@@ -1,5 +1,5 @@
 /**
- * Navbar.jsx — Navigation principale ALIM v6
+ * Navbar.jsx — Navigation principale VEGALIM
  *
  * Axe 5 — Accessibilité :
  *  - aria-current="page" sur le lien actif
@@ -42,9 +42,15 @@ export default function Navbar({ onAuthClick }) {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        {/* Logo */}
+        {/* Logo avec icône */}
         <Link to="/" className="nav-logo">
-          ALIM<span className="nav-logo-version">v6</span>
+          <span className="nav-logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M9 2C5.5 2 3 5 3 8.5C3 12 5.5 15 9 16C12.5 15 15 12 15 8.5C15 5 12.5 2 9 2Z" fill="white" fillOpacity="0.9"/>
+              <path d="M9 5V11M6.5 7.5C7.5 6.5 8.5 6 9 6C9.5 6 10.5 6.5 11.5 7.5" stroke="rgba(26,107,61,0.7)" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+          </span>
+          <span className="nav-logo-text">VEGA<span className="nav-logo-accent">LIM</span></span>
         </Link>
 
         {/* Links desktop */}

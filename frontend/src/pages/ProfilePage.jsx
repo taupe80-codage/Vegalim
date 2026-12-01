@@ -13,11 +13,12 @@
 import { useState, useEffect } from 'react';
 import { profile as profileApi } from '../api';
 import { useAuth } from '../AuthContext';
+import MyDataSection from '../components/MyDataSection';
 import { useFavorites } from '../FavoritesContext';
 import { useRecentlyViewed } from '../useRecentlyViewed';
 import { useToast } from '../ToastContext';
 import RecipeCard from '../components/RecipeCard';
-import { navigate } from '../Router';
+import { Link, navigate } from '../Router';
 import { DISH_OPTIONS } from '../constants';
 
 // ── Données cycle & astro (intégrées depuis maraicher-wellness) ───────────────
@@ -338,7 +339,7 @@ export default function ProfilePage({ onAuthClick }) {
             <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--txt2)', display: 'block', marginBottom: 6 }}>Objectif nutritionnel</label>
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--txt2)', marginBottom: 8, cursor: 'pointer' }}>
               <input type="checkbox" checked={healthConsent} onChange={toggleHealthConsent} style={{ marginTop: 2 }} />
-              <span>J'accepte qu'ALIM enregistre mon objectif nutritionnel, considéré comme une donnée de santé. Décocher l'efface.</span>
+              <span>J'accepte que VEGALIM enregistre mon objectif nutritionnel et mes allergies, des données de santé, chiffrées et utilisées seulement pour choisir mes recettes. Décocher les efface. <Link to="/confidentialite">En savoir plus</Link></span>
             </label>
             <select
               value={prefs.goal}
@@ -653,6 +654,8 @@ export default function ProfilePage({ onAuthClick }) {
           </div>
         </div>
       )}
+
+      {user && <MyDataSection />}
     </div>
   );
 }

@@ -15,7 +15,7 @@ Conservés (engines actifs non encore migrés) :
 import logging
 logger = logging.getLogger(__name__)
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from typing import Optional
 from backend.core.auth_deps import require_admin
@@ -179,3 +179,15 @@ def get_quota(_user: dict = Depends(require_admin)):
             "X-Plan":            plan,
         },
     }
+
+
+@router.post("/purge-inactive")
+def purge_inactive_accounts(
+    dry_run: bool = Query(True, description="Simulation par défaut : rien n'est envoyé ni supprimé"),
+    _user=Depends(require_admin),
+):
+    """Durée de conservation : avertit les comptes sans connexion depuis 3 ans,
+    supprime ceux avertis il y a plus de 30 jours (services/account_retention.py).
+    Appelé chaque mois par .github/workflows/purge-comptes-inactifs.yml."""
+    from backend.services.account_retention import purge_inactive
+    return purge_inactive(dry_run=dry_run)

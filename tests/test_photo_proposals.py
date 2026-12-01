@@ -25,6 +25,9 @@ from backend.db.models import Base, User
 from backend.db.session import get_db
 from backend.services import contribution_service as cs
 
+from datetime import datetime as _dt, timezone as _tz
+_CONFIRMEE = _dt(2026, 1, 1, tzinfo=_tz.utc)
+
 MEMBER = "membre@exemple.com"
 OTHER = "autre@exemple.com"
 MOD = "moderation@exemple.com"
@@ -47,7 +50,7 @@ def env(tmp_path, monkeypatch):
     Session = sessionmaker(bind=engine)
     with Session() as db:
         for e in (MEMBER, OTHER, MOD):
-            db.add(User(email=e, password_hash="x"))
+            db.add(User(email=e, password_hash="x", email_verified_at=_CONFIRMEE))  # adresse confirmée
         db.commit()
 
     def _db():

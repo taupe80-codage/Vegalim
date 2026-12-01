@@ -23,6 +23,9 @@ from backend.db.session import get_db
 from backend.engine.nutrition_engine import compute_nutrition
 from backend.services import ingredient_sheet as S
 
+from datetime import datetime as _dt, timezone as _tz
+_CONFIRMEE = _dt(2026, 1, 1, tzinfo=_tz.utc)
+
 MEMBER = "membre@exemple.com"
 MOD = "moderation@exemple.com"
 EGG = "eggplant_raw"
@@ -35,7 +38,7 @@ def env(tmp_path, monkeypatch):
     Session = sessionmaker(bind=engine)
     with Session() as db:
         for e in (MEMBER, MOD):
-            db.add(User(email=e, password_hash="x"))
+            db.add(User(email=e, password_hash="x", email_verified_at=_CONFIRMEE))  # adresse confirmée
         db.commit()
 
     def _db():

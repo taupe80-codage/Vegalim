@@ -23,6 +23,7 @@ import {
   moveItem, sectionStatus, formatMinutes,
 } from '../contribution';
 import { ChecksPanel, IngredientPicker, RecipePreview, StatusBadge } from '../components/ContributionParts';
+import { shrinkPhoto } from '../photoShrink';
 
 const SAVE_DELAY_MS = 1500;
 const ANALYSE_DELAY_MS = 800;
@@ -256,14 +257,16 @@ export default function ContributePage({ onAuthClick }) {
   };
 
   // ── Photo ───────────────────────────────────────────────────────────────────
-  const onPhoto = async (file) => {
-    if (!file) return;
-    if (file.size > (options?.limits?.photo_max_bytes || 8 * 1024 * 1024)) {
-      toast('Photo trop lourde (8 Mo maximum).', 'error');
-      return;
-    }
+  const onPhoto = async (picked) => {
+    if (!picked) return;
     setPhotoBusy(true);
     try {
+      // Réduite à 1600 px dans le navigateur avant l'envoi (photoShrink.js)
+      const file = await shrinkPhoto(picked);
+      if (file.size > (options?.limits?.photo_max_bytes || 8 * 1024 * 1024)) {
+        toast('Photo trop lourde (8 Mo maximum).', 'error');
+        return;
+      }
       const id = subId || (await save())?.id;
       if (!id) throw new Error('Enregistrez d\'abord la recette.');
       const res = await contributions.uploadPhoto(id, file);
@@ -628,7 +631,7 @@ export default function ContributePage({ onAuthClick }) {
                 <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
                 <span>
                   Je certifie que cette recette est la mienne (elle n'est pas recopiée d'un livre ou d'un site) et que la photo
-                  est de moi. J'accepte qu'ALIM la publie après relecture, éventuellement corrigée, sous mon pseudo. Je peux la
+                  est de moi. J'accepte que VEGALIM la publie après relecture, éventuellement corrigée, sous mon pseudo. Je peux la
                   retirer à tout moment depuis « Mes recettes » ; supprimer mon compte la retire aussi.
                 </span>
               </label>

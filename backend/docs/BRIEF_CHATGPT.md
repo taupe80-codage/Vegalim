@@ -19,7 +19,7 @@ par une version plus simple. Toujours construire par-dessus ce qui existe.**
 
 ```
 Backend  : Python 3.12 + FastAPI
-Auth B2C : JWT Bearer (passlib bcrypt + python-jose)
+Auth B2C : JWT Bearer (passlib bcrypt + PyJWT)
 Auth B2B : API key SHA-256 + plans free/starter/pro
 BDD      : PostgreSQL via SQLAlchemy 2.0 (fallback SQLite en dev)
 Tests    : pytest + TestClient FastAPI + unittest.mock

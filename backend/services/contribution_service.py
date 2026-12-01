@@ -29,6 +29,7 @@ import os
 import re
 import secrets
 import tempfile
+import threading
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -151,7 +152,7 @@ _LINK_RE = re.compile(r"(https?://|www\.)\S+", re.IGNORECASE)
 
 # Pseudos qui feraient passer un membre pour l'équipe (revue de sécurité 2026-11-23)
 _RESERVED_NAME_RE = re.compile(
-    r"\b(alim|admin|administrat\w*|mod[ée]rat\w*|[ée]quipe|support|officiel\w*|staff)\b",
+    r"\b(vegalim|alim|admin|administrat\w*|mod[ée]rat\w*|[ée]quipe|support|officiel\w*|staff)\b",
     re.IGNORECASE,
 )
 
@@ -739,7 +740,7 @@ def analyze(data: dict, *, submission_id: str = "draft", author_name: str = "") 
         m = _NON_VEG_RE.search(txt or "")
         if m:
             issues.append(_issue("blocking", field,
-                                 f"« {m.group(0)} » : ALIM ne publie que des recettes végétariennes "
+                                 f"« {m.group(0)} » : VEGALIM ne publie que des recettes végétariennes "
                                  "(ni viande ni poisson)."))
     for i, step in enumerate(d["steps"]):
         m = _NON_VEG_RE.search(step)
@@ -816,7 +817,22 @@ def analyze(data: dict, *, submission_id: str = "draft", author_name: str = "") 
 
 # ── Photo ─────────────────────────────────────────────────────────────────────
 
-MAX_PHOTO_PIXELS = 40_000_000
+# Plafonds de taille par format, calés sur la mémoire du serveur (256 Mo chez
+# alwaysdata, dont ~190 Mo pris par l'application). Mesures sous Linux le
+# 2026-11-27, surcoût d'une photo : JPEG 40 Mpx 309 Mo avant / 30 Mo avec le
+# décodage réduit (draft) ; PNG 5 Mpx 43 Mo ; WebP 2 Mpx 40 Mo, 12 Mpx 195 Mo.
+# Le décodage réduit ne divise que par 2 entre ~13 et ~30 Mpx (24 Mpx : 50 Mo,
+# ~30 Mpx : ~60 Mo, de quoi dépasser 256 Mo) : JPEG plafonné à 16 Mpx (~40 Mo).
+# PNG et WebP sont décodés en entier, d'où des plafonds bien plus bas.
+# L'appli réduit déjà la photo à 1600 px avant l'envoi (frontend/src/photoShrink.js) :
+# ces plafonds ne visent que les envois qui la contournent.
+MAX_PHOTO_PIXELS = 16_000_000
+MAX_DECODED_PIXELS = {"JPEG": MAX_PHOTO_PIXELS, "PNG": 5_000_000, "WEBP": 2_100_000}
+_FORMAT_LABEL = {"JPEG": "JPEG", "PNG": "PNG", "WEBP": "WebP"}
+
+# Une seule photo traitée à la fois : deux décodages simultanés doubleraient
+# le pic de mémoire.
+_PHOTO_SLOT = threading.BoundedSemaphore(1)
 
 
 def save_photo(raw: bytes, max_side: int = 1600) -> str:
@@ -829,30 +845,41 @@ def save_photo(raw: bytes, max_side: int = 1600) -> str:
     from PIL import Image, ImageOps, UnidentifiedImageError
     if not raw or len(raw) > LIMITS["photo_max_bytes"]:
         raise ValueError("Photo absente ou trop lourde (8 Mo maximum).")
-    try:
-        # Bombe de décompression : un PNG de quelques Mo peut décoder des
-        # centaines de mégapixels (Pillow n'avertit qu'à partir de 89 Mpx).
-        # Les dimensions sont lues avant tout décodage ; l'avertissement de
-        # Pillow est traité comme une erreur (revue de sécurité 2026-11-23).
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(raw)) as probe:
-                if probe.width * probe.height > MAX_PHOTO_PIXELS:
-                    raise ValueError("Photo trop grande : 40 mégapixels au plus.")
-                probe.verify()
-            img = Image.open(io.BytesIO(raw))
-            if img.format not in {"JPEG", "PNG", "WEBP"}:
-                raise ValueError("Format accepté : JPEG, PNG ou WebP.")
-            if img.width < 400 or img.height < 300:
-                raise ValueError("Photo trop petite : 400 × 300 pixels au minimum.")
-            img = ImageOps.exif_transpose(img)
-            img = img.convert("RGB")
-            img.thumbnail((max_side, max_side))
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise ValueError("Ce fichier n'est pas une image lisible.")
-    token = secrets.token_hex(16)
-    PHOTO_DIR.mkdir(parents=True, exist_ok=True)
-    img.save(PHOTO_DIR / f"{token}.jpg", "JPEG", quality=85, optimize=True, progressive=True)
+    with _PHOTO_SLOT:
+        try:
+            # Bombe de décompression : un PNG de quelques Mo peut décoder des
+            # centaines de mégapixels (Pillow n'avertit qu'à partir de 89 Mpx).
+            # Les dimensions sont lues avant tout décodage ; l'avertissement de
+            # Pillow est traité comme une erreur (revue de sécurité 2026-11-23).
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(io.BytesIO(raw)) as probe:
+                    if probe.format not in MAX_DECODED_PIXELS:
+                        raise ValueError("Format accepté : JPEG, PNG ou WebP.")
+                    limite = MAX_DECODED_PIXELS[probe.format]
+                    if probe.width * probe.height > limite:
+                        mpx = f"{limite / 1e6:g}".replace(".", ",")
+                        raise ValueError(
+                            f"Photo trop grande : {mpx} mégapixels au plus en "
+                            f"{_FORMAT_LABEL[probe.format]}. Réduisez-la ou envoyez-la en JPEG.")
+                    probe.verify()
+                img = Image.open(io.BytesIO(raw))
+                if img.width < 400 or img.height < 300:
+                    raise ValueError("Photo trop petite : 400 × 300 pixels au minimum.")
+                if img.format == "JPEG":
+                    # Décodage directement à l'échelle utile (1/2, 1/4, 1/8) : le
+                    # format JPEG le permet, sans passer par l'image pleine taille.
+                    ratio = max_side / max(img.size)
+                    if ratio < 1:
+                        img.draft("RGB", (max(1, int(img.width * ratio)), max(1, int(img.height * ratio))))
+                img = ImageOps.exif_transpose(img)
+                img = img.convert("RGB")
+                img.thumbnail((max_side, max_side))
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+            raise ValueError("Ce fichier n'est pas une image lisible.")
+        token = secrets.token_hex(16)
+        PHOTO_DIR.mkdir(parents=True, exist_ok=True)
+        img.save(PHOTO_DIR / f"{token}.jpg", "JPEG", quality=85, optimize=True, progressive=True)
     return token
 
 
