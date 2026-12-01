@@ -101,7 +101,7 @@ redémarrage nécessaire après un rebuild).
 | GET | `/planning/mealplan` | public, personnalisé si connecté | Plan de repas |
 | POST | `/planning/shopping_list_from_recipes` | public | Liste de courses chiffrée |
 | PUT | `/planning/prices/{clé}` | JWT (limité) | Corriger un prix du catalogue |
-| * | `/admin/*` | clé API + `ADMIN_EMAILS` | Pipeline, audits, rebuilds |
+| * | `/admin/*` | clé API + `ADMIN_EMAILS` | Pipeline, audits, rebuilds, purge des comptes inactifs, archive des fichiers pour la sauvegarde, contenu public pour le site statique |
 | GET | `/healthz`, `/stats`, `/metrics` | public (`/metrics` protégé en prod) | Supervision |
 
 Documentation interactive complète : `/docs` (désactivée en production).
@@ -188,8 +188,21 @@ python scripts/build_static_site.py --out site-statique --api-origin https://<co
 
 Le dossier produit contient les 1 386 pages, l'appli sous `/ui`, le plan du site et
 les fichiers `_headers` (en-têtes de sécurité, CSP avec l'origine de l'API) et
-`_redirects` de Cloudflare. Côté API : `CORS_ORIGINS=https://recettes.sciencaroma.com`,
+`_redirects` de Cloudflare. Le déploiement (`.github/workflows/deploy-site.yml`, après
+chaque CI verte et chaque nuit) reprend d'abord le contenu publié en ligne
+(`GET /admin/contenu-public` puis `scripts/contenu_en_ligne.py` : recettes et photos
+des membres, corrections, prix modérés). Côté API : `CORS_ORIGINS=https://recettes.sciencaroma.com`,
 un seul processus, `RATE_LIMIT_TRUSTED_HOPS` à mesurer (voir `.env.example`).
+
+Sauvegarde quotidienne hors d'alwaysdata : `.github/workflows/sauvegarde.yml`
+(`pg_dump` de la base + `GET /admin/sauvegarde-fichiers` pour les fichiers que l'API
+écrit sur son disque : photos des membres…), chiffrée avec GPG.
+
+Mise à jour du serveur : `bash scripts/mettre_a_jour_serveur.sh` puis redémarrage,
+jamais un simple `git pull`. L'API réécrit en marche des fichiers suivis par git
+(prix, nutrition recalculée), et elle rejoue au démarrage les décisions de la
+modération gardées en base (`backend/services/donnees_en_ligne.py`).
+Guide complet, sauvegarde, restauration et mise à jour : `docs/MISE_EN_LIGNE.md`.
 
 ## Production (Docker)
 

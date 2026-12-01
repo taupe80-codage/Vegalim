@@ -292,22 +292,30 @@ def _check_ratio(old_price: float, new_price: float) -> None:
         )
 
 
-def _apply_price(ingredient_key: str, package_label: str, new_price: float, by: str) -> dict:
-    """Écrit le nouveau prix dans prices_catalog.json (modération uniquement)."""
-    import json
+def apply_to_raw(raw: dict, ingredient_key: str, package_label: str, new_price: float,
+                 *, check: bool = True, jour: str | None = None) -> tuple[float, str]:
+    """Applique un prix au catalogue chargé (sans l'écrire) ; renvoie
+    (prix remplacé, libellé). Les autres paquets suivent dans la même proportion.
+    Partagé par la modération et par le rejeu après une mise à jour du serveur
+    (backend/services/donnees_en_ligne.py)."""
     from datetime import date
-    from backend.core.data_io import load_prices_catalog
-    raw = _read_catalog()
     entry, target, clean_label = _target_package(raw, ingredient_key, package_label)
     old_price = target["price"]
-    _check_ratio(old_price, new_price)
+    if check:
+        _check_ratio(old_price, new_price)
     if old_price > 0:
         ratio = new_price / old_price
         for pkg in entry["packages"]:
             pkg["price"] = round(pkg["price"] * ratio, 2)
     target["price"] = round(new_price, 2)      # exact sur le paquet cible
-    entry["last_updated"] = str(date.today())
+    entry["last_updated"] = jour or str(date.today())   # rejeu : date de la décision
     entry["user_corrected"] = True
+    return old_price, clean_label
+
+
+def write_catalog(raw: dict) -> None:
+    import json
+    from backend.core.data_io import load_prices_catalog
     path = _catalog_path()
     try:
         tmp = path.with_suffix(".tmp")
@@ -316,9 +324,16 @@ def _apply_price(ingredient_key: str, package_label: str, new_price: float, by: 
     except Exception:
         logger.exception("Écriture du catalogue de prix impossible")
         raise HTTPException(status_code=500, detail="Écriture du catalogue de prix impossible")
+    load_prices_catalog.cache_clear()          # le prochain calcul lit les nouveaux prix
+
+
+def _apply_price(ingredient_key: str, package_label: str, new_price: float, by: str) -> dict:
+    """Écrit le nouveau prix dans prices_catalog.json (modération uniquement)."""
+    raw = _read_catalog()
+    old_price, clean_label = apply_to_raw(raw, ingredient_key, package_label, new_price)
+    write_catalog(raw)
     logger.info("Prix appliqué par %s : %s [%s] %s → %s €", by, ingredient_key, clean_label,
                 old_price, round(new_price, 2))
-    load_prices_catalog.cache_clear()          # le prochain calcul lit les nouveaux prix
     return {"ok": True, "ingredient": ingredient_key, "package_label": clean_label,
             "old_price": old_price, "new_price": round(new_price, 2)}
 
@@ -346,7 +361,17 @@ def update_ingredient_price(
     email = user.get("email", "")
     check_rate_limit(request, limit=PRICE_EDITS_PER_HOUR, window_seconds=3600, email=f"price:{email}")
     if is_moderator(email, db):
-        return _apply_price(ingredient_key, body.package_label, body.new_price, by=email)
+        from datetime import datetime, timezone
+        result = _apply_price(ingredient_key, body.package_label, body.new_price, by=email)
+        # Tracé en base comme une proposition acceptée : prices_catalog.json est
+        # suivi par git, la base seule survit à une mise à jour du serveur.
+        db.add(PriceProposal(id=str(uuid.uuid4()), ingredient_key=ingredient_key,
+                             package_label=result["package_label"], old_price=result["old_price"],
+                             new_price=result["new_price"], user_email=email, status="accepted",
+                             moderator_email=email, moderator_note="Saisi directement par la modération",
+                             reviewed_at=datetime.now(timezone.utc)))
+        db.commit()
+        return result
 
     _, target, clean_label = _target_package(_read_catalog(), ingredient_key, body.package_label)
     _check_ratio(target["price"], body.new_price)
@@ -404,6 +429,9 @@ def price_accept(pid: str, body: PriceReviewMessage = PriceReviewMessage(),
     """Applique le prix proposé au catalogue."""
     p = _review(db, pid, mod, "accepted", body.message)
     result = _apply_price(p.ingredient_key, p.package_label, p.new_price, by=mod.get("email", ""))
+    # Prix réellement remplacé (il a pu changer depuis la proposition) : le
+    # rejeu après une mise à jour du serveur s'appuie dessus.
+    p.old_price = result["old_price"]
     db.commit()
     return {**result, "proposal": _proposal_out(p)}
 

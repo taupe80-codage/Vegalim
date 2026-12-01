@@ -151,6 +151,13 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning("Check DB : %s", e)
 
+    # Décisions de la modération (prix, corrections d'ingrédients) gardées en
+    # base, rejouées sur les fichiers suivis par git que l'API réécrit : après
+    # une mise à jour du serveur, ces fichiers reviennent à l'état du dépôt
+    # (scripts/mettre_a_jour_serveur.sh). Production seulement.
+    from backend.services.donnees_en_ligne import au_demarrage as _rejouer_decisions
+    _rejouer_decisions()
+
     _startup_checks(logger)
 
     logger.info("Application prête")

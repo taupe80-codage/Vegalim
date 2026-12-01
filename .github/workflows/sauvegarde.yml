@@ -1,0 +1,153 @@
+# Sauvegarde quotidienne de VEGALIM, hors d'alwaysdata.
+#
+# L'offre gratuite d'alwaysdata ne garde que 3 jours de sauvegardes. Les
+# comptes, avis, recettes de la communauté, prix et corrections acceptés et
+# données de santé (chiffrées) n'existent qu'en base ; les photos des membres
+# n'existent que sur le disque de l'API. Cette tâche prend les deux :
+#   - la base par pg_dump ;
+#   - les fichiers par GET /admin/sauvegarde-fichiers (backend/services/sauvegarde_fichiers.py).
+#
+# Le dépôt est PUBLIC : les journaux sont lisibles par tous et les artefacts
+# téléchargeables par tout compte GitHub. Le tout est donc chiffré (GPG,
+# AES-256) avant dépôt, et aucun nom de fichier n'est affiché dans le journal
+# (l'historique d'un membre porte son adresse e-mail dans son nom).
+#
+# À configurer une fois l'API en ligne (Settings > Secrets and variables > Actions) :
+#   secret   DATABASE_URL_BACKUP    postgresql://<utilisateur>:<mot de passe>@postgresql-<compte>.alwaysdata.net:5432/<base>
+#   secret   BACKUP_PASSPHRASE      phrase secrète longue (générée), gardée AUSSI dans un
+#                                   gestionnaire de mots de passe : sans elle, les
+#                                   sauvegardes sont irrécupérables, y compris pour vous.
+#   variable VEGALIM_API_URL        déjà utilisée par le déploiement et la purge
+#   secret   VEGALIM_ADMIN_API_KEY  déjà utilisée par la purge
+# Tant que rien n'est configuré, la tâche s'arrête sans erreur. Configurée à moitié,
+# elle échoue (une sauvegarde incomplète ne doit pas passer inaperçue).
+#
+# Restauration (guide complet : docs/MISE_EN_LIGNE.md, « Restaurer une sauvegarde ») :
+#   unzip vegalim-AAAA-MM-JJ.zip                       (artefact téléchargé depuis GitHub)
+#   gpg --decrypt vegalim-AAAA-MM-JJ.tar.gpg | tar -xf -   → base.sql.gz et fichiers.tar.gz
+#   gunzip -c base.sql.gz | psql "<adresse d'une base vide>"
+#   sur le serveur, à la racine du dépôt : tar -xzf fichiers.tar.gz, puis redémarrer l'API
+#   (au démarrage, elle rejoue les prix et corrections acceptés gardés en base)
+name: Sauvegarde
+
+on:
+  schedule:
+    # Tous les jours à 03 h 41 UTC : heure creuse, minute non ronde (moins
+    # d'attente que pour les tâches planifiées à l'heure pile chez GitHub).
+    - cron: "41 3 * * *"
+  workflow_dispatch:        # à lancer aussi à la main avant une migration risquée
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    name: Base et fichiers, chiffrés
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: ${{ secrets.DATABASE_URL_BACKUP }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      API_URL: ${{ vars.VEGALIM_API_URL }}
+      API_KEY: ${{ secrets.VEGALIM_ADMIN_API_KEY }}
+    steps:
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          presents=0; manque=""
+          for v in DB_URL PASSPHRASE API_URL API_KEY; do
+            if [ -n "${!v}" ]; then presents=$((presents+1)); else manque="$manque $v"; fi
+          done
+          if [ "$presents" -eq 0 ]; then
+            echo "::notice::Sauvegarde non configurée (site pas encore en ligne) — voir l'en-tête de ce fichier."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          elif [ -n "$manque" ]; then
+            # Noms des variables de cette tâche : DB_URL = DATABASE_URL_BACKUP,
+            # PASSPHRASE = BACKUP_PASSPHRASE, API_URL = VEGALIM_API_URL, API_KEY = VEGALIM_ADMIN_API_KEY
+            echo "::error::Configuration incomplète, manque :$manque — voir l'en-tête de .github/workflows/sauvegarde.yml."
+            exit 1
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      # alwaysdata propose PostgreSQL 16 à 18 : pg_dump doit être au moins de la
+      # version du serveur. On prend le client le plus récent du dépôt officiel.
+      - name: Installer pg_dump (dernière version)
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          PG_DUMP=$(ls -d /usr/lib/postgresql/*/bin/pg_dump | sort -V | tail -1)
+          echo "PG_DUMP=$PG_DUMP" >> "$GITHUB_ENV"
+          "$PG_DUMP" --version
+
+      - name: Base de données (pg_dump)
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          set -euo pipefail
+          # --no-owner / --no-acl : restaurable sur une base neuve dont les rôles diffèrent.
+          "$PG_DUMP" "$DB_URL" --no-owner --no-acl --format=plain | gzip -9 > base.sql.gz
+          # Un dump interrompu peut être court mais non vide : on vérifie le contenu.
+          gzip -t base.sql.gz
+          # (liste écrite dans un fichier : « gunzip | grep -q » échouerait avec pipefail,
+          # grep -q coupant la lecture au premier résultat)
+          gunzip -c base.sql.gz | grep '^CREATE TABLE ' > tables.txt || true
+          for table in public.users public.alembic_version; do
+            if ! grep -q "^CREATE TABLE $table " tables.txt; then
+              echo "::error::Table $table absente du dump : sauvegarde incomplète."
+              exit 1
+            fi
+          done
+          echo "Base : $(du -h base.sql.gz | cut -f1), $(wc -l < tables.txt) tables"
+          rm -f tables.txt
+
+      - name: Fichiers de l'API
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 900 --retry 3 --retry-delay 30 --retry-all-errors \
+               -H "X-API-Key: $API_KEY" "${API_URL%/}/admin/sauvegarde-fichiers" -o fichiers.tar.gz
+          gzip -t fichiers.tar.gz
+          # Le manifeste est écrit en dernier : présent = archive complète.
+          tar -xzf fichiers.tar.gz -O sauvegarde.json > manifeste.json
+          python3 -c "import json; m = json.load(open('manifeste.json')); print(f\"Fichiers : {m['fichiers']} ({m['octets']} octets), dossiers absents : {len(m['absents'])}\")"
+          echo "Archive : $(du -h fichiers.tar.gz | cut -f1)"
+
+      - name: Chiffrer et vérifier le déchiffrement
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          set -euo pipefail
+          NOM="vegalim-$(date -u +%Y-%m-%d)"
+          umask 077
+          # Phrase secrète dans un fichier plutôt qu'en argument (invisible dans la liste des processus)
+          printf '%s' "$PASSPHRASE" > "$RUNNER_TEMP/phrase"
+          tar -cf - base.sql.gz fichiers.tar.gz \
+            | gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/phrase" \
+                  --symmetric --cipher-algo AES256 --output "$NOM.tar.gpg"
+          # Une sauvegarde qu'on ne sait pas relire ne sert à rien : on la relit.
+          gpg --batch --quiet --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/phrase" \
+              --decrypt --output relu.tar "$NOM.tar.gpg"
+          contenu=$(tar -tf relu.tar | sort | tr '\n' ' ')
+          if [ "$contenu" != "base.sql.gz fichiers.tar.gz " ]; then
+            echo "::error::La sauvegarde chiffrée ne se relit pas correctement."
+            exit 1
+          fi
+          cmp <(tar -xOf relu.tar base.sql.gz) base.sql.gz
+          rm -f "$RUNNER_TEMP/phrase" relu.tar base.sql.gz fichiers.tar.gz manifeste.json
+          echo "NOM=$NOM" >> "$GITHUB_ENV"
+          echo "Sauvegarde chiffrée : $NOM.tar.gpg ($(du -h "$NOM.tar.gpg" | cut -f1))"
+
+      - name: Déposer la sauvegarde (90 jours)
+        if: steps.config.outputs.pret == 'oui'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NOM }}
+          path: ${{ env.NOM }}.tar.gpg
+          retention-days: 90
+          if-no-files-found: error
