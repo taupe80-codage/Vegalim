@@ -10,6 +10,7 @@
 import { useState, useRef } from 'react';
 import { navigate } from '../Router';
 import { useFavorites } from '../FavoritesContext';
+import { apiUrl } from '../api';
 import AddToPlanModal from './AddToPlanModal';
 import { RatingBadge } from './Reviews';
 import { useSeasonNow, isInSeason } from '../seasonNow';
@@ -680,8 +681,9 @@ function slugify(text) {
 }
 
 export function getRecipeImageUrl(recipe) {
-  // Recettes proposées par les utilisateurs : photo servie par l'API
-  if (recipe?.image_url) return recipe.image_url;
+  // Recettes proposées par les membres : photo servie par l'API, qui n'est pas
+  // à la même adresse que le site (Cloudflare) — apiUrl ajoute son origine.
+  if (recipe?.image_url) return apiUrl(recipe.image_url);
   const name = recipe?.titles?.fr || recipe?.titles?.en || recipe?.titles?.original || '';
   if (!name) return null;
   return `/images/recipes/${slugify(name)}.jpg`;
@@ -691,7 +693,7 @@ export function getRecipeImageUrl(recipe) {
 
 export function RecipeVisual({ recipe, size = 'card', score: _score = null, alimScore = null }) {
   // Priorité : image_url API → image locale slugifiée → gradient emoji
-  const imgUrl = recipe.image_url || recipe.image || getRecipeImageUrl(recipe);
+  const imgUrl = recipe.image_url ? apiUrl(recipe.image_url) : (recipe.image || getRecipeImageUrl(recipe));
   const [imgFailed, setImgFailed] = useState(false);
   const { grad, emoji } = getRecipeTheme(recipe);
   const [c1, c2] = grad;
