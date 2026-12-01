@@ -16,8 +16,8 @@ import tempfile
 import threading
 from pathlib import Path
 
-from backend.core.security import hash_password, needs_rehash, verify_password
-from backend.core.validators import normalize_email
+from backend.core.security import hash_password, needs_rehash, verifier_a_blanc, verify_password
+from backend.core.validators import AdresseDejaInscrite, normalize_email
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +95,7 @@ def create_user(email: str, password: str) -> None:
         with _json_lock:
             users = _load()
             if email in users:
-                raise ValueError(f"L'email {email} est déjà enregistré")
+                raise AdresseDejaInscrite(f"L'email {email} est déjà enregistré")
             users[email] = {"password": hash_password(password)}
             _save(users)
 
@@ -109,6 +109,7 @@ def authenticate(email: str, password: str) -> dict | None:
         with db_session() as db:
             user = UserRepository(db).get_by_email(email)
             if not user or not user.is_active:
+                verifier_a_blanc(password)      # même durée qu'un compte existant
                 return None
             if not verify_password(password, user.password_hash):
                 return None
@@ -128,7 +129,10 @@ def authenticate(email: str, password: str) -> dict | None:
         with _json_lock:
             users = _load()
         user = users.get(email)
-        if not user or not verify_password(password, user["password"]):
+        if not user:
+            verifier_a_blanc(password)
+            return None
+        if not verify_password(password, user["password"]):
             return None
         logger.info("Authentification réussie (JSON) : %s", email)
         return {"email": email}

@@ -35,6 +35,10 @@ def normalize_email(email: Any) -> str:
     return str(email or "").strip().lower()
 
 
+class AdresseDejaInscrite(ValueError):
+    """Inscription avec une adresse qui a déjà un compte (POST /auth/register → 409)."""
+
+
 # ── Taxonomie des régimes ──────────────────────────────────────────────────────
 #
 # Structure : clé canonique → frozenset d'alias acceptés en entrée (API, profil).

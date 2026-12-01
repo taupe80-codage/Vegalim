@@ -10,6 +10,7 @@ Profil argon2id recommandé par l'OWASP (m = 19 Mio, t = 2, p = 1) plutôt que l
 défaut d'argon2-cffi (64 Mio) : l'hébergement n'a que 256 Mo. Un seul calcul à
 la fois par processus, pour que des connexions simultanées ne s'additionnent pas.
 """
+import secrets
 import threading
 
 import bcrypt
@@ -42,6 +43,22 @@ def verify_password(plain: str, hashed: str) -> bool:
             return _hasher.verify(hashed, plain)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
+
+
+_empreinte_leurre: str | None = None
+
+
+def verifier_a_blanc(plain: str) -> None:
+    """Même calcul qu'une vraie vérification, pour une adresse sans compte.
+
+    Sans lui, la connexion répond en quelques millisecondes pour une adresse
+    inconnue et en plusieurs dizaines pour un compte existant : la durée
+    révélerait qui est inscrit (2026-12-01). L'empreinte leurre est calculée
+    une fois, au premier besoin."""
+    global _empreinte_leurre
+    if _empreinte_leurre is None:
+        _empreinte_leurre = hash_password(secrets.token_urlsafe(16))
+    verify_password(plain, _empreinte_leurre)
 
 
 def needs_rehash(hashed: str) -> bool:
