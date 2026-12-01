@@ -72,6 +72,46 @@ def test_correction_recalcule_les_recettes_concernees(copies):
     assert _graph(copies, "recipe_scoring_graph_v1.json")[CURRY]["protein"] == after[CURRY]["protein"]
 
 
+def _lectures_de_recipes_json(monkeypatch):
+    import backend.core.data_io as data_io
+    lues, vraie = [], data_io.load_json
+    monkeypatch.setattr(data_io, "load_json",
+                        lambda p, *a, **k: (lues.append(p) if p == R.RECIPES_PATH else None) or vraie(p, *a, **k))
+    return lues
+
+
+def test_mots_cles_inchanges_recipes_json_n_est_pas_relu(copies, monkeypatch):
+    """Relire recipes.json coûte ≈ 25 Mo : seulement si un mot-clé change."""
+    lues = _lectures_de_recipes_json(monkeypatch)
+    _correct("eggplant_raw", "protein_g", 1.2)               # petite correction : aucun seuil franchi
+    stats = R.refresh_for_ingredients(["eggplant_raw"])
+    assert stats["nutrition_updated"] >= 30 and stats["tokens_updated"] == 0
+    assert lues == []
+
+
+def test_mot_cle_change_recipes_json_reecrit(copies, monkeypatch):
+    import backend.core.data_io as data_io
+    lues = _lectures_de_recipes_json(monkeypatch)
+    chemin, memo = copies / "graphs" / "recipe_nutrition_graph_v1.json", {}
+
+    def graphe():                     # les mots-clés lisent le graphe de la copie
+        cle = chemin.stat().st_mtime_ns
+        if cle not in memo:
+            memo.clear()
+            memo[cle] = json.loads(chemin.read_text(encoding="utf-8"))
+        return memo[cle]
+    graphe.cache_clear = memo.clear
+    monkeypatch.setattr(data_io, "load_nutrition_graph", graphe)
+    avant = next(r for r in load_catalogue_recipes() if r["id"] == CURRY)
+    assert "riche en proteines" not in avant["search_tokens"]
+    _correct("eggplant_raw", "protein_g", 60.0)              # le curry passe « riche en protéines »
+    stats = R.refresh_for_ingredients(["eggplant_raw"])
+    assert stats["tokens_updated"] >= 1 and lues == [R.RECIPES_PATH]
+    copie = json.loads(R.RECIPES_PATH.read_text(encoding="utf-8"))["recipes"]
+    assert "riche en proteines" in next(r for r in copie if r["id"] == CURRY)["search_tokens"]
+    assert "riche en proteines" not in avant["search_tokens"]    # le catalogue en mémoire n'est pas modifié
+
+
 def test_les_sous_recettes_suivent(copies):
     bases, recs = R.affected(["milk_liquid_uht_3_5pct"])
     assert "base_bechamel_7db18f" in bases
