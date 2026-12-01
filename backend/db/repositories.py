@@ -20,7 +20,7 @@ from typing   import Optional
 
 from sqlalchemy.orm     import Session
 
-from backend.core.validators import normalize_email
+from backend.core.validators import AdresseDejaInscrite, normalize_email
 from backend.db.models  import User, UserProfile, ApiUser, ApiKey, DailyQuota
 
 logger = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ class UserRepository:
         """Crée un utilisateur. Lève ValueError si l'email existe déjà."""
         email = normalize_email(email)
         if self.exists(email):
-            raise ValueError(f"Email déjà enregistré : {email}")
+            raise AdresseDejaInscrite(f"Email déjà enregistré : {email}")
         user = User(email=email, password_hash=password_hash, plan=plan)
         self.db.add(user)
         self.db.flush()   # obtenir l'objet avant commit

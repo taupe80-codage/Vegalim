@@ -25,7 +25,7 @@ function fmtTime(min) {
 
 function Thumb({ r }) {
   const [failed, setFailed] = useState(false);
-  const src = r.image_url || getRecipeImageUrl(r);
+  const src = getRecipeImageUrl(r);
   if (!src || failed) return <div className="sp-thumb sp-thumb--empty" aria-hidden="true">🍽️</div>;
   return <img className="sp-thumb" src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }

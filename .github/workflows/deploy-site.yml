@@ -2,12 +2,16 @@
 #
 # Montage retenu : les pages pour Google et l'appli sont des fichiers statiques
 # chez Cloudflare ; l'API tourne ailleurs (alwaysdata). Cette tâche part après
-# chaque CI verte sur master, ou à la main (Actions > Déployer le site > Run).
+# chaque CI verte sur master, chaque nuit (pour reprendre ce que les membres ont
+# publié), ou à la main (Actions > Déployer le site > Run).
 #
 # Une fois, avant le premier déploiement (guide : docs/MISE_EN_LIGNE.md) :
 #   secret    CLOUDFLARE_API_TOKEN     jeton Cloudflare « Cloudflare Pages : Modifier »
 #   secret    CLOUDFLARE_ACCOUNT_ID    identifiant du compte Cloudflare
 #   variable  VEGALIM_API_URL          origine de l'API, ex. https://<compte>.alwaysdata.net
+#   secret    VEGALIM_ADMIN_API_KEY    clé d'administration (déjà utilisée par la purge et la
+#                                      sauvegarde) : sans elle, le site ne reprend pas le
+#                                      contenu publié en ligne (recettes et photos des membres…)
 #   variable  VITE_TURNSTILE_SITE_KEY  clé publique du widget Turnstile (facultative)
 #   variable  CLOUDFLARE_PAGES_PROJECT nom du projet Pages (défaut : vegalim)
 #   variable  VEGALIM_SITE_URL         adresse publique (défaut : https://recettes.sciencaroma.com)
@@ -19,11 +23,16 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [master]
+  schedule:
+    # Chaque nuit à 05 h 17 UTC, après la sauvegarde (03 h 41) : une seule
+    # archive à la fois côté API.
+    - cron: "17 5 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
   deployments: write
+  actions: read             # la nuit : vérifier que la CI est verte sur ce commit
 
 concurrency:
   group: deploiement-site
@@ -38,7 +47,7 @@ jobs:
     name: Construire et publier sur Cloudflare Pages
     runs-on: ubuntu-latest
     # Après la CI : seulement si elle est verte (jamais un master cassé en ligne)
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -48,6 +57,8 @@ jobs:
     steps:
       - name: Vérifier la configuration
         id: config
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           manque=""
           [ -z "$CLOUDFLARE_API_TOKEN" ]  && manque="$manque CLOUDFLARE_API_TOKEN"
@@ -55,6 +66,10 @@ jobs:
           [ -z "$API_URL" ]               && manque="$manque VEGALIM_API_URL"
           if [ -n "$manque" ]; then
             echo "::notice::Déploiement non configuré (manque :$manque) — voir docs/MISE_EN_LIGNE.md."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(gh run list --repo "$GITHUB_REPOSITORY" \
+                 --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" = "0" ]; then
+            echo "::notice::Pas de CI verte sur $GITHUB_SHA : pas de déploiement cette nuit."
             echo "pret=non" >> "$GITHUB_OUTPUT"
           else
             echo "pret=oui" >> "$GITHUB_OUTPUT"
@@ -93,6 +108,27 @@ jobs:
       - name: Dépendances Python
         if: steps.config.outputs.pret == 'oui'
         run: pip install -r requirements.txt
+
+      # Ce que les membres publient (photos, recettes) et les décisions de la
+      # modération (corrections, prix) vivent sur l'API, pas dans le dépôt.
+      # API injoignable : la tâche échoue et la version en ligne reste en place,
+      # plutôt que de publier un site sans les recettes des membres.
+      - name: Reprendre le contenu publié en ligne
+        if: steps.config.outputs.pret == 'oui'
+        env:
+          API_KEY: ${{ secrets.VEGALIM_ADMIN_API_KEY }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$API_KEY" ]; then
+            echo "::notice::VEGALIM_ADMIN_API_KEY absente : site construit avec les seules données du dépôt."
+            exit 0
+          fi
+          curl -fsS --max-time 600 --retry 3 --retry-delay 30 --retry-all-errors \
+               -H "X-API-Key: $API_KEY" "${API_URL%/}/admin/contenu-public" -o contenu.tar.gz
+          gzip -t contenu.tar.gz
+          python scripts/contenu_en_ligne.py contenu.tar.gz --commit "$SHA"
+          rm -f contenu.tar.gz
 
       - name: Setup Node ${{ env.NODE_VERSION }}
         if: steps.config.outputs.pret == 'oui'

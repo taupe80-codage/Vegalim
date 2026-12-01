@@ -99,7 +99,9 @@ ne peut confirmer son adresse, donc ni publier ni modérer.
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Identifiant du compte, visible dans le tableau de bord Cloudflare (colonne de droite) |
 | Variable | `VEGALIM_API_URL` | `https://<compte>.alwaysdata.net` (sans barre oblique finale) |
 | Variable | `VITE_TURNSTILE_SITE_KEY` | Clé du site Turnstile |
-| Secret | `VEGALIM_ADMIN_API_KEY` | Pour la purge mensuelle des comptes inactifs : en SSH, `venv/bin/python scripts/api_keys.py create <votre adresse>` (adresse listée dans `ADMIN_EMAILS`) |
+| Secret | `VEGALIM_ADMIN_API_KEY` | Pour la purge mensuelle des comptes inactifs, la sauvegarde et le déploiement (reprise du contenu publié en ligne) : en SSH, `venv/bin/python scripts/api_keys.py create <votre adresse>` (adresse listée dans `ADMIN_EMAILS`) |
+| Secret | `DATABASE_URL_BACKUP` | Même valeur que `DATABASE_URL` de l'étape 1 |
+| Secret | `BACKUP_PASSPHRASE` | Phrase secrète de chiffrement des sauvegardes. La générer (`venv/bin/python -c "import secrets; print(secrets.token_urlsafe(48))"`) et la ranger **aussi** dans votre gestionnaire de mots de passe : sans elle, aucune sauvegarde ne se relit |
 
 Facultatif : `CLOUDFLARE_PAGES_PROJECT` (défaut `vegalim`), `VEGALIM_SITE_URL`
 (défaut `https://recettes.sciencaroma.com`).
@@ -108,10 +110,21 @@ Facultatif : `CLOUDFLARE_PAGES_PROJECT` (défaut `vegalim`), `VEGALIM_SITE_URL`
 
 *Actions > Déployer le site > Run workflow*. La tâche :
 1. récupère les photos (mises en cache pour les fois suivantes) ;
-2. compile l'appli avec l'adresse de l'API ;
-3. produit les 1 386 pages ;
-4. crée le projet Pages au besoin et publie ;
-5. contrôle `https://vegalim.pages.dev` (pages, photo, en-têtes).
+2. reprend auprès de l'API le contenu publié en ligne (voir ci-dessous) ;
+3. compile l'appli avec l'adresse de l'API ;
+4. produit les 1 386 pages ;
+5. crée le projet Pages au besoin et publie ;
+6. contrôle `https://vegalim.pages.dev` (pages, photo, en-têtes).
+
+Elle repart ensuite seule après chaque CI verte sur `master`, et **chaque nuit**
+(05 h 17 UTC). Ce que les membres publient (recettes, photos acceptées) et les
+décisions de la modération (corrections, prix) vivent sur l'API : le déploiement
+les télécharge (`GET /admin/contenu-public`, contenu public seulement) et les met
+dans les pages. Une recette ou une photo acceptée apparaît donc sur le site au plus
+tard le lendemain matin. Les prix modérés et la nutrition recalculée ne sont repris
+que si l'API tourne sur le même commit que le site : juste après un push, tant que
+le serveur n'est pas mis à jour, les pages gardent les données du dépôt (le journal
+de la tâche le signale).
 
 Regarder la ligne `/idees : …` du contrôle. On attend 200 ; une redirection
 vers `/idees/` voudrait dire qu'il faut ajuster la structure des fichiers.
@@ -141,14 +154,81 @@ Dans cet ordre (sinon Cloudflare répond une erreur 522) :
 5. Google Search Console : déclarer le sous-domaine (ou vérifier qu'il est couvert
    par une propriété « domaine » `sciencaroma.com`) et envoyer
    `https://recettes.sciencaroma.com/sitemap.xml`.
-6. Sauvegardes : l'offre gratuite garde 3 jours. Prévoir une copie régulière
-   hors d'alwaysdata (`pg_dump`).
+6. **Sauvegardes** : l'offre gratuite d'alwaysdata n'en garde que 3 jours. La tâche
+   « Sauvegarde » (`.github/workflows/sauvegarde.yml`) en fait une chaque nuit, hors
+   d'alwaysdata, gardée 90 jours. Elle comprend la base et les fichiers que l'API écrit
+   sur son disque (photos des membres notamment). La lancer une première fois à la
+   main (*Actions > Sauvegarde > Run workflow*) et vérifier qu'elle passe au vert, puis
+   **faire une restauration d'essai** (section suivante) : une sauvegarde jamais relue
+   n'est pas une sauvegarde.
+
+## Restaurer une sauvegarde
+
+1. *Actions > Sauvegarde* > choisir une exécution > télécharger l'artefact
+   `vegalim-AAAA-MM-JJ` (un `.zip`).
+2. Sur votre ordinateur (Linux, WSL ou Git Bash), avec la phrase `BACKUP_PASSPHRASE` :
+   ```bash
+   unzip vegalim-AAAA-MM-JJ.zip
+   gpg --decrypt vegalim-AAAA-MM-JJ.tar.gpg | tar -xf -
+   ```
+   On obtient `base.sql.gz` (la base) et `fichiers.tar.gz` (les fichiers de l'API).
+3. **Base** : la recharger dans une base **vide** (en créer une neuve dans
+   *Bases de données > PostgreSQL*, ou vider l'ancienne) :
+   ```bash
+   gunzip -c base.sql.gz | psql "postgresql://<utilisateur>:<mot de passe>@postgresql-<compte>.alwaysdata.net:5432/<base>"
+   ```
+4. **Fichiers** : envoyer `fichiers.tar.gz` sur le serveur (SFTP), puis en SSH :
+   ```bash
+   cd /home/<compte>/vegalim && tar -xzf ~/fichiers.tar.gz
+   ```
+   Le fichier `sauvegarde.json` de l'archive indique sa date et le nombre de fichiers.
+5. Redémarrer le site depuis *Web > Sites* (bouton de redémarrage du site). Au
+   démarrage, l'API rejoue les prix et corrections d'ingrédients acceptés, gardés en
+   base : ces fichiers-là ne sont pas dans l'archive. La `HEALTH_DATA_KEY` doit être
+   celle d'origine, sinon les données de santé restent illisibles.
+
+Essai sans toucher à la production : charger `base.sql.gz` dans une base locale
+(`createdb essai && gunzip -c base.sql.gz | psql essai`) et ouvrir `fichiers.tar.gz`.
+
+## Mettre à jour l'API
+
+Ne **pas** faire un simple `git pull` sur le serveur. L'API réécrit en marche
+plusieurs fichiers suivis par git : le catalogue de prix quand la modération accepte
+un prix, la nutrition précalculée quand elle accepte une correction d'ingrédient.
+`git pull` refuserait toute mise à jour qui touche ces fichiers. Les décisions, elles,
+sont gardées en base. En SSH :
+
+```bash
+cd /home/<compte>/vegalim && bash scripts/mettre_a_jour_serveur.sh
+```
+
+Le script :
+1. s'arrête s'il n'y a rien de nouveau, ou si un autre fichier a été modifié sur le serveur ;
+2. remet ces fichiers à l'état du dépôt, met le code à jour et installe les dépendances.
+
+Ensuite, **redémarrer le site** (*Web > Sites*). Au démarrage, l'API :
+1. applique les migrations ;
+2. rejoue les prix acceptés, à partir de la version du dépôt ;
+3. refait le recalcul nutritionnel des ingrédients corrigés.
+
+Le journal du site le confirme par une ligne `donnees_en_ligne.reappliquer`. Un prix
+que le dépôt a changé depuis n'est pas rejoué : c'est le dépôt qui l'emporte, et le
+journal le signale (`prix non rejoué`).
+
+Avant une mise à jour qui ajoute une migration, lancer d'abord la tâche
+« Sauvegarde » à la main.
+
+Mémoire : le premier démarrage après une mise à jour monte à environ 200 Mo, le
+temps du recalcul. C'est le même recalcul que lorsque la modération accepte une
+correction. Les redémarrages ordinaires restent vers 160 Mo, car ils sautent le
+recalcul déjà fait. (Mesures dans WSL, limite d'alwaysdata gratuit : 256 Mo.)
 
 ## Limites connues
 
-- Les **photos de membres acceptées** et les **recettes de la communauté**
-  vivent sur l'API. Les pages statiques ne les reprennent pas tant que la
-  régénération depuis les données en ligne n'est pas en place.
+- Une **photo de membre acceptée** pour une recette du catalogue n'apparaît sur
+  le site (appli comprise) qu'au déploiement suivant, au plus tard le lendemain
+  matin : Cloudflare sert les photos à l'adresse du site. Les photos des
+  **recettes de membres**, elles, sont servies par l'API et s'affichent tout de suite.
 - L'offre gratuite d'alwaysdata **interdit l'usage lucratif**. Si VEGALIM gagne
   de l'argent un jour, l'API devra passer sur une offre payante ; le site statique
   ne change pas.

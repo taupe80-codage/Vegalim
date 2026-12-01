@@ -20,9 +20,11 @@ Usage (après `cd frontend && VITE_API_URL=https://<api> npm run build`) :
         --api-origin https://<compte>.alwaysdata.net \\
         --base-url https://recettes.sciencaroma.com
 
-Limite connue : les photos de membres acceptées vivent sur le serveur de l'API ;
-tant que la régénération depuis les données en ligne n'est pas en place, elles
-ne sont pas copiées ici.
+Contenu publié en ligne (recettes et photos des membres, corrections, prix
+modérés) : le déploiement le récupère d'abord auprès de l'API
+(scripts/contenu_en_ligne.py), dans les mêmes dossiers que sur le serveur.
+Les photos de membres acceptées sont alors copiées sous images/recipes/, à la
+place de celles du dépôt, comme l'API les sert.
 """
 from __future__ import annotations
 
@@ -90,7 +92,15 @@ def build(out: Path, api_origin: str, base_url: str, frontend_dist: Path | None,
     os.environ["APP_BASE_URL"] = base_url
     sys.path.insert(0, str(ROOT))
     from backend.services import seo_pages as sp
+    ancienne = sp.ORIGINE_API
+    sp.ORIGINE_API = api_origin          # photos des recettes de membres, servies par l'API
+    try:
+        return _build(sp, out, api_origin, frontend_dist, limit)
+    finally:
+        sp.ORIGINE_API = ancienne
 
+
+def _build(sp, out: Path, api_origin: str, frontend_dist: Path | None, limit: int | None) -> dict:
     t0 = time.time()
     if out.exists():
         shutil.rmtree(out)
@@ -147,11 +157,20 @@ def build(out: Path, api_origin: str, base_url: str, frontend_dist: Path | None,
         (out / "ui").mkdir(exist_ok=True)
         shutil.copy2(index, out / "ui" / "index.html")
 
+    # Photos de membres acceptées : même adresse que la photo du dépôt, qu'elles
+    # remplacent (l'appli et les pages demandent /images/recipes/<slug>.jpg).
+    from backend.api.routes.photo_proposals import RECIPE_PHOTO_DIR
+    photos = sorted(RECIPE_PHOTO_DIR.glob("*.jpg")) if RECIPE_PHOTO_DIR.is_dir() else []
+    if photos:
+        (out / "images" / "recipes").mkdir(parents=True, exist_ok=True)
+        for p in photos:
+            shutil.copy2(p, out / "images" / "recipes" / p.name)
+
     ecrire("_headers", headers_file(api_origin))
     ecrire("_redirects", REDIRECTS)
     nb = sum(1 for _ in out.rglob("*") if _.is_file())
     return {"pages": len(chemins) - len(manquants), "manquants": manquants, "fichiers": nb,
-            "secondes": round(time.time() - t0, 1)}
+            "photos_membres": len(photos), "secondes": round(time.time() - t0, 1)}
 
 
 def main() -> None:
@@ -165,7 +184,8 @@ def main() -> None:
     a = ap.parse_args()
     res = build(a.out, _origin(a.api_origin), a.base_url.rstrip("/"),
                 None if a.sans_appli else a.frontend_dist, a.limit)
-    print(f"{res['pages']} pages, {res['fichiers']} fichiers en {res['secondes']} s → {a.out}")
+    print(f"{res['pages']} pages, {res['fichiers']} fichiers, {res['photos_membres']} photo(s) de membres "
+          f"en {res['secondes']} s → {a.out}")
     if res["manquants"]:
         print("Non générées :", ", ".join(res["manquants"][:10]))
         raise SystemExit(1)

@@ -22,7 +22,7 @@ from backend.services.profile_service import delete_profile
 from backend.core.jwt_handler   import create_token
 from backend.core.auth_deps     import get_user
 from backend.core.rate_limiter  import check_rate_limit
-from backend.core.validators    import normalize_email
+from backend.core.validators    import AdresseDejaInscrite, normalize_email
 from backend.db.session         import get_db
 from sqlalchemy.orm              import Session
 
@@ -206,8 +206,20 @@ def register(credentials: RegisterRequest, request: Request, background: Backgro
                             detail="Vérification anti-robot échouée : rechargez la page et réessayez.")
     try:
         create_user(str(credentials.email), credentials.password)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    except AdresseDejaInscrite:
+        # Le refus dit forcément qu'un compte existe : le compte sert dès
+        # l'inscription, sans attendre la confirmation de l'adresse, donc un
+        # nouveau compte reçoit un jeton et un compte existant ne peut pas en
+        # recevoir. Choix assumé (comme Sciencaroma) : chaque essai coûte un
+        # Turnstile et la limite de 5 par 10 minutes. La connexion, elle, ne
+        # dit rien, ni par son message ni par sa durée (verifier_a_blanc).
+        # Le message ne répète pas l'adresse.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="Cette adresse a déjà un compte VEGALIM : connectez-vous, ou passez "
+                                   "par « Mot de passe oublié » si vous ne vous en souvenez plus.")
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            detail="Adresse e-mail invalide.")
     verification = _issue_verification(str(credentials.email), background)
     # Inclure 'name' dans le JWT si fourni — retournable via GET /auth/me sans colonne DB
     token_payload: dict = {"email": str(credentials.email)}

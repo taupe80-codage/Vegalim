@@ -40,7 +40,7 @@ function RecentlyViewedStrip({ recent, onClear }) {
       <div className="rv-strip-scroll">
         {recent.map(r => {
           const { grad, emoji } = getRecipeTheme(r);
-          const imgUrl = r.image_url || getRecipeImageUrl(r);
+          const imgUrl = getRecipeImageUrl(r);
           const cuisine = (r.origin?.cuisine || '').toLowerCase();
           const cuisineLabel = CUISINE_LABEL_FR[cuisine] || cuisine.replace(/_/g, ' ');
           const title = r.title_fr || r.titles?.fr || 'Recette';

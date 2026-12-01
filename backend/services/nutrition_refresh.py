@@ -87,6 +87,13 @@ def _refresh_registry(bases: list[str]) -> int:
     return len(changed)
 
 
+def _mots_cles_changent(index: dict, ids) -> bool:
+    """Vrai si les mots-clés d'au moins une de ces recettes changent (calculés
+    sur les recettes en mémoire, sans les modifier)."""
+    from backend.engine.search_token_generator import generate_tokens
+    return any(generate_tokens(index[i]) != index[i].get("search_tokens") for i in ids if i in index)
+
+
 def refresh_for_ingredients(ingredient_ids: list[str] | set[str], *, tokens: bool = True) -> dict:
     """Recalcule registre, graphes et mots-clés des recettes concernées."""
     from backend.core.data_cache import invalidate_now
@@ -117,7 +124,11 @@ def refresh_for_ingredients(ingredient_ids: list[str] | set[str], *, tokens: boo
             load_nutrition_graph.cache_clear()
 
         n_tokens = 0
-        if tokens and n_changed:
+        # Le catalogue en mémoire (index) est le contenu de recipes.json : le
+        # fichier n'est relu, pour être réécrit, que si un mot-clé change. Sa
+        # lecture coûte ≈ 25 Mo le temps de la faire (mesuré le 2026-12-01), le
+        # tiers du pic du recalcul, et le plus souvent aucun mot-clé ne bouge.
+        if tokens and n_changed and _mots_cles_changent(index, nutrition):
             from backend.engine.search_token_generator import generate_tokens
             path = RECIPES_PATH
             raw = load_json(path, default={}) or {}

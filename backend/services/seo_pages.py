@@ -32,6 +32,9 @@ MIN_RECIPES = 6
 MAX_LISTED = 40
 
 _ROOT = Path(__file__).resolve().parents[2]
+# Origine de l'API quand les pages sont servies ailleurs (site statique sur
+# Cloudflare, scripts/build_static_site.py) ; vide quand l'API sert les pages.
+ORIGINE_API = ""
 _IMG_DIRS = (_ROOT / "frontend" / "dist" / "images" / "recipes",
              _ROOT / "frontend" / "public" / "images" / "recipes")
 
@@ -142,7 +145,10 @@ def slugify(text: str) -> str:
 def recipe_image(recipe: dict) -> str | None:
     """Chemin public de la photo (même règle que RecipeCard.getRecipeImageUrl)."""
     if recipe.get("image_url"):
-        return recipe["image_url"]
+        # Photo d'une recette de membre, servie par l'API : sur le site
+        # statique (autre domaine), l'adresse doit porter l'origine de l'API.
+        url = recipe["image_url"]
+        return f"{ORIGINE_API}{url}" if ORIGINE_API and url.startswith("/") else url
     title = (recipe.get("titles") or {}).get("fr") or (recipe.get("titles") or {}).get("en") or ""
     name = f"{slugify(title)}.jpg"
     # photo d'un membre acceptée par la modération : prioritaire (routes/photo_proposals)
@@ -446,7 +452,7 @@ _cache: dict = {"key": None, "themes": None, "infos": None}
 def _cache_key() -> tuple:
     from backend.core.data_cache import data_generation
     from backend.core.data_io import load_recipes
-    return (data_generation(), id(load_recipes()))
+    return (data_generation(), id(load_recipes()), ORIGINE_API)   # adresses des photos selon l'origine
 
 
 def build() -> tuple[dict[str, Theme], dict[str, Info]]:
