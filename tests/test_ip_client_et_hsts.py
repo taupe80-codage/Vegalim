@@ -73,3 +73,12 @@ def test_hsts_en_production_sur_https_seulement(monkeypatch):
 def test_csp_des_pages_et_de_l_api(chemin, page):
     from backend.core.security_headers import _is_frontend
     assert _is_frontend(chemin) is page
+
+
+def test_hsts_toujours_derriere_un_relais_sans_x_forwarded_proto(monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+    from backend.core import security_headers
+    monkeypatch.setattr(security_headers, "_hsts_enabled", lambda: True)
+    monkeypatch.setenv("HSTS_TOUJOURS", "1")
+    assert TestClient(app).get("/healthz").headers["strict-transport-security"].startswith("max-age=")

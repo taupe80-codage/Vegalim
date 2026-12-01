@@ -1,0 +1,137 @@
+# Déploiement du site statique VEGALIM sur Cloudflare Pages (recettes.sciencaroma.com).
+#
+# Montage retenu : les pages pour Google et l'appli sont des fichiers statiques
+# chez Cloudflare ; l'API tourne ailleurs (alwaysdata). Cette tâche part après
+# chaque CI verte sur master, ou à la main (Actions > Déployer le site > Run).
+#
+# Une fois, avant le premier déploiement (guide : docs/MISE_EN_LIGNE.md) :
+#   secret    CLOUDFLARE_API_TOKEN     jeton Cloudflare « Cloudflare Pages : Modifier »
+#   secret    CLOUDFLARE_ACCOUNT_ID    identifiant du compte Cloudflare
+#   variable  VEGALIM_API_URL          origine de l'API, ex. https://<compte>.alwaysdata.net
+#   variable  VITE_TURNSTILE_SITE_KEY  clé publique du widget Turnstile (facultative)
+#   variable  CLOUDFLARE_PAGES_PROJECT nom du projet Pages (défaut : vegalim)
+#   variable  VEGALIM_SITE_URL         adresse publique (défaut : https://recettes.sciencaroma.com)
+# Tant que ce n'est pas fait, la tâche s'arrête proprement sans erreur.
+name: Déployer le site
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: deploiement-site
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "24"
+
+jobs:
+  deploy:
+    name: Construire et publier sur Cloudflare Pages
+    runs-on: ubuntu-latest
+    # Après la CI : seulement si elle est verte (jamais un master cassé en ligne)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      API_URL: ${{ vars.VEGALIM_API_URL }}
+      SITE_URL: ${{ vars.VEGALIM_SITE_URL || 'https://recettes.sciencaroma.com' }}
+      PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'vegalim' }}
+    steps:
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          manque=""
+          [ -z "$CLOUDFLARE_API_TOKEN" ]  && manque="$manque CLOUDFLARE_API_TOKEN"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && manque="$manque CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$API_URL" ]               && manque="$manque VEGALIM_API_URL"
+          if [ -n "$manque" ]; then
+            echo "::notice::Déploiement non configuré (manque :$manque) — voir docs/MISE_EN_LIGNE.md."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout (le commit validé par la CI)
+        if: steps.config.outputs.pret == 'oui'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          lfs: false
+
+      # Les 894 photos (≈ 220 Mo) sont dans Git LFS, dont le quota gratuit de
+      # téléchargement est de 10 Go par mois : on les garde en cache et on ne
+      # retélécharge que les nouvelles.
+      - name: Liste des fichiers Git LFS
+        if: steps.config.outputs.pret == 'oui'
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-ids
+      - name: Cache des photos
+        if: steps.config.outputs.pret == 'oui'
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          restore-keys: lfs-
+      - name: Récupérer les photos
+        if: steps.config.outputs.pret == 'oui'
+        run: git lfs pull
+
+      - name: Setup Python ${{ env.PYTHON_VERSION }}
+        if: steps.config.outputs.pret == 'oui'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Dépendances Python
+        if: steps.config.outputs.pret == 'oui'
+        run: pip install -r requirements.txt
+
+      - name: Setup Node ${{ env.NODE_VERSION }}
+        if: steps.config.outputs.pret == 'oui'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Compiler l'appli (adresse de l'API incluse)
+        if: steps.config.outputs.pret == 'oui'
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ vars.VEGALIM_API_URL }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Construire le site statique
+        if: steps.config.outputs.pret == 'oui'
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python scripts/build_static_site.py --out site-statique --api-origin "$API_URL" --base-url "$SITE_URL"
+
+      - name: Créer le projet Pages s'il n'existe pas
+        if: steps.config.outputs.pret == 'oui'
+        run: npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main || true
+
+      - name: Publier
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          npx --yes wrangler@4 pages deploy site-statique --project-name "$PROJECT" --branch main \
+            --commit-hash "${{ github.event.workflow_run.head_sha || github.sha }}" \
+            --commit-message "Déploiement automatique" | tee deploiement.log
+
+      # L'adresse vient de la sortie de wrangler : si « vegalim.pages.dev » était
+      # déjà pris, Cloudflare en attribue une autre au projet.
+      - name: Contrôler la mise en ligne
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          url=$(grep -o 'https://[a-z0-9.-]*\.pages\.dev' deploiement.log | tail -1)
+          python scripts/check_static_site.py "${url:-https://$PROJECT.pages.dev}" --api-origin "$API_URL"

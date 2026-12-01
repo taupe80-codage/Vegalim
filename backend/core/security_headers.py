@@ -21,6 +21,7 @@ Usage :
     from backend.core.security_headers import SecurityHeadersMiddleware
     app.add_middleware(SecurityHeadersMiddleware)
 """
+import os
 from starlette.middleware.base import BaseHTTPMiddleware
 
 # ── Content-Security-Policy ───────────────────────────────────────────────────
@@ -100,8 +101,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # HSTS : posé par le Caddyfile dans le docker-compose, mais sur un
         # hébergement sans Caddy (alwaysdata) personne ne le posait. Seulement en
         # production et sur une requête arrivée en HTTPS (directe ou via le relais).
+        # HSTS_TOUJOURS=1 : pour un relais qui force HTTPS sans transmettre
+        # X-Forwarded-Proto (option « Force HTTPS » d'alwaysdata, comportement du
+        # relais non documenté) — tout le trafic y est alors en HTTPS.
         if _hsts_enabled() and "strict-transport-security" not in response.headers and (
-                request.url.scheme == "https"
+                os.getenv("HSTS_TOUJOURS", "").strip() == "1"
+                or request.url.scheme == "https"
                 or request.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https"):
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
