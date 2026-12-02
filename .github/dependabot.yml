@@ -1,6 +1,12 @@
 # Mises à jour de sécurité proposées automatiquement (revue de sécurité 2026-11-27).
 # Chaque proposition arrive en pull request : la CI (tests + audit) tourne dessus
 # avant toute fusion.
+#
+# Regroupements (2026-12-02) : la première vague a ouvert 15 PR d'un coup, dont
+# react et react-dom séparés alors qu'ils doivent avoir exactement la même
+# version (les tests cassaient sur chaque PR prise seule). Un paquet n'entre que
+# dans le premier groupe qui le décrit ; une version majeure hors groupe garde
+# sa propre PR, pour être relue à part.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -8,12 +14,25 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      python-mineures:
+        update-types: ["minor", "patch"]
   - package-ecosystem: npm
     directory: "/frontend"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      eslint:
+        patterns: ["eslint", "@eslint/*", "eslint-plugin-*", "globals"]
+      npm-mineures:
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

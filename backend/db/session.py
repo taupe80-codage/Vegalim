@@ -40,6 +40,19 @@ logger = logging.getLogger(__name__)
 
 # ── Construction de l'URL ─────────────────────────────────────────────────────
 
+def _pin_driver(url: str) -> str:
+    """Fixe le pilote psycopg2 sur une URL PostgreSQL sans pilote explicite.
+
+    SQLAlchemy 2.1 associe « postgresql:// » à psycopg 3 (non installé) et non
+    plus à psycopg2 : sans cette précision l'API ne démarrait plus
+    (« No module named 'psycopg' »). Une URL qui nomme déjà son pilote
+    (postgresql+xxx://) est laissée telle quelle.
+    """
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    return url
+
+
 def _build_url() -> str:
     # 1. URL complète (Docker, Railway, Heroku, etc.)
     url = os.getenv("DATABASE_URL")
@@ -47,7 +60,7 @@ def _build_url() -> str:
         # SQLAlchemy 2.x exige postgresql:// au lieu de postgres://
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql://", 1)
-        return url
+        return _pin_driver(url)
 
     # 2. Paramètres individuels
     host     = os.getenv("DB_HOST", "localhost")
@@ -57,7 +70,7 @@ def _build_url() -> str:
     password = os.getenv("DB_PASSWORD")
 
     if user and password:
-        return f"postgresql://{user}:{password}@{host}:{port}/{name}"
+        return _pin_driver(f"postgresql://{user}:{password}@{host}:{port}/{name}")
 
     # 3. Fallback SQLite (développement sans config)
     logger.warning(
