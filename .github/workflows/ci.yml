@@ -61,7 +61,7 @@ jobs:
             --junit-xml=test-results.xml
 
       - name: Publier résultats de tests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
@@ -210,7 +210,7 @@ jobs:
 
       - name: Journal de l'API
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: integration-api-log
           path: api.log
