@@ -54,7 +54,11 @@ function Review({ id, onDone }) {
     .then(s => { setSub(s); setForm(formFromServer(s.is_revision ? s.revision.data : s.data)); })
     .catch(e => setError(e.message));
 
-  useEffect(() => { setSub(null); setMessage(''); load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Autre proposition ouverte : on repart d'une fiche vide pendant le rendu,
+  // l'effet ne fait plus que charger
+  const [shownId, setShownId] = useState(id);
+  if (id !== shownId) { setShownId(id); setSub(null); setMessage(''); }
+  useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { contributions.options().then(setOptions).catch(() => {}); }, []);
 
   if (error) return <p className="ct-error" role="alert">{error}</p>;

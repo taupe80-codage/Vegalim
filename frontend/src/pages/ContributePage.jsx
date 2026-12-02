@@ -87,7 +87,8 @@ export default function ContributePage({ onAuthClick }) {
   const [analysing, setAnalysing] = useState(false);
   const [saveState, setSaveState] = useState('idle');      // idle | saving | saved | error
   const [savedAt, setSavedAt]   = useState(null);
-  const [loadError, setLoadError] = useState('');
+  // { route, message } : l'erreur ne vaut que pour le brouillon qui l'a produite
+  const [loadFailure, setLoadFailure] = useState(null);
   const [showPaste, setShowPaste] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [parsing, setParsing]   = useState(false);
@@ -105,32 +106,35 @@ export default function ContributePage({ onAuthClick }) {
   const isPublished = sub?.status === 'published';
   // photo affichée : celle de la modification en cours, sinon celle en ligne
   const photoUrl = isPublished && sub.revision && 'photo_url' in sub.revision ? sub.revision.photo_url : sub?.photo_url;
+  const loadError = loadFailure && loadFailure.route === routeId ? loadFailure.message : '';
 
   // Listes du formulaire
   useEffect(() => {
     contributions.options().then(setOptions).catch(() => setOptions(null));
   }, []);
 
-  // Pseudo par défaut : nom du compte
-  useEffect(() => {
-    if (user && !author) setAuthor(user.name || '');
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pseudo par défaut : nom du compte, posé à la connexion (pendant le rendu,
+  // et non dans un effet qui relançait un second rendu)
+  const [authorSeededFor, setAuthorSeededFor] = useState(null);
+  if (user && user !== authorSeededFor) {
+    setAuthorSeededFor(user);
+    if (!author) setAuthor(user.name || '');
+  }
 
-  // Début de recette saisi avant la connexion : enregistré dès la connexion
+  // Début de recette saisi avant la connexion : enregistré dès la connexion.
+  // Marquer le formulaire « modifié » suffit : l'enregistrement automatique,
+  // déclaré plus bas, dépend aussi de `user` et repasse juste après cet effet.
   useEffect(() => {
-    if (user && !routeId && !subId && readLocalDraft()) {
-      dirty.current = true;
-      setForm(f => ({ ...f }));
-    }
+    if (user && !routeId && !subId && readLocalDraft()) dirty.current = true;
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reprise d'un brouillon (/proposer/:id)
   useEffect(() => {
     if (!routeId || !user) return;
     if (sub && sub.id === routeId) return;
-    setLoadError('');
     contributions.get(routeId)
       .then(s => {
+        setLoadFailure(null);
         setSub(s);
         setSubId(s.id);
         // recette publiée : on reprend la modification en cours s'il y en a une
@@ -139,14 +143,16 @@ export default function ContributePage({ onAuthClick }) {
         if (pseudo) setAuthor(pseudo);
         dirty.current = false;
       })
-      .catch(e => setLoadError(e.message || 'Recette introuvable'));
+      .catch(e => setLoadFailure({ route: routeId, message: e.message || 'Recette introuvable' }));
   }, [routeId, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Nouvelle proposition : repartir d'un formulaire vide quand on revient sur /proposer
-  useEffect(() => {
-    if (routeId) return;
-    if (subId) { setSubId(null); setSub(null); setForm(emptyForm()); setAnalysis(null); }
-  }, [routeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Nouvelle proposition : repartir d'un formulaire vide quand on revient sur
+  // /proposer (ajusté pendant le rendu, au changement d'adresse)
+  const [shownRouteId, setShownRouteId] = useState(routeId);
+  if (routeId !== shownRouteId) {
+    setShownRouteId(routeId);
+    if (!routeId && subId) { setSubId(null); setSub(null); setForm(emptyForm()); setAnalysis(null); }
+  }
 
   const payload = useMemo(() => toPayload(form), [form]);
   const sections = useMemo(() => sectionStatus(form), [form]);
@@ -200,10 +206,13 @@ export default function ContributePage({ onAuthClick }) {
   }, [user]);
 
   // ── Analyse en direct ───────────────────────────────────────────────────────
+  // Formulaire vidé : l'analyse précédente est retirée pendant le rendu
+  const payloadEmpty = !payload.title && !payload.ingredients.length && !payload.steps.length;
+  if (user && payloadEmpty && analysis !== null) setAnalysis(null);
   useEffect(() => {
     if (!user) return;
     const empty = !payload.title && !payload.ingredients.length && !payload.steps.length;
-    if (empty) { setAnalysis(null); return; }
+    if (empty) return;
     clearTimeout(analyseTimer.current);
     analyseTimer.current = setTimeout(async () => {
       const id = ++analyseReq.current;

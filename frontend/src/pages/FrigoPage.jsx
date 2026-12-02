@@ -399,10 +399,14 @@ export default function FrigoPage() {
     };
   }, [hasSuggestions]);
 
-  // Autocomplete: debounced search as user types
+  // Autocomplete: debounced search as user types. Saisie trop courte : les
+  // suggestions sont vidées pendant le rendu (et non dans l'effet, ce qui
+  // provoquait un second rendu en cascade).
+  const tooShortForSuggestions = customInput.trim().length < 2;
+  if (tooShortForSuggestions && suggestions.length) setSuggestions([]);
   useEffect(() => {
     const q = customInput.trim();
-    if (q.length < 2) { setSuggestions([]); return; }
+    if (q.length < 2) return;
     const tid = setTimeout(async () => {
       try {
         const res = await ingApi.search(q);
