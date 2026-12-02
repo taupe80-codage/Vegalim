@@ -2,7 +2,7 @@
 # Mise à jour : modifier ici, relancer la suite de tests, puis committer.
 
 # ── Configuration
-python-dotenv==1.2.2
+python-dotenv==1.2.4
 aiofiles==25.1.0          # requis pour StaticFiles FastAPI
 
 # ── API ────────────────────────────────────────────────────────────
@@ -17,11 +17,11 @@ cryptography==50.0.2      # Fernet AES-128 — chiffrement données santé (RGPD
                           # ≥ 50.0.0 : 7 failles connues en 48.0.0 (pip-audit, 2026-11-27)
 
 # ── Validation ─────────────────────────────────────────────────────
-pydantic[email]==2.13.3
+pydantic[email]==2.14.4
 
 # ── Base de données ────────────────────────────────────────────────
 sqlalchemy==2.1.9
-psycopg2-binary==2.9.12   # driver PostgreSQL
+psycopg2-binary==2.9.13   # driver PostgreSQL
 aiosqlite==0.22.1         # driver SQLite async (dev/tests)
 alembic==1.20.0           # migrations de schéma (appliquées au démarrage)
 
