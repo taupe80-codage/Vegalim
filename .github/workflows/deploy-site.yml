@@ -77,7 +77,7 @@ jobs:
 
       - name: Checkout (le commit validé par la CI)
         if: steps.config.outputs.pret == 'oui'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           lfs: false
