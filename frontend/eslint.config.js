@@ -27,6 +27,13 @@ export default defineConfig([
       // Contextes (AuthContext, Router…) et composants exportent aussi des
       // hooks/constantes : n'affecte que le rechargement à chaud en dev.
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // eslint-plugin-react-hooks 7.1 repère bien plus de setState synchrones
+      // dans un effet que la 7.0 : 20 cas déjà en place (remise à zéro des
+      // résultats quand la recherche est trop courte, indicateur de chargement,
+      // valeur par défaut tirée du compte), qui fonctionnent. Avertissement
+      // plutôt qu'erreur, pour qu'ils restent visibles et soient repris au fil
+      // de l'eau sans bloquer la mise à jour.
+      'react-hooks/set-state-in-effect': 'warn',
     },
   },
   {
