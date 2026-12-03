@@ -11,7 +11,7 @@ uvicorn[standard]==0.46.0
 
 # ── Auth & Chiffrement ─────────────────────────────────────────────
 argon2-cffi==25.1.0       # mots de passe : argon2id (remplace passlib, non maintenue, 2026-11-27)
-bcrypt==4.3.0             # vérification des anciennes empreintes, remplacées à la connexion
+bcrypt==5.0.0             # vérification des anciennes empreintes, remplacées à la connexion
 PyJWT==2.15.1             # jetons JWT HS256 (remplace python-jose 3.5.0 : faille sans correctif, 2026-11-27)
 cryptography==50.0.2      # Fernet AES-128 — chiffrement données santé (RGPD Art. 9)
                           # ≥ 50.0.0 : 7 failles connues en 48.0.0 (pip-audit, 2026-11-27)
