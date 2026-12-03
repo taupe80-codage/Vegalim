@@ -33,8 +33,8 @@ export function AuthProvider({ children }) {
     return me;
   };
 
-  const register = async (email, password, name) => {
-    const data = await authApi.register(email, password, name);
+  const register = async (email, password, name, acceptTerms) => {
+    const data = await authApi.register(email, password, name, acceptTerms);
     setToken(data.access_token);
     const me = await authApi.me();
     setUser(me);

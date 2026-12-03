@@ -81,20 +81,23 @@ def _save(data: dict) -> None:
 
 # ── API publique ───────────────────────────────────────────────────────────────
 
-def create_user(email: str, password: str) -> None:
-    """Crée un utilisateur. Lève ValueError si email invalide ou déjà existant."""
+def create_user(email: str, password: str, terms_version: str | None = None) -> None:
+    """Crée un utilisateur. Lève ValueError si email invalide ou déjà existant.
+
+    terms_version : version des conditions acceptées à l'inscription (preuve).
+    """
     if not _EMAIL_RE.match(email):
         raise ValueError(f"Format email invalide : {email}")
 
     if _use_db():
         with db_session() as db:
-            UserRepository(db).create(email, hash_password(password))
+            UserRepository(db).create(email, hash_password(password), terms_version=terms_version)
     else:
         with _json_lock:
             users = _load()
             if email in users:
                 raise ValueError(f"L'email {email} est déjà enregistré")
-            users[email] = {"password": hash_password(password)}
+            users[email] = {"password": hash_password(password), "terms_version": terms_version}
             _save(users)
 
     logger.info("Compte créé : %s", email)

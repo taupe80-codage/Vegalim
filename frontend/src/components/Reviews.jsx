@@ -327,6 +327,11 @@ export function RecipeReviews({ recipeId, onAuthClick }) {
           </select>
         </div>
       )}
+      {/* Information sur le traitement des avis (Code de la consommation, L111-7-2) */}
+      <p className="rv-policy">
+        Avis publiés sans vérification préalable ; masqués après trois signalements, puis examinés.{' '}
+        <a href="#/conditions">Comment sont traités les avis</a>
+      </p>
       <ul className="rv-list">
         {items.filter(r => !r.hidden).map(r => (
           <ReviewItem key={r.id} r={r} user={user} reasons={data.report_reasons} canReply={!!user && data.own_recipe}

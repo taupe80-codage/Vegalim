@@ -79,6 +79,9 @@ const ROUTES = [
   { pattern: '/mes-recettes', page: 'my-recipes' },
   { pattern: '/moderation',   page: 'moderation' },
   { pattern: '/notifications', page: 'notifications' },
+  { pattern: '/mentions-legales', page: 'legal' },
+  { pattern: '/confidentialite',  page: 'legal' },
+  { pattern: '/conditions',       page: 'legal' },
 ];
 
 function resolve(path) {

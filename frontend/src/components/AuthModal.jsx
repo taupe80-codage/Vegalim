@@ -27,6 +27,7 @@ export default function AuthModal({ onClose, initialToken = '' }) {
   const [newPassword, setNewPassword] = useState('');
 
   const { login, register } = useAuth();
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const modalRef = useRef(null);
 
   // ── Focus trap ────────────────────────────────────────────────────────────
@@ -78,7 +79,11 @@ export default function AuthModal({ onClose, initialToken = '' }) {
         await login(email, password);
         onClose();
       } else if (mode === 'register') {
-        await register(email, password, name);
+        if (!acceptTerms) {
+          setError('Acceptez les conditions d\'utilisation pour créer un compte.');
+          return;
+        }
+        await register(email, password, name, acceptTerms);
         onClose();
       } else if (mode === 'forgot') {
         const result = await authApi.forgotPassword(email);
@@ -145,7 +150,7 @@ export default function AuthModal({ onClose, initialToken = '' }) {
           <h2 id={TITLE_ID} className="modal-title">{modeLabel}</h2>
           <p className="modal-sub">
             {mode === 'login'    && 'Accédez à votre planning, nutrition et frigo.'}
-            {mode === 'register' && 'Gratuit. Toujours.'}
+            {mode === 'register' && 'Gratuit.'}
             {mode === 'forgot'   && 'Entrez votre email pour recevoir un lien de réinitialisation.'}
             {mode === 'reset'    && 'Choisissez un nouveau mot de passe sécurisé.'}
           </p>
@@ -215,6 +220,16 @@ export default function AuthModal({ onClose, initialToken = '' }) {
                 minLength={8}
               />
             </div>
+          )}
+
+          {mode === 'register' && (
+            <label className="form-consent">
+              <input type="checkbox" checked={acceptTerms} onChange={e => setAcceptTerms(e.target.checked)} required />
+              <span>
+                J'accepte les <a href="#/conditions" onClick={onClose}>conditions d'utilisation</a> et
+                j'ai lu la <a href="#/confidentialite" onClick={onClose}>politique de confidentialité</a>.
+              </span>
+            </label>
           )}
 
           {/* Messages annoncés aux lecteurs d'écran via aria-live */}

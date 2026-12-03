@@ -628,8 +628,11 @@ export default function ContributePage({ onAuthClick }) {
                 <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
                 <span>
                   Je certifie que cette recette est la mienne (elle n'est pas recopiée d'un livre ou d'un site) et que la photo
-                  est de moi. J'accepte qu'ALIM la publie après relecture, éventuellement corrigée, sous mon pseudo. Je peux la
-                  retirer à tout moment depuis « Mes recettes » ; supprimer mon compte la retire aussi.
+                  est de moi ; si une personne y est reconnaissable, elle est d'accord. J'accorde à l'éditeur du site une licence
+                  gratuite et non exclusive, pour le monde entier, pour publier la recette et sa photo sous mon pseudo après
+                  relecture, les mettre en forme, les corriger et en calculer la nutrition, dans l'application et ses pages
+                  publiques, tant qu'elles sont en ligne. Je peux les retirer à tout moment depuis « Mes recettes » ; supprimer
+                  mon compte les retire aussi. <a href="#/conditions">Conditions</a>
                 </span>
               </label>
               <div className="ct-actions">

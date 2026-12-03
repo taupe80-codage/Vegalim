@@ -54,6 +54,9 @@ class User(Base):
     # E-mails de suivi (statut des recettes proposées) — désactivables
     email_notifications = Column(Boolean, nullable=False, default=True,
                                  server_default=text("true"))
+    # Conditions d'utilisation acceptées à l'inscription (backend/core/legal.py)
+    terms_version     = Column(String(20), nullable=True)
+    terms_accepted_at = Column(DateTime(timezone=True), nullable=True)
     created_at    = Column(DateTime(timezone=True), nullable=False,
                           default=lambda: datetime.now(timezone.utc))
     updated_at    = Column(DateTime(timezone=True), nullable=False,
@@ -294,6 +297,8 @@ class RecipeSubmission(Base):
     revision_status       = Column(String(20), nullable=True)   # draft | submitted | changes_requested
     revision_photo_token  = Column(String(40), nullable=True)
     revision_submitted_at = Column(DateTime(timezone=True), nullable=True)
+    # Version de la licence accordée par l'auteur au dernier envoi (core/legal.py)
+    license_version       = Column(String(20), nullable=True)
 
     __table_args__ = (
         Index("ix_submission_status", "status", "submitted_at"),
@@ -336,6 +341,8 @@ class PhotoSubmission(Base):
     created_at     = Column(DateTime(timezone=True), nullable=False,
                             default=lambda: datetime.now(timezone.utc))
     reviewed_at    = Column(DateTime(timezone=True), nullable=True)
+    # Version de la licence accordée à l'envoi (core/legal.py)
+    license_version = Column(String(20), nullable=True)
 
     __table_args__ = (
         Index("ix_photo_submission_status", "status", "created_at"),

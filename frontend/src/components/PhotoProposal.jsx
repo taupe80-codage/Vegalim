@@ -91,9 +91,12 @@ function ProposalModal({ recipe, hasPhoto, onClose, onSent }) {
         <label className="ct-consent" style={{ marginTop: 14 }}>
           <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
           <span>
-            J'ai pris cette photo moi-même. J'accepte qu'ALIM l'affiche sur la fiche de cette recette, sous mon pseudo,
-            après relecture. Je peux la retirer à tout moment depuis « Mes recettes » ; si je supprime mon compte,
-            la photo publiée reste en ligne avec mon pseudo.
+            J'ai pris cette photo moi-même ; si une personne y est reconnaissable, elle est d'accord. J'accorde à
+            l'éditeur du site une licence gratuite et non exclusive, pour le monde entier, pour l'afficher sur la fiche
+            de cette recette et ses pages publiques, sous mon pseudo, après relecture (recadrage et compression
+            compris). Je peux la retirer à tout moment depuis « Mes recettes » ; si je supprime mon compte, la photo
+            publiée reste en ligne avec mon pseudo, et je peux demander son retrait par le contact du site.
+            {' '}<a href="#/conditions">Conditions</a>
           </span>
         </label>
 

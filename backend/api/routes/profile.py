@@ -190,10 +190,40 @@ def export_profile(user: dict = Depends(get_user)):
 
     # Recettes proposées (brouillons, envoyées, publiées) et avis donnés
     contributions, reviews, notifications = [], [], []
+    account, history_items, photos, corrections, versions = {}, [], [], [], []
+
+    def _iso(d):
+        return d.isoformat() if d else None
+
     try:
         from backend.db.session import db_session
-        from backend.db.models import RecipeSubmission, RecipeReview, Notification
+        from backend.db.models import (
+            RecipeSubmission, RecipeReview, Notification, User, RecipeHistory,
+            PhotoSubmission, IngredientCorrection, RecipeVersion,
+        )
         with db_session() as db:
+            u = db.get(User, email)
+            if u is not None:
+                account = {"created_at": _iso(u.created_at), "plan": u.plan,
+                           "email_notifications": u.email_notifications,
+                           "terms_version": u.terms_version,
+                           "terms_accepted_at": _iso(u.terms_accepted_at)}
+            for h in (db.query(RecipeHistory).filter(RecipeHistory.user_email == email)
+                        .order_by(RecipeHistory.created_at.desc()).all()):
+                history_items.append({"recipe_id": h.recipe_id, "action": h.action,
+                                      "created_at": _iso(h.created_at)})
+            for ph in db.query(PhotoSubmission).filter(PhotoSubmission.user_email == email).all():
+                photos.append({"recipe_id": ph.recipe_id, "author_name": ph.author_name,
+                               "status": ph.status, "license_version": ph.license_version,
+                               "created_at": _iso(ph.created_at)})
+            for c in db.query(IngredientCorrection).filter(IngredientCorrection.user_email == email).all():
+                corrections.append({"ingredient_id": c.ingredient_id, "field": c.field,
+                                    "proposed_value": c.proposed_value, "source_ref": c.source_ref,
+                                    "comment": c.comment, "status": c.status,
+                                    "created_at": _iso(c.created_at)})
+            for v in db.query(RecipeVersion).filter(RecipeVersion.user_email == email).all():
+                versions.append({"recipe_id": v.recipe_id, "base": v.base, "rows": v.rows,
+                                 "servings": v.servings, "updated_at": _iso(v.updated_at)})
             for n in db.query(Notification).filter(Notification.user_email == email).all():
                 notifications.append({"title": n.title, "body": n.body, "kind": n.kind,
                                       "created_at": n.created_at.isoformat() if n.created_at else None,
@@ -210,6 +240,7 @@ def export_profile(user: dict = Depends(get_user)):
                     "author_name": s.author_name, "data": s.data,
                     "moderator_note": s.moderator_note,
                     "published_recipe_id": s.published_recipe_id,
+                    "license_version": s.license_version,
                     "created_at": s.created_at.isoformat() if s.created_at else None,
                 })
     except Exception:
@@ -219,16 +250,23 @@ def export_profile(user: dict = Depends(get_user)):
     return {
         "export_date":  datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "email":        email,
+        "account":      account,
         "profile":      profile,
         "interactions": history_data,
+        "history":      history_items,
         "contributions": contributions,
+        "photos":       photos,
+        "ingredient_corrections": corrections,
+        "recipe_versions": versions,
         "reviews":      reviews,
         "notifications": notifications,
+        "local_data": ("La phase du cycle et le mode ménopause restent dans votre "
+                       "navigateur : le serveur ne les connaît pas."),
         "rights": {
-            "rectification": "POST /profil/update",
-            "erasure":       "DELETE /profil/ ou DELETE /auth/account",
+            "rectification": "Mon profil, ou « Mes recettes » pour vos contributions",
+            "erasure":       "Mon profil > Supprimer mon compte",
             "portability":   "Ce fichier JSON constitue l'export de portabilité",
-            "contact":       "privacy@alim-platform.com",
+            "contact":       "Voir la page Mentions légales du site",
         },
     }
 

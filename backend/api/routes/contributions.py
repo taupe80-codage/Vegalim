@@ -536,6 +536,8 @@ def submit_submission(sid: str, payload: SubmitPayload, request: Request, backgr
     if not payload.consent:
         raise HTTPException(status_code=422, detail=(
             "Cochez la case qui certifie que la recette est la vôtre et que vous acceptez sa publication."))
+    from backend.core.legal import CONTRIBUTION_LICENSE_VERSION
+    sub.license_version = CONTRIBUTION_LICENSE_VERSION
     author = _author(payload.author_name)
     if len(author) < cs.LIMITS["author_min"]:
         raise HTTPException(status_code=422, detail="Indiquez le nom ou pseudo à afficher (2 caractères au moins).")

@@ -42,6 +42,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from backend.core.legal import CONTRIBUTION_LICENSE_VERSION
+
 from backend.api.routes.contributions import is_moderator, require_moderator, wants_email
 from backend.core.auth_deps import get_optional_user, get_user
 from backend.core.rate_limiter import check_rate_limit
@@ -245,7 +247,8 @@ async def propose_photo(recipe_id: str, request: Request, background: Background
     s = PhotoSubmission(id=str(uuid.uuid4()), recipe_id=recipe_id, recipe_slug=_slug(rec),
                         recipe_title=(rec.get("titles") or {}).get("fr") or recipe_id,
                         user_email=user["email"], author_name=pseudo, photo_token=token,
-                        status="submitted", created_at=_now())
+                        status="submitted", created_at=_now(),
+                        license_version=CONTRIBUTION_LICENSE_VERSION)
     db.add(s)
     db.commit()
     db.refresh(s)

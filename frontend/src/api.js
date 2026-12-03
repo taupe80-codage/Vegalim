@@ -53,7 +53,9 @@ const patch = (path, body) => request('PATCH', path, body);
 
 export const auth = {
   login:          (email, password) => post('/auth/login',    { email, password }),
-  register:       (email, password, name) => post('/auth/register', { email, password, name }),
+  register:       (email, password, name, accept_terms) => post('/auth/register', { email, password, name, accept_terms }),
+  // Droit à l'effacement : supprime le compte et ce qui s'y rattache
+  deleteAccount:  ()                => request('DELETE', '/auth/account'),
   me:             ()                => get('/auth/me'),
   forgotPassword: (email)           => post('/auth/forgot-password', { email }),
   resetPassword:  (token, new_password) => post('/auth/reset-password', { token, new_password }),
@@ -175,6 +177,8 @@ export const profile = {
   // Interactions (compte connecté) : like | unlike | view… — alimentent la personnalisation
   interaction: (recipe_id, action) => post('/profil/interaction', { recipe_id, action }),
   likes:       ()                  => get('/profil/likes'),
+  // Droit d'accès et à la portabilité : toutes les données du compte en JSON
+  exportData:  ()                  => get('/profil/export'),
 };
 
 // ── Ingrédients ───────────────────────────────────────────────────────────────

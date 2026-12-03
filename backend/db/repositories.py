@@ -45,11 +45,14 @@ class UserRepository:
     def exists(self, email: str) -> bool:
         return self.get_by_email(email) is not None
 
-    def create(self, email: str, password_hash: str, plan: str = "free") -> User:
+    def create(self, email: str, password_hash: str, plan: str = "free",
+               terms_version: str | None = None) -> User:
         """Crée un utilisateur. Lève ValueError si l'email existe déjà."""
         if self.exists(email):
             raise ValueError(f"Email déjà enregistré : {email}")
-        user = User(email=email, password_hash=password_hash, plan=plan)
+        user = User(email=email, password_hash=password_hash, plan=plan,
+                    terms_version=terms_version,
+                    terms_accepted_at=datetime.now(timezone.utc) if terms_version else None)
         self.db.add(user)
         self.db.flush()   # obtenir l'objet avant commit
         logger.info("Utilisateur créé : %s (plan=%s)", email, plan)

@@ -27,6 +27,7 @@ import AstroPage         from './pages/AstroPage';
 import FavoritesPage     from './pages/FavoritesPage';
 import ShoppingListPage  from './pages/ShoppingListPage';
 import FodmapPage        from './pages/FodmapPage';
+import LegalPage         from './pages/LegalPage';
 import FAQPage           from './pages/FAQPage';
 import CreditsPage       from './pages/CreditsPage';
 import ContributePage    from './pages/ContributePage';
@@ -63,6 +64,7 @@ function PageDispatcher({ onAuthClick }) {
     case 'my-recipes':  return <MyRecipesPage onAuthClick={onAuthClick} />;
     case 'moderation':  return <ModerationPage onAuthClick={onAuthClick} />;
     case 'notifications': return <NotificationsPage onAuthClick={onAuthClick} />;
+    case 'legal':       return <LegalPage />;
     default:          return <HomePage />;
   }
 }
@@ -103,6 +105,12 @@ function AppInner() {
         <Link to="/credits" className="app-footer-link">Crédits photos</Link>
         <span aria-hidden="true">·</span>
         <Link to="/faq" className="app-footer-link">FAQ</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/mentions-legales" className="app-footer-link">Mentions légales</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/confidentialite" className="app-footer-link">Confidentialité</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/conditions" className="app-footer-link">Conditions</Link>
         <span aria-hidden="true">·</span>
         <Link to="/proposer" className="app-footer-link">Proposer une recette</Link>
         <span aria-hidden="true">·</span>

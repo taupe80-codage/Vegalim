@@ -144,6 +144,11 @@ class UserCredentials(BaseModel):
         return v or None
 
 
+class RegisterRequest(UserCredentials):
+    # Case « J'accepte les conditions d'utilisation » : sans elle, pas de compte.
+    accept_terms: bool = False
+
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
@@ -163,11 +168,21 @@ class ResetPasswordRequest(BaseModel):
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(credentials: UserCredentials, request: Request):
-    """Crée un nouveau compte et retourne directement un token JWT."""
+def register(credentials: RegisterRequest, request: Request):
+    """Crée un nouveau compte et retourne directement un token JWT.
+
+    Les conditions d'utilisation doivent être acceptées ; leur version est
+    enregistrée avec la date (backend/core/legal.py).
+    """
     check_rate_limit(request, limit=5, window_seconds=600)
+    if not credentials.accept_terms:
+        raise HTTPException(
+            status_code=422,
+            detail="Acceptez les conditions d'utilisation et la politique de confidentialité pour créer un compte.",
+        )
+    from backend.core.legal import TERMS_VERSION
     try:
-        create_user(str(credentials.email), credentials.password)
+        create_user(str(credentials.email), credentials.password, terms_version=TERMS_VERSION)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     # Inclure 'name' dans le JWT si fourni — retournable via GET /auth/me sans colonne DB
