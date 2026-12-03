@@ -293,10 +293,35 @@ def login(credentials: UserCredentials, request: Request):
 def me(user: dict = Depends(get_user), db: Session = Depends(get_db)):
     """Retourne les informations de l'utilisateur connecté depuis son token JWT."""
     from backend.api.routes.contributions import is_moderator
-    from backend.core.auth_deps import email_verified
+    from backend.core.auth_deps import accepted_terms_version, email_verified
+    from backend.core.legal import TERMS_VERSION
+    terms = accepted_terms_version(user.get("email"), db)
     return {"email": user.get("email"), "name": user.get("name", ""),
             "email_verified": email_verified(user.get("email"), db),
-            "is_moderator": is_moderator(user.get("email"), db)}
+            "is_moderator": is_moderator(user.get("email"), db),
+            # Comptes créés avant la case d'acceptation, ou conditions modifiées
+            # depuis : l'appli demande d'accepter la version en vigueur.
+            "terms_version": terms, "terms_current": TERMS_VERSION,
+            "terms_accepted": terms == TERMS_VERSION}
+
+
+@router.post("/accept-terms")
+def accept_terms(request: Request, user: dict = Depends(get_user), db: Session = Depends(get_db)):
+    """Enregistre l'acceptation de la version en vigueur des conditions (et sa date)."""
+    check_rate_limit(request, limit=10, window_seconds=600)
+    from datetime import datetime, timezone
+    from backend.core.legal import TERMS_VERSION
+    from backend.core.validators import normalize_email
+    from backend.db.models import User
+    row = db.query(User).filter(User.email == normalize_email(user.get("email") or "")).first()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Compte introuvable.")
+    if row.terms_version != TERMS_VERSION:
+        row.terms_version = TERMS_VERSION
+        row.terms_accepted_at = datetime.now(timezone.utc)
+        db.commit()
+        logger.info("Conditions %s acceptées : %s", TERMS_VERSION, row.email)
+    return {"terms_version": TERMS_VERSION, "terms_accepted": True}
 
 
 @router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)

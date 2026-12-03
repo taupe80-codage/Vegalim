@@ -17,6 +17,7 @@ import { FavoritesProvider } from './FavoritesContext';
 import Navbar            from './components/Navbar';
 import AuthModal         from './components/AuthModal';
 import VerifyEmailBanner from './components/VerifyEmailBanner';
+import TermsBanner from './components/TermsBanner';
 import HomePage          from './pages/HomePage';
 import RecipeDetailPage  from './pages/RecipeDetailPage';
 import IngredientPage    from './pages/IngredientPage';
@@ -116,6 +117,7 @@ function AppInner() {
     <div className="app-container">
       <Navbar onAuthClick={() => setShowAuth(true)} />
       <VerifyEmailBanner />
+      <TermsBanner />
 
       <main className="app-main">
         <PageDispatcher onAuthClick={() => setShowAuth(true)} />

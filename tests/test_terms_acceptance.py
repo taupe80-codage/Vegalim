@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 import backend.api.routes.auth as auth
 from backend.api.main import app
 from backend.core.legal import TERMS_VERSION
+from tests.test_reviews import env, USERS  # noqa: F401  (fixture partagée)
 
 
 def test_inscription_refusee_sans_les_conditions(monkeypatch):
@@ -30,3 +31,21 @@ def test_inscription_enregistre_la_version_acceptee(monkeypatch):
                                          "age_15_ou_plus": True})
     assert res.status_code == 201, res.text
     assert created == [(("x@exemple.com", "motdepasse1"), {"terms_version": TERMS_VERSION})]
+
+
+def test_compte_ancien_accepte_les_conditions_en_vigueur(env, monkeypatch):  # noqa: F811
+    """Un compte créé avant la case d'acceptation doit accepter la version en vigueur."""
+    c, who, Session = env
+    from backend.db.models import User
+    monkeypatch.setattr(auth, "check_rate_limit", lambda *a, **kw: None)
+    who["email"] = USERS[0]
+
+    me = c.get("/auth/me").json()
+    assert me["terms_accepted"] is False and me["terms_version"] is None
+    assert me["terms_current"] == TERMS_VERSION
+
+    assert c.post("/auth/accept-terms", json={}).json()["terms_accepted"] is True
+    me = c.get("/auth/me").json()
+    assert me["terms_accepted"] is True and me["terms_version"] == TERMS_VERSION
+    with Session() as db:
+        assert db.get(User, USERS[0]).terms_accepted_at is not None

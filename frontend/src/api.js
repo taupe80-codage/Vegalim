@@ -57,6 +57,7 @@ export const auth = {
                     post('/auth/register', { email, password, name, turnstile_token, age_15_ou_plus }),
   deleteAccount:  ()                => request('DELETE', '/auth/account'),
   logoutAll:      ()                => post('/auth/logout-all', {}),
+  acceptTerms:    ()                => post('/auth/accept-terms', {}),
   verifyEmail:    (token)           => post('/auth/verify-email', { token }),
   resendVerification: ()            => post('/auth/resend-verification', {}),
   me:             ()                => get('/auth/me'),

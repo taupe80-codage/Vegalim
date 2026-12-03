@@ -156,6 +156,16 @@ def email_verified(email: str | None, db: Session) -> bool:
     return bool(row and row[0])
 
 
+def accepted_terms_version(email: str | None, db: Session) -> str | None:
+    """Version des conditions d'utilisation acceptée par ce compte (None : aucune)."""
+    from backend.core.validators import normalize_email
+    from backend.db.models import User
+    if not email:
+        return None
+    row = db.query(User.terms_version).filter(User.email == normalize_email(email)).first()
+    return row[0] if row else None
+
+
 def get_verified_user(user: dict = Depends(get_user), db: Session = Depends(get_db)) -> dict:
     """
     Comme get_user, mais refuse (403) une adresse non confirmée.
