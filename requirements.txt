@@ -6,8 +6,8 @@ python-dotenv==1.2.4
 aiofiles==25.1.0          # requis pour StaticFiles FastAPI
 
 # ── API ────────────────────────────────────────────────────────────
-fastapi==0.136.1
-uvicorn[standard]==0.46.0
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
 
 # ── Auth & Chiffrement ─────────────────────────────────────────────
 argon2-cffi==25.1.0       # mots de passe : argon2id (remplace passlib, non maintenue, 2026-11-27)
@@ -23,7 +23,7 @@ pydantic[email]==2.14.4
 sqlalchemy==2.1.9
 psycopg2-binary==2.9.13   # driver PostgreSQL
 aiosqlite==0.22.1         # driver SQLite async (dev/tests)
-alembic==1.20.0           # migrations de schéma (appliquées au démarrage)
+alembic==1.20.1           # migrations de schéma (appliquées au démarrage)
 
 # ── Photos des recettes proposées (validation, ré-encodage, retrait EXIF/GPS)
 # ≥ 13.0.0 : 67 failles connues en 12.2.0, dont un débordement du décodeur JPEG
@@ -35,4 +35,4 @@ redis==7.4.0              # rate limiting multi-process (optionnel, recommandé 
 
 # ── Pipeline nutrition et scripts (même conteneur que l'API) ────────
 openpyxl==3.1.5           # lecture CIQUAL xlsx (build_n2_direct.py)
-requests==2.33.1          # scripts/update_prices.py (Open Food Facts)
+requests==2.34.2          # scripts/update_prices.py (Open Food Facts)
