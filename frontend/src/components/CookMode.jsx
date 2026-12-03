@@ -217,7 +217,11 @@ export default function CookMode({ title, steps, ingredients, servings, recipeSe
       }
     };
     rec.onend = () => { if (active) { try { rec.start(); } catch { /* déjà relancée */ } } };
-    try { rec.start(); setVoiceState('listening'); } catch { setVoiceState('off'); }
+    // L'état « écoute » est posé quand le navigateur confirme le démarrage
+    // (onstart), et non dans le corps de l'effet. Si start() échoue, l'état
+    // reste celui d'avant : seul « refusé » est affiché à l'écran.
+    rec.onstart = () => { if (active) setVoiceState('listening'); };
+    try { rec.start(); } catch { /* déjà lancée ou indisponible */ }
     return () => {
       active = false;
       rec.onend = null;
