@@ -38,10 +38,33 @@
         header_up X-Forwarded-Proto {scheme}
     }
 
-    # ── Logs structurés ──────────────────────────────────────────────────────
+    # ── Journal d'accès (RGPD : minimisation et durée de conservation) ───────
+    # Adresse IP tronquée (/24 en IPv4, /32 en IPv6) et fichiers effacés après
+    # 14 jours (roll_keep_for), quel que soit le trafic : la rotation par taille
+    # des journaux Docker ne bornait pas la durée. La politique de
+    # confidentialité (frontend/src/pages/LegalPages.jsx) annonce ces valeurs.
+    # Lire : docker compose exec caddy tail -f /data/logs/access.log
     log {
-        output stdout
-        format json
-        level  INFO
+        output file /data/logs/access.log {
+            roll_size     10MiB
+            roll_keep     10
+            roll_keep_for 336h
+        }
+        format filter {
+            wrap json
+            fields {
+                request>remote_ip ip_mask {
+                    ipv4 24
+                    ipv6 32
+                }
+                request>client_ip ip_mask {
+                    ipv4 24
+                    ipv6 32
+                }
+                request>headers>X-Forwarded-For delete
+                request>headers>X-Real-Ip delete
+            }
+        }
+        level INFO
     }
 }

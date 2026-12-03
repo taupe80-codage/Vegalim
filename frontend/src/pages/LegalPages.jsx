@@ -110,8 +110,10 @@ export function ConfidentialitePage() {
       </p>
       <p>
         Pour limiter les abus, l'adresse IP de chaque requête est gardée en mémoire par le serveur une
-        heure au plus, puis oubliée. Nos hébergeurs conservent des journaux techniques (adresse IP, date,
-        page demandée) pour la sécurité et le diagnostic, selon leurs propres durées.
+        heure au plus, puis oubliée. Le journal d'accès de notre serveur web (date, page demandée,
+        adresse IP tronquée de ses derniers chiffres) sert à la sécurité et au diagnostic ; il est
+        effacé après 14 jours. Nos hébergeurs conservent leurs propres journaux techniques, selon
+        leurs propres durées.
       </p>
 
       <h2>3. Si vous créez un compte</h2>
