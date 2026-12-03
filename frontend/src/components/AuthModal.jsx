@@ -13,6 +13,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../AuthContext';
 import { auth as authApi } from '../api';
+import Turnstile from './Turnstile';
+import { Link } from '../Router';
+
+// Clé publique Turnstile : sans elle, pas de widget et le bouton reste actif
+const TURNSTILE_ENABLED = !!import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 export default function AuthModal({ onClose, initialToken = '' }) {
   // Lien reçu par e-mail (#/?reinitialiser=…) : on ouvre directement « nouveau mot de passe »
@@ -25,9 +30,10 @@ export default function AuthModal({ onClose, initialToken = '' }) {
   const [loading,     setLoading]     = useState(false);
   const [resetToken,  setResetToken]  = useState(initialToken);
   const [newPassword, setNewPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [age15, setAge15] = useState(false);
 
   const { login, register } = useAuth();
-  const [acceptTerms, setAcceptTerms] = useState(false);
   const modalRef = useRef(null);
 
   // ── Focus trap ────────────────────────────────────────────────────────────
@@ -79,12 +85,8 @@ export default function AuthModal({ onClose, initialToken = '' }) {
         await login(email, password);
         onClose();
       } else if (mode === 'register') {
-        if (!acceptTerms) {
-          setError('Acceptez les conditions d\'utilisation pour créer un compte.');
-          return;
-        }
-        await register(email, password, name, acceptTerms);
-        onClose();
+        await register(email, password, name, turnstileToken, age15);
+        onClose();   // le bandeau « confirmez votre adresse » prend le relais
       } else if (mode === 'forgot') {
         const result = await authApi.forgotPassword(email);
         setSuccess(result.message || 'Lien de réinitialisation envoyé.');
@@ -150,7 +152,7 @@ export default function AuthModal({ onClose, initialToken = '' }) {
           <h2 id={TITLE_ID} className="modal-title">{modeLabel}</h2>
           <p className="modal-sub">
             {mode === 'login'    && 'Accédez à votre planning, nutrition et frigo.'}
-            {mode === 'register' && 'Gratuit.'}
+            {mode === 'register' && 'Gratuit. Un lien de confirmation vous sera envoyé par e-mail.'}
             {mode === 'forgot'   && 'Entrez votre email pour recevoir un lien de réinitialisation.'}
             {mode === 'reset'    && 'Choisissez un nouveau mot de passe sécurisé.'}
           </p>
@@ -223,14 +225,20 @@ export default function AuthModal({ onClose, initialToken = '' }) {
           )}
 
           {mode === 'register' && (
-            <label className="form-consent">
-              <input type="checkbox" checked={acceptTerms} onChange={e => setAcceptTerms(e.target.checked)} required />
+            <label htmlFor="auth-age15" className="auth-legal-check"
+                   style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, margin: '4px 0 8px', cursor: 'pointer' }}>
+              <input id="auth-age15" type="checkbox" checked={age15} onChange={e => setAge15(e.target.checked)} style={{ marginTop: 2 }} />
               <span>
-                J'accepte les <a href="#/conditions" onClick={onClose}>conditions d'utilisation</a> et
-                j'ai lu la <a href="#/confidentialite" onClick={onClose}>politique de confidentialité</a>.
+                J'ai 15 ans ou plus et j'accepte les{' '}
+                <Link to="/conditions" onClick={onClose}>conditions d'utilisation</Link>.
+                Mes données sont traitées selon la{' '}
+                <Link to="/confidentialite" onClick={onClose}>politique de confidentialité</Link>.
               </span>
             </label>
           )}
+
+          {/* Anti-robot (Cloudflare Turnstile), seulement si la clé publique est configurée */}
+          {mode === 'register' && <Turnstile onToken={setTurnstileToken} />}
 
           {/* Messages annoncés aux lecteurs d'écran via aria-live */}
           <div aria-live="polite" aria-atomic="true">
@@ -242,7 +250,8 @@ export default function AuthModal({ onClose, initialToken = '' }) {
             )}
           </div>
 
-          <button type="submit" className="form-submit" disabled={loading}>
+          <button type="submit" className="form-submit"
+                  disabled={loading || (mode === 'register' && ((TURNSTILE_ENABLED && !turnstileToken) || !age15))}>
             {loading
               ? 'Chargement…'
               : mode === 'login'    ? 'Se connecter'

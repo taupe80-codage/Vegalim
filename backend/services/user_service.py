@@ -16,7 +16,8 @@ import tempfile
 import threading
 from pathlib import Path
 
-from backend.core.security import hash_password, verify_password
+from backend.core.security import hash_password, needs_rehash, verifier_a_blanc, verify_password
+from backend.core.validators import AdresseDejaInscrite, normalize_email
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,7 @@ def create_user(email: str, password: str, terms_version: str | None = None) -> 
 
     terms_version : version des conditions acceptées à l'inscription (preuve).
     """
+    email = normalize_email(email)
     if not _EMAIL_RE.match(email):
         raise ValueError(f"Format email invalide : {email}")
 
@@ -96,7 +98,7 @@ def create_user(email: str, password: str, terms_version: str | None = None) -> 
         with _json_lock:
             users = _load()
             if email in users:
-                raise ValueError(f"L'email {email} est déjà enregistré")
+                raise AdresseDejaInscrite(f"L'email {email} est déjà enregistré")
             users[email] = {"password": hash_password(password), "terms_version": terms_version}
             _save(users)
 
@@ -105,26 +107,65 @@ def create_user(email: str, password: str, terms_version: str | None = None) -> 
 
 def authenticate(email: str, password: str) -> dict | None:
     """Vérifie les identifiants. Retourne {email} ou None."""
+    email = normalize_email(email)
     if _use_db():
         with db_session() as db:
             user = UserRepository(db).get_by_email(email)
             if not user or not user.is_active:
+                verifier_a_blanc(password)      # même durée qu'un compte existant
                 return None
             if not verify_password(password, user.password_hash):
                 return None
+            # Base de la durée de conservation (3 ans sans connexion) : une
+            # connexion efface aussi un éventuel avertissement d'inactivité.
+            from datetime import datetime, timezone
+            user.last_login_at = datetime.now(timezone.utc)
+            user.inactivity_warned_at = None
+            # Ancienne empreinte bcrypt (ou paramètres dépassés) : on la remplace
+            # tant qu'on a le mot de passe en clair.
+            if needs_rehash(user.password_hash):
+                user.password_hash = hash_password(password)
+                logger.info("Empreinte du mot de passe mise à jour (argon2id) : %s", email)
             logger.info("Authentification réussie : %s", email)
-            return {"email": email}
+            return {"email": email, "sv": user.session_version or 0}
     else:
         with _json_lock:
             users = _load()
         user = users.get(email)
-        if not user or not verify_password(password, user["password"]):
+        if not user:
+            verifier_a_blanc(password)
+            return None
+        if not verify_password(password, user["password"]):
             return None
         logger.info("Authentification réussie (JSON) : %s", email)
         return {"email": email}
 
 
-def account_is_active(email: str) -> bool:
+def session_version(email: str) -> int:
+    """Version courante des sessions du compte (0 sans base de données)."""
+    email = normalize_email(email)
+    if not _use_db():
+        return 0
+    with db_session() as db:
+        user = UserRepository(db).get_by_email(email)
+        return (user.session_version or 0) if user else 0
+
+
+def bump_session_version(email: str) -> bool:
+    """Invalide tous les jetons déjà émis pour ce compte."""
+    email = normalize_email(email)
+    if not _use_db():
+        return False
+    with db_session() as db:
+        user = UserRepository(db).get_by_email(email)
+        if not user:
+            return False
+        user.session_version = (user.session_version or 0) + 1
+        logger.info("Sessions invalidées : %s", email)
+        return True
+
+
+def account_is_active(email: str, sv: int | None = None) -> bool:
     """
     Le compte existe-t-il encore (et est-il actif) ?
 
@@ -132,18 +173,54 @@ def account_is_active(email: str) -> bool:
     supprimé (RGPD) pouvait encore appeler les routes protégées et renouveler
     son jeton via /auth/refresh (constaté le 2026-09-14).
     """
+    email = normalize_email(email)
     if not email:
         return False
     if _use_db():
         with db_session() as db:
             user = UserRepository(db).get_by_email(email)
-            return bool(user and user.is_active)
+            if not (user and user.is_active):
+                return False
+            # Jeton d'une version de session dépassée (mot de passe changé,
+            # déconnexion partout) : refusé. Jetons sans « sv » = version 0.
+            return sv is None or int(sv) == (user.session_version or 0)
     with _json_lock:
         return email in _load()
 
 
+def touch_activity(email: str) -> None:
+    """Le compte vient de servir (jeton renouvelé) : le délai d'inactivité repart."""
+    email = normalize_email(email)
+    if not _use_db():
+        return
+    from datetime import datetime, timezone
+    with db_session() as db:
+        user = UserRepository(db).get_by_email(email)
+        if user:
+            user.last_login_at = datetime.now(timezone.utc)
+            user.inactivity_warned_at = None
+
+
+def mark_email_verified(email: str) -> bool:
+    """Note l'adresse comme confirmée (lien cliqué ou mot de passe réinitialisé).
+    Retourne True si le compte existe. Sans base de données : sans effet."""
+    email = normalize_email(email)
+    if not _use_db():
+        return False
+    from datetime import datetime, timezone
+    with db_session() as db:
+        user = UserRepository(db).get_by_email(email)
+        if not user:
+            return False
+        if user.email_verified_at is None:
+            user.email_verified_at = datetime.now(timezone.utc)
+            logger.info("Adresse confirmée : %s", email)
+        return True
+
+
 def delete_user(email: str) -> bool:
     """Supprime le compte. Retourne True si supprimé."""
+    email = normalize_email(email)
     if _use_db():
         with db_session() as db:
             deleted = UserRepository(db).delete(email)
@@ -166,6 +243,7 @@ def update_password(email: str, new_password: str) -> bool:
     Met à jour le mot de passe. Utilisé par reset-password.
     Retourne True si la mise à jour a eu lieu.
     """
+    email = normalize_email(email)
     if _use_db():
         # La mise à jour via DB se fait via UserRepository dans auth.py
         raise RuntimeError("update_password JSON appelé en mode DB — utiliser UserRepository")

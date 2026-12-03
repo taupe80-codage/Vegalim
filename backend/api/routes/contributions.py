@@ -44,11 +44,12 @@ from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
-from backend.core.auth_deps import get_user, get_optional_user
+from backend.core.auth_deps import email_verified, get_optional_user, get_user, get_verified_user
 from backend.core.rate_limiter import check_rate_limit
 from backend.db.models import RecipeSubmission, User, as_utc
 from backend.db.session import get_db
@@ -80,13 +81,25 @@ _FIELD_LABELS = {
 
 # ── Droits ────────────────────────────────────────────────────────────────────
 
-def is_moderator(email: str | None) -> bool:
+def is_moderator(email: str | None, db: Session | None = None) -> bool:
+    """Adresse listée dans ADMIN_EMAILS ET confirmée par e-mail.
+
+    Sans la confirmation, la première personne à s'inscrire avec l'adresse
+    d'un administrateur héritait de ses droits (revue de sécurité 2026-11-27).
+    """
     from backend.core.config import settings
-    return bool(email) and str(email).lower() in settings.admin_emails
+    from backend.core.validators import normalize_email
+    if not email or normalize_email(email) not in settings.admin_emails:
+        return False
+    if db is not None:
+        return email_verified(email, db)
+    from backend.db.session import db_session
+    with db_session() as s:
+        return email_verified(email, s)
 
 
-def require_moderator(user: dict = Depends(get_user)) -> dict:
-    if not is_moderator(user.get("email")):
+def require_moderator(user: dict = Depends(get_user), db: Session = Depends(get_db)) -> dict:
+    if not is_moderator(user.get("email"), db):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé à la modération")
     return user
 
@@ -303,7 +316,7 @@ def wants_email(db: Session, email: str) -> bool:
 _AUTHOR_MAILS = {
     "published": (
         "Votre recette « {title} » est publiée",
-        ["Bonne nouvelle : votre recette « {title} » a été relue et publiée sur ALIM, sous le nom {author}.",
+        ["Bonne nouvelle : votre recette « {title} » a été relue et publiée sur VEGALIM, sous le nom {author}.",
          "Merci de partager votre cuisine !"],
         ("Voir la recette", "/recette/{rid}"),
     ),
@@ -387,10 +400,10 @@ def notify_moderators(background: BackgroundTasks | None, db: Session, sub: Reci
 # ── Formulaire ────────────────────────────────────────────────────────────────
 
 @router.get("/options")
-def get_options(user: dict | None = Depends(get_optional_user)):
+def get_options(user: dict | None = Depends(get_optional_user), db: Session = Depends(get_db)):
     """Listes et bornes du formulaire. **Public.**"""
     out = cs.options()
-    out["is_moderator"] = is_moderator((user or {}).get("email"))
+    out["is_moderator"] = is_moderator((user or {}).get("email"), db)
     out["revision_statuses"] = REVISION_STATUSES
     return out
 
@@ -452,7 +465,7 @@ def my_submissions(user: dict = Depends(get_user), db: Session = Depends(get_db)
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_submission(payload: DraftPayload, request: Request,
-                      user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                      user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Crée un brouillon (20 recettes en cours au plus par compte)."""
     check_rate_limit(request, limit=10, window_seconds=600, email=user["email"])
     open_count = (db.query(RecipeSubmission)
@@ -524,7 +537,7 @@ def discard_revision(sid: str, user: dict = Depends(get_user), db: Session = Dep
 
 @router.post("/{sid}/submit")
 def submit_submission(sid: str, payload: SubmitPayload, request: Request, background: BackgroundTasks,
-                      user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                      user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Envoie en relecture : consentement, pseudo et points bloquants vérifiés."""
     check_rate_limit(request, limit=10, window_seconds=3600, email=user["email"])
     sub = _get_own(db, sid, user["email"])
@@ -580,7 +593,7 @@ _IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 @router.put("/{sid}/photo")
 async def upload_photo(sid: str, request: Request,
-                       user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                       user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Corps brut de l'image (Content-Type image/jpeg, image/png ou image/webp)."""
     check_rate_limit(request, limit=20, window_seconds=600, email=user["email"])
     sub = _get_own(db, sid, user["email"])
@@ -594,7 +607,7 @@ async def upload_photo(sid: str, request: Request,
         raise HTTPException(status_code=413, detail="Photo trop lourde (8 Mo maximum).")
     raw = await request.body()
     try:
-        token = cs.save_photo(raw)
+        token = await run_in_threadpool(cs.save_photo, raw)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     if _is_published(sub):

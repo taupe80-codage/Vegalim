@@ -249,8 +249,10 @@ function RecipeSearchModal({ onSelect, onClose }) {
   const [results,   setResults]   = useState([]);
   const [searching, setSearching] = useState(false);
 
+  // Recherche vide : résultats vidés pendant le rendu, pas dans l'effet
+  if (!query.trim() && results.length) setResults([]);
   useEffect(() => {
-    if (!query.trim()) { setResults([]); return; }
+    if (!query.trim()) return;
     const t = setTimeout(async () => {
       setSearching(true);
       try {
@@ -1080,8 +1082,11 @@ export default function PlanningPage() {
   // Coût de la semaine (consommé, et courses en emballages entiers)
   const [weekCost, setWeekCost] = useState(null);
   const costKey = JSON.stringify(planToShoppingFormat(plan || {}));
+  // Planning vide : coût et empreinte remis à zéro pendant le rendu, pas dans les effets
+  const planHasRecipes = hasAnyRecipes(plan);
+  if (!planHasRecipes && weekCost !== null) setWeekCost(null);
   useEffect(() => {
-    if (!hasAnyRecipes(plan)) { setWeekCost(null); return undefined; }
+    if (!hasAnyRecipes(plan)) return undefined;
     let cancelled = false;
     const t = setTimeout(() => {
       planningApi.weekCost({ plan })
@@ -1094,8 +1099,9 @@ export default function PlanningPage() {
 
   // Empreinte carbone de la semaine (détail dans Nutrition → Ma semaine)
   const [weekCarbon, setWeekCarbon] = useState(null);
+  if (!planHasRecipes && weekCarbon !== null) setWeekCarbon(null);
   useEffect(() => {
-    if (!hasAnyRecipes(plan)) { setWeekCarbon(null); return undefined; }
+    if (!hasAnyRecipes(plan)) return undefined;
     let cancelled = false;
     const t = setTimeout(() => {
       planningApi.weekCarbon({ plan })
@@ -1281,7 +1287,7 @@ export default function PlanningPage() {
     finally{setShopLoad(false);}
   };
 
-  const planHasRecipes = hasAnyRecipes(plan);
+  // (planHasRecipes est calculé plus haut, avec le coût de la semaine)
 
   // ── Rendu ─────────────────────────────────────────────────────────────────
   return (

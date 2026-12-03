@@ -40,7 +40,7 @@ function RecentlyViewedStrip({ recent, onClear }) {
       <div className="rv-strip-scroll">
         {recent.map(r => {
           const { grad, emoji } = getRecipeTheme(r);
-          const imgUrl = r.image_url || getRecipeImageUrl(r);
+          const imgUrl = getRecipeImageUrl(r);
           const cuisine = (r.origin?.cuisine || '').toLowerCase();
           const cuisineLabel = CUISINE_LABEL_FR[cuisine] || cuisine.replace(/_/g, ' ');
           const title = r.title_fr || r.titles?.fr || 'Recette';
@@ -432,9 +432,19 @@ export default function HomePage() {
     <div className="page-home">
 
       <div className="home-hero">
-        <h1 className="home-headline">
-          Cuisinez <span className="accent">mieux</span>,<br />mangez <span className="accent">végétal</span>
-        </h1>
+        {/* Orbes décoratives animées */}
+        <div className="hero-orb hero-orb-1" aria-hidden="true" />
+        <div className="hero-orb hero-orb-2" aria-hidden="true" />
+        <div className="hero-orb hero-orb-3" aria-hidden="true" />
+        <div className="home-hero-content">
+          <div className="hero-pill" aria-hidden="true">
+            <span className="hero-pill-dot" />
+            Cuisine végétale & saisonnière
+          </div>
+          <h1 className="home-headline">
+            Cuisinez <span className="accent">mieux</span>,<br />mangez <span className="accent">végétal</span>
+          </h1>
+        </div>
       </div>
 
       <RecentlyViewedStrip recent={recent} onClear={clearRecent} />

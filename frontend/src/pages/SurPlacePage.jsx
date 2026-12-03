@@ -25,7 +25,7 @@ function fmtTime(min) {
 
 function Thumb({ r }) {
   const [failed, setFailed] = useState(false);
-  const src = r.image_url || getRecipeImageUrl(r);
+  const src = getRecipeImageUrl(r);
   if (!src || failed) return <div className="sp-thumb sp-thumb--empty" aria-hidden="true">🍽️</div>;
   return <img className="sp-thumb" src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
@@ -42,14 +42,16 @@ export default function SurPlacePage() {
 
   const foods = splitFoods(text);
 
-  const search = async (override) => {
+  // `opts` : options tout juste cochées, pas encore visibles dans l'état
+  const search = async (override, opts = {}) => {
     const list = override ? splitFoods(override) : foods;
     if (!list.length) return;
+    const o = { noOven, noBlender, quick, ...opts };
     setLoading(true); setError(null);
     try {
       const data = await frigoApi.rapide({
-        ingredients: list, no_oven: noOven, no_blender: noBlender,
-        max_time: quick ? 30 : undefined, limit: 40,
+        ingredients: list, no_oven: o.noOven, no_blender: o.noBlender,
+        max_time: o.quick ? 30 : undefined, limit: 40,
       });
       setRes(data);
     } catch (e) {
@@ -61,10 +63,13 @@ export default function SurPlacePage() {
   useEffect(() => {
     try { sessionStorage.setItem(LAST_KEY, JSON.stringify({ text, noOven, noBlender, quick })); } catch { /* indisponible */ }
   }, [text, noOven, noBlender, quick]);
-  useEffect(() => {
-    if (res) search();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noOven, noBlender, quick]);
+  // Option changée : la dernière recherche est relancée depuis la case cochée
+  // (et non par un effet qui suivait les options)
+  const changeOption = (setter, key) => (e) => {
+    const value = e.target.checked;
+    setter(value);
+    if (res) search(undefined, { [key]: value });
+  };
 
   const understoodTxt = res ? Object.entries(res.understood || {})
     .map(([label, ids]) => {
@@ -100,13 +105,13 @@ export default function SurPlacePage() {
         )}
         <div className="sp-options">
           <label className={`sp-chip sp-chip--toggle${noOven ? ' is-on' : ''}`}>
-            <input type="checkbox" checked={noOven} onChange={e => setNoOven(e.target.checked)} /> Sans four
+            <input type="checkbox" checked={noOven} onChange={changeOption(setNoOven, 'noOven')} /> Sans four
           </label>
           <label className={`sp-chip sp-chip--toggle${noBlender ? ' is-on' : ''}`}>
-            <input type="checkbox" checked={noBlender} onChange={e => setNoBlender(e.target.checked)} /> Sans mixeur
+            <input type="checkbox" checked={noBlender} onChange={changeOption(setNoBlender, 'noBlender')} /> Sans mixeur
           </label>
           <label className={`sp-chip sp-chip--toggle${quick ? ' is-on' : ''}`}>
-            <input type="checkbox" checked={quick} onChange={e => setQuick(e.target.checked)} /> Prêt en 30 min
+            <input type="checkbox" checked={quick} onChange={changeOption(setQuick, 'quick')} /> Prêt en 30 min
           </label>
           <HelpTip label="Sur place">
             Indiquez l'aliment principal dont vous disposez (un ou plusieurs, séparés par des virgules).

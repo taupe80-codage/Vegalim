@@ -485,8 +485,10 @@ function RecipesMode({ onResult }) {
   const [error,     setError]     = useState(null);
   const inputRef = useRef(null);
 
+  // Recherche vide : résultats vidés pendant le rendu, pas dans l'effet
+  if (!query.trim() && results.length) setResults([]);
   useEffect(() => {
-    if (!query.trim()) { setResults([]); return; }
+    if (!query.trim()) return;
     const t = setTimeout(async () => {
       setSearching(true);
       try {

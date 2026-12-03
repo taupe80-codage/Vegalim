@@ -19,7 +19,7 @@ par une version plus simple. Toujours construire par-dessus ce qui existe.**
 
 ```
 Backend  : Python 3.12 + FastAPI
-Auth B2C : JWT Bearer (passlib bcrypt + python-jose)
+Auth B2C : JWT Bearer (passlib bcrypt + PyJWT)
 Auth B2B : API key SHA-256 + plans free/starter/pro
 BDD      : PostgreSQL via SQLAlchemy 2.0 (fallback SQLite en dev)
 Tests    : pytest + TestClient FastAPI + unittest.mock
@@ -124,12 +124,12 @@ DELETE /auth/account           Header : Authorization: Bearer <token>
 ### Profil utilisateur
 ```
 GET    /profil/                Header : Authorization: Bearer <token>
-POST   /profil/update          Header : Bearer | Corps : {diet?, budget?...}
+POST   /profil/update          Header : Bearer | Corps : {diet?, allergies?, budget?...}
 DELETE /profil/                Header : Bearer
 ```
 
 Champs profil autorisés (whitelist stricte) :
-`diet`, `budget`, `servings`, `cycle_phase`, `health_goal`,
+`diet`, `allergies`, `budget`, `servings`, `cycle_phase`, `health_goal`,
 `liked_ingredients`, `disliked_ingredients`
 
 Régimes valides : `vegetarien`, `vegan`, `diabete`, `hyperproteine`, `gluten_free`
@@ -224,7 +224,7 @@ POST /create_user {"email": "dev@company.com", "plan": "starter"}
 ### Tables (SQLAlchemy)
 ```
 users         : email (PK), password_hash, plan, is_active, timestamps
-user_profiles : id, user_email (FK), diet, liked_ingredients,
+user_profiles : id, user_email (FK), diet, allergies, liked_ingredients,
                 disliked_ingredients, budget, servings, cycle_phase,
                 health_goal, timestamps
 api_users     : user_id (UUID PK), email, plan, is_active

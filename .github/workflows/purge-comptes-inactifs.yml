@@ -1,0 +1,52 @@
+# Durée de conservation annoncée dans la politique de confidentialité :
+# compte sans connexion depuis 3 ans → avertissement par e-mail, puis
+# suppression 30 jours plus tard (backend/services/account_retention.py).
+# Même mécanisme que Sciencaroma.
+#
+# À configurer une fois l'API en ligne (Settings > Secrets and variables > Actions) :
+#   variable VEGALIM_API_URL        adresse de l'API, ex. https://<compte>.alwaysdata.net
+#   secret   VEGALIM_ADMIN_API_KEY  clé API d'un compte listé dans ADMIN_EMAILS
+#                                   (python scripts/api_keys.py create <e-mail admin>)
+# Tant que ce n'est pas fait, le workflow s'arrête proprement sans erreur.
+name: Purge des comptes inactifs
+
+on:
+  schedule:
+    - cron: "17 5 1 * *"          # le 1er de chaque mois
+  workflow_dispatch:
+    inputs:
+      appliquer:
+        description: "Appliquer réellement (sinon simulation)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler l'API
+        env:
+          API_URL: ${{ vars.VEGALIM_API_URL }}
+          API_KEY: ${{ secrets.VEGALIM_ADMIN_API_KEY }}
+          # Planifié : appliqué. Lancé à la main : simulation sauf case cochée.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.appliquer && 'true' || 'false' }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$API_KEY" ]; then
+            echo "::notice::VEGALIM_API_URL ou VEGALIM_ADMIN_API_KEY non configuré : rien à faire."
+            exit 0
+          fi
+          code=$(curl -sS -o reponse.json -w '%{http_code}' --max-time 120 \
+                      -X POST -H "X-API-Key: $API_KEY" \
+                      "$API_URL/admin/purge-inactive?dry_run=$DRY_RUN")
+          cat reponse.json; echo
+          {
+            echo "### Purge des comptes inactifs (simulation : $DRY_RUN)"
+            echo '```json'; cat reponse.json; echo; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != "200" ]; then
+            echo "::error::Réponse HTTP $code"
+            exit 1
+          fi

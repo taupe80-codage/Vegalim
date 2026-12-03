@@ -47,12 +47,12 @@ def test_bombe_de_decompression_refusee():
     buf = io.BytesIO()
     Image.new("1", (9000, 9000)).save(buf, "PNG")      # 81 Mpx, quelques Ko compressés
     assert len(buf.getvalue()) < 200_000
-    with pytest.raises(ValueError, match="40 mégapixels|lisible"):
+    with pytest.raises(ValueError, match="mégapixels|lisible"):
         cs.save_photo(buf.getvalue())
 
 
 @pytest.mark.parametrize("name, reserved", [
-    ("ALIM", True), ("Équipe ALIM", True), ("Modération", True), ("admin", True),
+    ("ALIM", True), ("VEGALIM", True), ("Équipe VEGALIM", True), ("Modération", True), ("admin", True),
     ("Léa", False), ("Alimata", False), ("Camille", False),
 ])
 def test_pseudos_reserves(name, reserved):
@@ -67,7 +67,7 @@ def test_un_seul_email_de_reinitialisation_par_adresse(monkeypatch):
     monkeypatch.setattr(auth, "check_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(auth, "_RESET_DB_OK", False)          # stockage mémoire
     monkeypatch.setattr(auth, "_reset_tokens", {})
-    monkeypatch.setattr(user_service, "account_is_active", lambda e: True)
+    monkeypatch.setattr(user_service, "account_is_active", lambda e, **kw: True)
     mail_service.OUTBOX.clear()
     c = TestClient(app)
     for _ in range(4):                                         # IP différentes : même effet

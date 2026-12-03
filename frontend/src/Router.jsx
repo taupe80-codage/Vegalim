@@ -74,14 +74,14 @@ const ROUTES = [
   { pattern: '/fodmap',     page: 'fodmap'     },
   { pattern: '/faq',        page: 'faq'        },
   { pattern: '/credits',    page: 'credits'    },
+  { pattern: '/mentions-legales', page: 'mentions-legales' },
+  { pattern: '/confidentialite',  page: 'confidentialite'  },
+  { pattern: '/conditions',       page: 'conditions'       },
   { pattern: '/proposer',     page: 'contribute' },
   { pattern: '/proposer/:id', page: 'contribute' },
   { pattern: '/mes-recettes', page: 'my-recipes' },
   { pattern: '/moderation',   page: 'moderation' },
   { pattern: '/notifications', page: 'notifications' },
-  { pattern: '/mentions-legales', page: 'legal' },
-  { pattern: '/confidentialite',  page: 'legal' },
-  { pattern: '/conditions',       page: 'legal' },
 ];
 
 function resolve(path) {

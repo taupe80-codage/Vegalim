@@ -40,7 +40,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.api.routes.contributions import require_moderator, wants_email
-from backend.core.auth_deps import get_user, get_optional_user
+from backend.core.auth_deps import get_optional_user, get_user, get_verified_user
 from backend.core.rate_limiter import check_rate_limit
 from backend.db.models import RecipeReview, RecipeSubmission, ReviewReport, ReviewVote, as_utc
 from backend.db.session import get_db
@@ -245,7 +245,7 @@ def summaries(payload: SummaryPayload, request: Request, db: Session = Depends(g
 
 @router.put("/recette/{recipe_id}")
 def upsert_review(recipe_id: str, payload: ReviewPayload, request: Request, background: BackgroundTasks,
-                  user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                  user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Donne ou modifie mon avis (un par recette)."""
     check_rate_limit(request, limit=20, window_seconds=3600, email=user["email"])
     recipe = _recipe(recipe_id)
@@ -302,7 +302,7 @@ def delete_review(recipe_id: str, user: dict = Depends(get_user), db: Session = 
 
 
 @router.post("/{review_id}/utile")
-def toggle_helpful(review_id: int, request: Request, user: dict = Depends(get_user), db: Session = Depends(get_db)):
+def toggle_helpful(review_id: int, request: Request, user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """« Cet avis m'a été utile » : ajoute ou retire mon vote."""
     check_rate_limit(request, limit=60, window_seconds=60, email=user["email"])
     review = db.get(RecipeReview, review_id)
@@ -325,7 +325,7 @@ def toggle_helpful(review_id: int, request: Request, user: dict = Depends(get_us
 
 @router.post("/{review_id}/signaler")
 def report_review(review_id: int, payload: ReportPayload, request: Request,
-                  user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                  user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Signale un avis ; masqué automatiquement à partir de 3 signalements."""
     check_rate_limit(request, limit=20, window_seconds=3600, email=user["email"])
     review = db.get(RecipeReview, review_id)
@@ -347,7 +347,7 @@ def report_review(review_id: int, payload: ReportPayload, request: Request,
 
 @router.put("/{review_id}/reponse")
 def reply_review(review_id: int, payload: ReplyPayload, request: Request, background: BackgroundTasks,
-                 user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                 user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Réponse de l'auteur de la recette proposée à un avis (une seule, modifiable)."""
     check_rate_limit(request, limit=30, window_seconds=3600, email=user["email"])
     review = db.get(RecipeReview, review_id)

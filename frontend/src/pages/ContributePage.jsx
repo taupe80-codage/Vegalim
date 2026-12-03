@@ -23,6 +23,7 @@ import {
   moveItem, sectionStatus, formatMinutes,
 } from '../contribution';
 import { ChecksPanel, IngredientPicker, RecipePreview, StatusBadge } from '../components/ContributionParts';
+import { shrinkPhoto } from '../photoShrink';
 
 const SAVE_DELAY_MS = 1500;
 const ANALYSE_DELAY_MS = 800;
@@ -86,7 +87,8 @@ export default function ContributePage({ onAuthClick }) {
   const [analysing, setAnalysing] = useState(false);
   const [saveState, setSaveState] = useState('idle');      // idle | saving | saved | error
   const [savedAt, setSavedAt]   = useState(null);
-  const [loadError, setLoadError] = useState('');
+  // { route, message } : l'erreur ne vaut que pour le brouillon qui l'a produite
+  const [loadFailure, setLoadFailure] = useState(null);
   const [showPaste, setShowPaste] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [parsing, setParsing]   = useState(false);
@@ -104,32 +106,35 @@ export default function ContributePage({ onAuthClick }) {
   const isPublished = sub?.status === 'published';
   // photo affichée : celle de la modification en cours, sinon celle en ligne
   const photoUrl = isPublished && sub.revision && 'photo_url' in sub.revision ? sub.revision.photo_url : sub?.photo_url;
+  const loadError = loadFailure && loadFailure.route === routeId ? loadFailure.message : '';
 
   // Listes du formulaire
   useEffect(() => {
     contributions.options().then(setOptions).catch(() => setOptions(null));
   }, []);
 
-  // Pseudo par défaut : nom du compte
-  useEffect(() => {
-    if (user && !author) setAuthor(user.name || '');
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pseudo par défaut : nom du compte, posé à la connexion (pendant le rendu,
+  // et non dans un effet qui relançait un second rendu)
+  const [authorSeededFor, setAuthorSeededFor] = useState(null);
+  if (user && user !== authorSeededFor) {
+    setAuthorSeededFor(user);
+    if (!author) setAuthor(user.name || '');
+  }
 
-  // Début de recette saisi avant la connexion : enregistré dès la connexion
+  // Début de recette saisi avant la connexion : enregistré dès la connexion.
+  // Marquer le formulaire « modifié » suffit : l'enregistrement automatique,
+  // déclaré plus bas, dépend aussi de `user` et repasse juste après cet effet.
   useEffect(() => {
-    if (user && !routeId && !subId && readLocalDraft()) {
-      dirty.current = true;
-      setForm(f => ({ ...f }));
-    }
+    if (user && !routeId && !subId && readLocalDraft()) dirty.current = true;
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reprise d'un brouillon (/proposer/:id)
   useEffect(() => {
     if (!routeId || !user) return;
     if (sub && sub.id === routeId) return;
-    setLoadError('');
     contributions.get(routeId)
       .then(s => {
+        setLoadFailure(null);
         setSub(s);
         setSubId(s.id);
         // recette publiée : on reprend la modification en cours s'il y en a une
@@ -138,14 +143,16 @@ export default function ContributePage({ onAuthClick }) {
         if (pseudo) setAuthor(pseudo);
         dirty.current = false;
       })
-      .catch(e => setLoadError(e.message || 'Recette introuvable'));
+      .catch(e => setLoadFailure({ route: routeId, message: e.message || 'Recette introuvable' }));
   }, [routeId, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Nouvelle proposition : repartir d'un formulaire vide quand on revient sur /proposer
-  useEffect(() => {
-    if (routeId) return;
-    if (subId) { setSubId(null); setSub(null); setForm(emptyForm()); setAnalysis(null); }
-  }, [routeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Nouvelle proposition : repartir d'un formulaire vide quand on revient sur
+  // /proposer (ajusté pendant le rendu, au changement d'adresse)
+  const [shownRouteId, setShownRouteId] = useState(routeId);
+  if (routeId !== shownRouteId) {
+    setShownRouteId(routeId);
+    if (!routeId && subId) { setSubId(null); setSub(null); setForm(emptyForm()); setAnalysis(null); }
+  }
 
   const payload = useMemo(() => toPayload(form), [form]);
   const sections = useMemo(() => sectionStatus(form), [form]);
@@ -199,10 +206,13 @@ export default function ContributePage({ onAuthClick }) {
   }, [user]);
 
   // ── Analyse en direct ───────────────────────────────────────────────────────
+  // Formulaire vidé : l'analyse précédente est retirée pendant le rendu
+  const payloadEmpty = !payload.title && !payload.ingredients.length && !payload.steps.length;
+  if (user && payloadEmpty && analysis !== null) setAnalysis(null);
   useEffect(() => {
     if (!user) return;
     const empty = !payload.title && !payload.ingredients.length && !payload.steps.length;
-    if (empty) { setAnalysis(null); return; }
+    if (empty) return;
     clearTimeout(analyseTimer.current);
     analyseTimer.current = setTimeout(async () => {
       const id = ++analyseReq.current;
@@ -256,14 +266,16 @@ export default function ContributePage({ onAuthClick }) {
   };
 
   // ── Photo ───────────────────────────────────────────────────────────────────
-  const onPhoto = async (file) => {
-    if (!file) return;
-    if (file.size > (options?.limits?.photo_max_bytes || 8 * 1024 * 1024)) {
-      toast('Photo trop lourde (8 Mo maximum).', 'error');
-      return;
-    }
+  const onPhoto = async (picked) => {
+    if (!picked) return;
     setPhotoBusy(true);
     try {
+      // Réduite à 1600 px dans le navigateur avant l'envoi (photoShrink.js)
+      const file = await shrinkPhoto(picked);
+      if (file.size > (options?.limits?.photo_max_bytes || 8 * 1024 * 1024)) {
+        toast('Photo trop lourde (8 Mo maximum).', 'error');
+        return;
+      }
       const id = subId || (await save())?.id;
       if (!id) throw new Error('Enregistrez d\'abord la recette.');
       const res = await contributions.uploadPhoto(id, file);
@@ -628,7 +640,7 @@ export default function ContributePage({ onAuthClick }) {
                 <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
                 <span>
                   Je certifie que cette recette est la mienne (elle n'est pas recopiée d'un livre ou d'un site) et que la photo
-                  est de moi ; si une personne y est reconnaissable, elle est d'accord. J'accorde à l'éditeur du site une licence
+                  est de moi ; si une personne y est reconnaissable, elle est d'accord. J'accorde à VEGALIM une licence
                   gratuite et non exclusive, pour le monde entier, pour publier la recette et sa photo sous mon pseudo après
                   relecture, les mettre en forme, les corriger et en calculer la nutrition, dans l'application et ses pages
                   publiques, tant qu'elles sont en ligne. Je peux les retirer à tout moment depuis « Mes recettes » ; supprimer

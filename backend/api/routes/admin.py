@@ -15,7 +15,9 @@ Conservés (engines actifs non encore migrés) :
 import logging
 logger = logging.getLogger(__name__)
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 from typing import Optional
 from backend.core.auth_deps import require_admin
@@ -179,3 +181,59 @@ def get_quota(_user: dict = Depends(require_admin)):
             "X-Plan":            plan,
         },
     }
+
+
+@router.post("/purge-inactive")
+def purge_inactive_accounts(
+    dry_run: bool = Query(True, description="Simulation par défaut : rien n'est envoyé ni supprimé"),
+    _user=Depends(require_admin),
+):
+    """Durée de conservation : avertit les comptes sans connexion depuis 3 ans,
+    supprime ceux avertis il y a plus de 30 jours (services/account_retention.py).
+    Appelé chaque mois par .github/workflows/purge-comptes-inactifs.yml."""
+    from backend.services.account_retention import purge_inactive
+    return purge_inactive(dry_run=dry_run)
+
+
+@router.get("/sauvegarde-fichiers")
+def sauvegarde_fichiers(_user=Depends(require_admin)):
+    """Archive .tar.gz des fichiers que l'API écrit en marche (photos des membres,
+    recettes publiées, corrections, clés d'API…), hors base de données.
+    Appelé chaque jour par .github/workflows/sauvegarde.yml, avec un pg_dump."""
+    from backend.services.sauvegarde_fichiers import SauvegardeEnCours, creer_archive
+    try:
+        archive, resume = creer_archive()
+    except SauvegardeEnCours:
+        raise HTTPException(status_code=409, detail="Une sauvegarde est déjà en cours.")
+    logger.info("sauvegarde.fichiers fichiers=%s octets=%s absents=%s",
+                resume["fichiers"], resume["octets"], ",".join(resume["absents"]) or "-")
+    return FileResponse(
+        archive, media_type="application/gzip",
+        filename=f"vegalim-fichiers-{resume['cree_le'][:10]}.tar.gz",
+        headers={"X-Sauvegarde-Fichiers": str(resume["fichiers"]), "Cache-Control": "no-store"},
+        background=BackgroundTask(archive.unlink, missing_ok=True),
+    )
+
+
+@router.get("/contenu-public")
+def contenu_public(_user=Depends(require_admin)):
+    """Archive .tar.gz du contenu public publié en ligne (photos acceptées,
+    recettes de membres, corrections, prix modérés et nutrition recalculée),
+    pour reconstruire le site statique : .github/workflows/deploy-site.yml.
+    Le manifeste (contenu.json) donne le commit du code en ligne."""
+    from backend.services.donnees_en_ligne import commit_courant
+    from backend.services.sauvegarde_fichiers import (
+        CONTENU_PUBLIC, MANIFESTE_CONTENU, SauvegardeEnCours, creer_archive)
+    try:
+        archive, resume = creer_archive(chemins=CONTENU_PUBLIC, manifeste=MANIFESTE_CONTENU,
+                                        infos={"commit": commit_courant()})
+    except SauvegardeEnCours:
+        raise HTTPException(status_code=409, detail="Une archive est déjà en cours : réessayez dans une minute.")
+    logger.info("contenu.public fichiers=%s octets=%s commit=%s",
+                resume["fichiers"], resume["octets"], (resume["commit"] or "-")[:12])
+    return FileResponse(
+        archive, media_type="application/gzip",
+        filename=f"vegalim-contenu-{resume['cree_le'][:10]}.tar.gz",
+        headers={"X-Contenu-Fichiers": str(resume["fichiers"]), "Cache-Control": "no-store"},
+        background=BackgroundTask(archive.unlink, missing_ok=True),
+    )

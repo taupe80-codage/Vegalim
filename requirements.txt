@@ -2,7 +2,7 @@
 # Mise à jour : modifier ici, relancer la suite de tests, puis committer.
 
 # ── Configuration
-python-dotenv==1.2.2
+python-dotenv==1.2.4
 aiofiles==25.1.0          # requis pour StaticFiles FastAPI
 
 # ── API ────────────────────────────────────────────────────────────
@@ -10,22 +10,25 @@ fastapi==0.136.1
 uvicorn[standard]==0.46.0
 
 # ── Auth & Chiffrement ─────────────────────────────────────────────
-passlib[bcrypt]==1.7.4
-bcrypt==4.3.0             # <5 : compatibilité passlib (truncate_error)
-python-jose[cryptography]==3.5.0
-cryptography==48.0.0      # Fernet AES-128 — chiffrement données santé (RGPD Art. 9)
+argon2-cffi==25.1.0       # mots de passe : argon2id (remplace passlib, non maintenue, 2026-11-27)
+bcrypt==4.3.0             # vérification des anciennes empreintes, remplacées à la connexion
+PyJWT==2.15.1             # jetons JWT HS256 (remplace python-jose 3.5.0 : faille sans correctif, 2026-11-27)
+cryptography==50.0.2      # Fernet AES-128 — chiffrement données santé (RGPD Art. 9)
+                          # ≥ 50.0.0 : 7 failles connues en 48.0.0 (pip-audit, 2026-11-27)
 
 # ── Validation ─────────────────────────────────────────────────────
-pydantic[email]==2.13.3
+pydantic[email]==2.14.4
 
 # ── Base de données ────────────────────────────────────────────────
-sqlalchemy==2.0.49
-psycopg2-binary==2.9.12   # driver PostgreSQL
+sqlalchemy==2.1.9
+psycopg2-binary==2.9.13   # driver PostgreSQL
 aiosqlite==0.22.1         # driver SQLite async (dev/tests)
 alembic==1.20.0           # migrations de schéma (appliquées au démarrage)
 
 # ── Photos des recettes proposées (validation, ré-encodage, retrait EXIF/GPS)
-Pillow==12.2.0
+# ≥ 13.0.0 : 67 failles connues en 12.2.0, dont un débordement du décodeur JPEG
+# et des contournements de la protection « bombe de décompression » (pip-audit, 2026-11-27)
+Pillow==13.0.0
 
 # ── Rate limiting ──────────────────────────────────────────────────
 redis==7.4.0              # rate limiting multi-process (optionnel, recommandé prod)

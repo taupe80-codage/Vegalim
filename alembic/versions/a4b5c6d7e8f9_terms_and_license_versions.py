@@ -1,7 +1,7 @@
 """Versions acceptées : conditions d'utilisation (users) et licence des contributions
 
-Revision ID: e2f3a4b5c6d7
-Revises: d1e2f3a4b5c6
+Revision ID: a4b5c6d7e8f9
+Revises: f3a4b5c6d7e8
 Create Date: 2026-12-04 02:00:00.000000
 
 - users.terms_version / terms_accepted_at : version des conditions acceptées à
@@ -19,8 +19,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'e2f3a4b5c6d7'
-down_revision: Union[str, Sequence[str], None] = 'd1e2f3a4b5c6'
+revision: str = 'a4b5c6d7e8f9'
+down_revision: Union[str, Sequence[str], None] = 'f3a4b5c6d7e8'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

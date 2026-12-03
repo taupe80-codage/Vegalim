@@ -1,5 +1,5 @@
 /**
- * App.jsx — Orchestrateur ALIM v6
+ * App.jsx — Orchestrateur VEGALIM
  *
  * Responsabilités :
  *  - Fournir RouterProvider + AuthProvider
@@ -7,14 +7,16 @@
  *  - Gérer l'état global du modal auth
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RouterProvider, useRouter } from './Router';
-import { AuthProvider }     from './AuthContext';
+import { AuthProvider, useAuth } from './AuthContext';
 import { ThemeProvider }    from './ThemeContext';
-import { ToastProvider }    from './ToastContext';
+import { ToastProvider, useToast } from './ToastContext';
+import { auth as authApi } from './api';
 import { FavoritesProvider } from './FavoritesContext';
 import Navbar            from './components/Navbar';
 import AuthModal         from './components/AuthModal';
+import VerifyEmailBanner from './components/VerifyEmailBanner';
 import HomePage          from './pages/HomePage';
 import RecipeDetailPage  from './pages/RecipeDetailPage';
 import IngredientPage    from './pages/IngredientPage';
@@ -27,9 +29,9 @@ import AstroPage         from './pages/AstroPage';
 import FavoritesPage     from './pages/FavoritesPage';
 import ShoppingListPage  from './pages/ShoppingListPage';
 import FodmapPage        from './pages/FodmapPage';
-import LegalPage         from './pages/LegalPage';
 import FAQPage           from './pages/FAQPage';
 import CreditsPage       from './pages/CreditsPage';
+import { ConditionsPage, ConfidentialitePage, MentionsLegalesPage } from './pages/LegalPages';
 import ContributePage    from './pages/ContributePage';
 import MyRecipesPage     from './pages/MyRecipesPage';
 import ModerationPage    from './pages/ModerationPage';
@@ -60,11 +62,13 @@ function PageDispatcher({ onAuthClick }) {
     case 'fodmap':      return <FodmapPage />;
     case 'faq':         return <FAQPage />;
     case 'credits':     return <CreditsPage />;
+    case 'mentions-legales': return <MentionsLegalesPage />;
+    case 'confidentialite':  return <ConfidentialitePage />;
+    case 'conditions':       return <ConditionsPage />;
     case 'contribute':  return <ContributePage onAuthClick={onAuthClick} />;
     case 'my-recipes':  return <MyRecipesPage onAuthClick={onAuthClick} />;
     case 'moderation':  return <ModerationPage onAuthClick={onAuthClick} />;
     case 'notifications': return <NotificationsPage onAuthClick={onAuthClick} />;
-    case 'legal':       return <LegalPage />;
     default:          return <HomePage />;
   }
 }
@@ -78,20 +82,40 @@ function AppInner() {
     catch { return ''; }
   });
   const [showAuth, setShowAuth] = useState(() => !!resetToken);
+  // Lien de confirmation de l'adresse reçu par e-mail : #/?verifier=<jeton>
+  const [verifyToken] = useState(() => {
+    try { return new URLSearchParams(window.location.hash.split('?')[1] || '').get('verifier') || ''; }
+    catch { return ''; }
+  });
+  const { refreshUser } = useAuth();
+  const toast = useToast();
 
-  // Le jeton ne reste pas dans l'adresse (historique, partage d'écran)
+  // Les jetons ne restent pas dans l'adresse (historique, partage d'écran)
   useEffect(() => {
-    if (!resetToken) return;
+    if (!resetToken && !verifyToken) return;
     const [path, qs] = window.location.hash.replace(/^#/, '').split('?');
     const params = new URLSearchParams(qs || '');
     params.delete('reinitialiser');
+    params.delete('verifier');
     const rest = params.toString();
     window.history.replaceState(null, '', `#${path || '/'}${rest ? `?${rest}` : ''}`);
-  }, [resetToken]);
+  }, [resetToken, verifyToken]);
+
+  // Confirmation de l'adresse : une seule tentative, au chargement (le jeton
+  // est à usage unique : en StrictMode, un second appel répondrait « expiré »)
+  const verifyDone = useRef(false);
+  useEffect(() => {
+    if (!verifyToken || verifyDone.current) return;
+    verifyDone.current = true;
+    authApi.verifyEmail(verifyToken)
+      .then(() => { toast('Adresse confirmée : vous pouvez proposer recettes, photos et avis.'); return refreshUser(); })
+      .catch((err) => toast(err.message, 'error', 8000));
+  }, [verifyToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="app-container">
       <Navbar onAuthClick={() => setShowAuth(true)} />
+      <VerifyEmailBanner />
 
       <main className="app-main">
         <PageDispatcher onAuthClick={() => setShowAuth(true)} />
@@ -100,9 +124,9 @@ function AppInner() {
       {/* Les photos sous licence Creative Commons imposent de citer leurs
           auteurs : le lien doit rester accessible depuis toutes les pages. */}
       <footer className="app-footer">
-        <span>ALIM v6</span>
+        <span>VEGALIM</span>
         <span aria-hidden="true">·</span>
-        <Link to="/credits" className="app-footer-link">Crédits photos</Link>
+        <Link to="/credits" className="app-footer-link">Crédits et sources</Link>
         <span aria-hidden="true">·</span>
         <Link to="/faq" className="app-footer-link">FAQ</Link>
         <span aria-hidden="true">·</span>

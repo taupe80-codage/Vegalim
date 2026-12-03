@@ -33,9 +33,21 @@ export function AuthProvider({ children }) {
     return me;
   };
 
-  const register = async (email, password, name, acceptTerms) => {
-    const data = await authApi.register(email, password, name, acceptTerms);
+  // Jeton de confirmation renvoyé par l'API en développement seulement (pas de SMTP)
+  const [devVerificationToken, setDevVerificationToken] = useState('');
+
+  const register = async (email, password, name, turnstileToken = '', age15 = false) => {
+    const data = await authApi.register(email, password, name, turnstileToken, age15);
     setToken(data.access_token);
+    setDevVerificationToken(data._dev_verification_token || '');
+    const me = await authApi.me();
+    setUser(me);
+    return me;
+  };
+
+  // Relit le profil (après la confirmation de l'adresse, par exemple)
+  const refreshUser = async () => {
+    if (!getToken()) return null;
     const me = await authApi.me();
     setUser(me);
     return me;
@@ -44,10 +56,11 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setToken(null);
     setUser(null);
+    setDevVerificationToken('');
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser, devVerificationToken }}>
       {children}
     </AuthContext.Provider>
   );

@@ -151,6 +151,13 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning("Check DB : %s", e)
 
+    # Décisions de la modération (prix, corrections d'ingrédients) gardées en
+    # base, rejouées sur les fichiers suivis par git que l'API réécrit : après
+    # une mise à jour du serveur, ces fichiers reviennent à l'état du dépôt
+    # (scripts/mettre_a_jour_serveur.sh). Production seulement.
+    from backend.services.donnees_en_ligne import au_demarrage as _rejouer_decisions
+    _rejouer_decisions()
+
     _startup_checks(logger)
 
     # ── Durées de conservation (RGPD) : purge au démarrage puis chaque jour ──
@@ -178,7 +185,7 @@ _redoc_url   = None if settings.is_production else "/redoc"
 _openapi_url = None if settings.is_production else "/openapi.json"
 
 app = FastAPI(
-    title       = "ALIM — Plateforme Culinaire Végétarienne",
+    title       = "VEGALIM — Plateforme Culinaire Végétarienne",
     description = (
         "API de recommandation végétarienne. 40+ cuisines. "
         "Score CDC_03c 7 dimensions. Auth JWT (B2C) + API key (B2B). "
@@ -504,6 +511,6 @@ def health():
     return {
         "status":  "ok",
         "version": "6.0.0",
-        "project": "ALIM",
+        "project": "VEGALIM",
         "docs":    "/docs",
     }

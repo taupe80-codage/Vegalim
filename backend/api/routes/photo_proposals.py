@@ -39,13 +39,14 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.core.legal import CONTRIBUTION_LICENSE_VERSION
 
 from backend.api.routes.contributions import is_moderator, require_moderator, wants_email
-from backend.core.auth_deps import get_optional_user, get_user
+from backend.core.auth_deps import get_optional_user, get_user, get_verified_user
 from backend.core.rate_limiter import check_rate_limit
 from backend.db.models import PhotoSubmission
 from backend.db.session import get_db
@@ -250,7 +251,7 @@ def recipe_image(slug: str):
 async def propose_photo(recipe_id: str, request: Request, background: BackgroundTasks,
                         author_name: str = Query(..., min_length=2, max_length=40),
                         consent: bool = Query(default=False),
-                        user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                        user: dict = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Propose une photo pour un plat du catalogue (corps brut de l'image). Relue avant publication."""
     check_rate_limit(request, limit=10, window_seconds=600, email=user["email"])
     if not consent:
@@ -274,7 +275,7 @@ async def propose_photo(recipe_id: str, request: Request, background: Background
     if declared and declared.isdigit() and int(declared) > cs.LIMITS["photo_max_bytes"]:
         raise HTTPException(status_code=413, detail="Photo trop lourde (8 Mo maximum).")
     try:
-        token = cs.save_photo(await request.body())
+        token = await run_in_threadpool(cs.save_photo, await request.body())
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     s = PhotoSubmission(id=str(uuid.uuid4()), recipe_id=recipe_id, recipe_slug=_slug(rec),

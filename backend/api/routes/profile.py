@@ -14,6 +14,7 @@ from backend.core.validators import ALLOWED_DIETS as DIETS_VALIDES, normalize_di
 class ProfileUpdate(BaseModel):
     diet: str | None = None
     goal: str | None = None
+    allergies: list[str] | None = None
 
 @router.get("/")
 def read_profile(user: dict = Depends(get_user)):
@@ -22,7 +23,7 @@ def read_profile(user: dict = Depends(get_user)):
 
 @router.post("/update")
 def update_profile(update: ProfileUpdate, user: dict = Depends(get_user)):
-    """Met à jour le profil (régime, objectif santé)."""
+    """Met à jour le profil (régime, allergies, objectifs santé)."""
     if update.diet and update.diet.lower() not in DIETS_VALIDES:
         raise HTTPException(status_code=400,
             detail=f"Régime invalide. Valeurs : {sorted(DIETS_VALIDES)}")
@@ -44,7 +45,9 @@ def update_profile(update: ProfileUpdate, user: dict = Depends(get_user)):
     profile_current = get_profile(user["email"])
     # 'goal' est l'alias de 'health_goal' envoyé par ProfileUpdate — inclus dans le guard
     # Une valeur vide efface la donnée : ce n'est pas une donnée de santé.
-    health_fields   = {"cycle_phase", "health_goal", "goal"}
+    # Allergies : données de santé pour la CNIL (une allergie révèle un état de
+    # santé) — sous le même consentement depuis le 2026-11-27.
+    health_fields   = {"cycle_phase", "health_goal", "goal", "allergies"}
     if any(data.get(f) for f in health_fields) and not profile_current.get("health_consent"):
         raise HTTPException(
             status_code=403,
@@ -128,7 +131,7 @@ def get_learning_stats(user: dict = Depends(get_user)):
 class ConsentUpdate(BaseModel):
     health_consent: bool = Field(
         ...,
-        description="Consentement explicite pour stocker données de santé (cycle, objectif)"
+        description="Consentement explicite pour stocker données de santé (objectif, allergies, cycle)"
     )
 
 
@@ -148,7 +151,7 @@ def update_consent(payload: ConsentUpdate, user: dict = Depends(get_user)):
         # retirer les clés du dict ne les effaçait pas, il faut les mettre à None
         # ('goal' : ancien nom JSON de health_goal).
         updates = {"health_consent": False, "cycle_phase": None,
-                   "health_goal": None, "goal": None}
+                   "health_goal": None, "goal": None, "allergies": []}
     else:
         updates = {"health_consent": True}
 
@@ -206,6 +209,8 @@ def export_profile(user: dict = Depends(get_user)):
             if u is not None:
                 account = {"created_at": _iso(u.created_at), "plan": u.plan,
                            "email_notifications": u.email_notifications,
+                           "email_verified_at": _iso(u.email_verified_at),
+                           "last_login_at": _iso(u.last_login_at),
                            "terms_version": u.terms_version,
                            "terms_accepted_at": _iso(u.terms_accepted_at)}
             for h in (db.query(RecipeHistory).filter(RecipeHistory.user_email == email)
@@ -298,7 +303,7 @@ def export_profile_csv(user: dict = Depends(get_user)):
     output  = io.StringIO()
     writer  = csv.writer(output)
 
-    writer.writerow(["# Export ALIM — Données personnelles"])
+    writer.writerow(["# Export VEGALIM — Données personnelles"])
     writer.writerow(["# Date", datetime.datetime.now(datetime.timezone.utc).isoformat()])
     writer.writerow(["# Email", email])
     writer.writerow([])

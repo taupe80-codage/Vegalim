@@ -480,16 +480,24 @@ export default function RecipeDetailPage({ onAuthClick }) {
   }, [recipe, shown]);
 
   // ── Chargement recette principale ──────────────────────────────────────────
+  // Autre recette ouverte : l'affichage repart de zéro pendant le rendu (les
+  // valeurs initiales des états valent déjà cette remise à zéro au montage) ;
+  // l'effet ne fait plus que charger.
+  const [shownId, setShownId] = useState(params.id);
+  if (params.id !== shownId) {
+    setShownId(params.id);
+    if (params.id) {
+      setLoading(true);
+      setError(null);
+      setVariant(null);
+      setShowVariant(false);
+      setSimilar([]);
+      setEdits(null); setCustom(null); setShowCustom(false); setEditing(false);
+      setSaved(null); setCustomError(null);
+    }
+  }
   useEffect(() => {
     if (!params.id) return;
-    setLoading(true);
-    setError(null);
-    setVariant(null);
-    setShowVariant(false);
-    setSimilar([]);
-    setEdits(null); setCustom(null); setShowCustom(false); setEditing(false);
-    setSaved(null); setCustomError(null);
-
     recipesApi.byId(params.id)
       .then((data) => {
         setRecipe(data);
@@ -523,10 +531,15 @@ export default function RecipeDetailPage({ onAuthClick }) {
   }, [loggedIn, recipe?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Fiche de la version recalculée à chaque modification (après une pause) ──
+  // « Recalcul en cours » posé pendant le rendu dès que la version change
+  const [previewKey, setPreviewKey] = useState([edits, recipe?.id]);
+  if (edits !== previewKey[0] || recipe?.id !== previewKey[1]) {
+    setPreviewKey([edits, recipe?.id]);
+    if (edits && recipe?.id) setCustomBusy(true);
+  }
   useEffect(() => {
     if (!edits || !recipe?.id) return undefined;
     const seq = ++previewSeq.current;
-    setCustomBusy(true);
     const t = setTimeout(() => {
       recipeVersions.preview(recipe.id, edits)
         .then((data) => { if (seq === previewSeq.current) { setCustom(data); setCustomError(null); } })
@@ -542,9 +555,13 @@ export default function RecipeDetailPage({ onAuthClick }) {
   const profileDiet = defaultDietFilter(useProfileDiet());
   const profileGoal = useProfileGoal();
   const similarDiet = (showVariant && variant?.recipe) || profileDiet === 'vegan' ? 'vegan' : '';
+  const [similarKey, setSimilarKey] = useState([recipe, similarDiet]);
+  if (recipe !== similarKey[0] || similarDiet !== similarKey[1]) {
+    setSimilarKey([recipe, similarDiet]);
+    if (recipe) setSimilarLoading(true);
+  }
   useEffect(() => {
     if (!recipe) return;
-    setSimilarLoading(true);
     recipesApi.similar(recipe.id, similarDiet)
       .then((data) => setSimilar(data?.similar || []))
       .catch(() => setSimilar([]))
@@ -559,9 +576,14 @@ export default function RecipeDetailPage({ onAuthClick }) {
     if (vegan) sp.set('version', 'vegan'); else sp.delete('version');
     if (sp.toString() !== search.toString()) setSearch(sp);
   };
-  const generateVariant = async () => {
+  // Bouton « version vegan » : état « en cours » puis appel réseau
+  const generateVariant = () => {
     setVariantLoading(true);
     setVariantError(null);
+    return fetchVariant();
+  };
+
+  const fetchVariant = async () => {
     try {
       const data = await recipesApi.vegan(recipe.id);
       // pas de version vegan fiable (plat à base d'œuf, blancs en neige…) : on ne l'affiche pas
@@ -634,12 +656,25 @@ export default function RecipeDetailPage({ onAuthClick }) {
 
   // #/recette/:id?version=vegan (carte du planning ajoutée en version vegan) : la
   // fiche s'ouvre directement sur la version vegan (route réservée aux connectés)
+  // Décidé pendant le rendu quand l'adresse, la connexion ou la recette
+  // changent (« en cours » affiché tout de suite) ; l'effet lance l'appel.
   const wantVegan = search?.get('version') === 'vegan';
-  useEffect(() => {
+  const autoVeganKey = `${wantVegan}|${loggedIn}|${recipe?.id}`;
+  const [autoVeganSeen, setAutoVeganSeen] = useState(null);
+  const [autoVeganRun, setAutoVeganRun] = useState(0);
+  if (autoVeganKey !== autoVeganSeen) {
+    setAutoVeganSeen(autoVeganKey);
     if (wantVegan && loggedIn && recipe && recipe.id === params.id
         && !recipe.diet_flags?.vegan && recipe.vegan_variant?.available !== false
-        && !variant && !variantLoading) generateVariant();
-  }, [wantVegan, loggedIn, recipe?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+        && !variant && !variantLoading) {
+      setVariantLoading(true);
+      setVariantError(null);
+      setAutoVeganRun(n => n + 1);
+    }
+  }
+  useEffect(() => {
+    if (autoVeganRun) fetchVariant();
+  }, [autoVeganRun]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── États de chargement / erreur ───────────────────────────────────────────
   if (loading) return (
@@ -852,7 +887,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
             {(() => {
               const alim = computeAlimScore(displayed);
               return alim !== null
-                ? <span className="badge score" title="Score ALIM — qualité végé-nutritionnelle">⭐ {alim}/100</span>
+                ? <span className="badge score" title="Score VEGALIM — qualité végé-nutritionnelle">⭐ {alim}/100</span>
                 : null;
             })()}
           </div>

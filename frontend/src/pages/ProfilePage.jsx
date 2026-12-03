@@ -11,13 +11,14 @@
  */
 
 import { useState, useEffect } from 'react';
-import { profile as profileApi, auth as authApi } from '../api';
+import { profile as profileApi } from '../api';
 import { useAuth } from '../AuthContext';
+import MyDataSection from '../components/MyDataSection';
 import { useFavorites } from '../FavoritesContext';
 import { useRecentlyViewed } from '../useRecentlyViewed';
 import { useToast } from '../ToastContext';
 import RecipeCard from '../components/RecipeCard';
-import { navigate } from '../Router';
+import { Link, navigate } from '../Router';
 import { DISH_OPTIONS } from '../constants';
 import { CYCLE_PHASES as SHARED_CYCLE_PHASES } from '../cycleData';
 import { getHealth, setHealth, removeHealth, HEALTH_KEYS, isRemembered, setRemembered, clearAll as clearHealthData } from '../healthStore';
@@ -192,34 +193,6 @@ export default function ProfilePage({ onAuthClick }) {
     }
   };
 
-  // ── Mes données (RGPD : accès, portabilité, effacement) ────────────────────
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const downloadMyData = async () => {
-    try {
-      const data = await profileApi.exportData();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'mes-donnees.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast('Export impossible pour le moment', 'error');
-    }
-  };
-  const deleteMyAccount = async () => {
-    try {
-      await authApi.deleteAccount();
-      clearHealthData();
-      logout();
-      toast('Compte supprimé');
-      navigate('/');
-    } catch {
-      toast('Suppression impossible pour le moment', 'error');
-    }
-  };
-
   const favGroups = groupFavoritesByDish(favorites);
   const currentPhase = CYCLE_PHASES.find(p => p.id === cyclePhase);
   const currentSign  = ASTRO_SIGNS.find(s => s.id === astroSign);
@@ -348,7 +321,7 @@ export default function ProfilePage({ onAuthClick }) {
             <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--txt2)', display: 'block', marginBottom: 6 }}>Objectif nutritionnel</label>
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--txt2)', marginBottom: 8, cursor: 'pointer' }}>
               <input type="checkbox" checked={healthConsent} onChange={toggleHealthConsent} style={{ marginTop: 2 }} />
-              <span>J'accepte qu'ALIM enregistre mon objectif nutritionnel, considéré comme une donnée de santé. Décocher l'efface.</span>
+              <span>J'accepte que VEGALIM enregistre mon objectif nutritionnel et mes allergies, des données de santé, chiffrées et utilisées seulement pour choisir mes recettes. Décocher les efface. <Link to="/confidentialite">En savoir plus</Link></span>
             </label>
             <select
               value={prefs.goal}
@@ -680,31 +653,7 @@ export default function ProfilePage({ onAuthClick }) {
         </div>
       )}
 
-      {/* ── Mes données ── */}
-      <div className="frigo-panel profil-data">
-        <h3 className="frigo-panel-title">🗂 Mes données</h3>
-        <p>
-          Téléchargez tout ce que le site garde sur votre compte, ou supprimez-le. La suppression efface
-          le compte, le profil, l'historique, les recettes proposées et les avis ; les photos publiées
-          restent sous votre pseudo. <a href="#/confidentialite">Politique de confidentialité</a>
-        </p>
-        <div className="profil-data-actions">
-          <button type="button" className="frigo-search-btn" onClick={downloadMyData}>
-            Télécharger mes données
-          </button>
-          {confirmDelete ? (
-            <span className="profil-data-confirm">
-              Supprimer définitivement le compte ?{' '}
-              <button type="button" className="profil-data-danger" onClick={deleteMyAccount}>Oui, supprimer</button>{' '}
-              <button type="button" className="profil-clear-btn" onClick={() => setConfirmDelete(false)}>Annuler</button>
-            </span>
-          ) : (
-            <button type="button" className="profil-clear-btn" onClick={() => setConfirmDelete(true)}>
-              Supprimer mon compte
-            </button>
-          )}
-        </div>
-      </div>
+      {user && <MyDataSection />}
     </div>
   );
 }

@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { apiUrl, contributions, ingredientCorrections, photoProposals, reviews } from '../api';
+import { apiUrl, contributions, ingredientCorrections, photoProposals, planning, reviews } from '../api';
 import { fmt } from '../ingredientSheet';
 import { useAuth } from '../AuthContext';
 import { Link } from '../Router';
@@ -28,6 +28,8 @@ const TABS = [
   { value: 'photos:approved',   label: 'Photos publiées' },
   { value: 'corrections:submitted', label: 'Corrections à relire' },
   { value: 'corrections:accepted',  label: 'Corrections appliquées' },
+  { value: 'prices:submitted',      label: 'Prix à relire' },
+  { value: 'prices:accepted',       label: 'Prix appliqués' },
 ];
 
 const TEMPLATES = [
@@ -52,7 +54,11 @@ function Review({ id, onDone }) {
     .then(s => { setSub(s); setForm(formFromServer(s.is_revision ? s.revision.data : s.data)); })
     .catch(e => setError(e.message));
 
-  useEffect(() => { setSub(null); setMessage(''); load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Autre proposition ouverte : on repart d'une fiche vide pendant le rendu,
+  // l'effet ne fait plus que charger
+  const [shownId, setShownId] = useState(id);
+  if (id !== shownId) { setShownId(id); setSub(null); setMessage(''); }
+  useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { contributions.options().then(setOptions).catch(() => {}); }, []);
 
   if (error) return <p className="ct-error" role="alert">{error}</p>;
@@ -296,6 +302,57 @@ function PhotoModeration({ status, onChange }) {
 }
 
 // Corrections des fiches ingrédients (source à l'appui)
+// Prix des paquets proposés par les membres (page Courses) : rien ne touche le
+// catalogue partagé avant d'être appliqué ici (revue de sécurité 2026-11-27).
+function PriceModeration({ status, onChange }) {
+  const toast = useToast();
+  const [data, setData] = useState(null);
+  const [notes, setNotes] = useState({});
+  const load = () => planning.priceQueue(status).then(setData).catch(e => toast(e.message, 'error'));
+  useEffect(() => { load(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const act = async (fn, msg) => {
+    try { await fn(); toast(msg); load(); onChange?.(); } catch (e) { toast(e.message, 'error'); }
+  };
+  if (!data) return <p className="ct-muted">Chargement…</p>;
+  if (!data.results.length) return <p className="ct-muted ct-empty">Rien à afficher ici.</p>;
+  return (
+    <ul className="ct-list">
+      {data.results.map(p => {
+        const ratio = p.old_price > 0 ? p.new_price / p.old_price : null;
+        return (
+          <li key={p.id} className="ct-review-card">
+            <div className="rv-item-head">
+              <strong>{p.ingredient_key}</strong> · {p.package_label}
+              <span className="rv-date">({p.user_email || 'compte supprimé'}) · {new Date(p.created_at).toLocaleDateString('fr-FR')}</span>
+            </div>
+            <p>{p.old_price.toFixed(2)} € → <strong>{p.new_price.toFixed(2)} €</strong>
+              {ratio && <span className="ct-muted"> (×{ratio.toFixed(2)})</span>}</p>
+            {p.moderator_note && status !== 'submitted' && <p className="ct-muted">Note : {p.moderator_note}</p>}
+            {status === 'submitted' && (
+              <>
+                <p className="ct-muted">Vérifier : même conditionnement, prix courant en magasin, pas une promotion ponctuelle.</p>
+                <label className="ct-label" htmlFor={`pp-note-${p.id}`}>Note (facultative)</label>
+                <textarea id={`pp-note-${p.id}`} className="ct-input" rows={1} maxLength={1500} value={notes[p.id] || ''}
+                  onChange={e => setNotes(n => ({ ...n, [p.id]: e.target.value }))} />
+                <div className="ct-actions">
+                  <button type="button" className="ct-btn ct-btn--sm ct-btn--primary"
+                    onClick={() => act(() => planning.priceAccept(p.id, notes[p.id] || ''), 'Prix appliqué au catalogue')}>
+                    Appliquer le prix
+                  </button>
+                  <button type="button" className="ct-btn ct-btn--sm"
+                    onClick={() => act(() => planning.priceReject(p.id, notes[p.id] || ''), 'Proposition refusée')}>
+                    Refuser
+                  </button>
+                </div>
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function CorrectionModeration({ status, onChange }) {
   const toast = useToast();
   const [data, setData] = useState(null);
@@ -382,7 +439,10 @@ export default function ModerationPage({ onAuthClick }) {
   const reviewTab = tab.startsWith('reviews:');
   const photoTab = tab.startsWith('photos:');
   const correctionTab = tab.startsWith('corrections:');
-  const otherTab = reviewTab || photoTab || correctionTab;
+  const priceTab = tab.startsWith('prices:');
+  const otherTab = reviewTab || photoTab || correctionTab || priceTab;
+  const [priceCounts, setPriceCounts] = useState(null);
+  const loadPriceCounts = () => planning.priceQueue('submitted').then(r => setPriceCounts(r.counts)).catch(() => {});
   const [correctionCounts, setCorrectionCounts] = useState(null);
   const loadCorrectionCounts = () => ingredientCorrections.queue('submitted').then(r => setCorrectionCounts(r.counts)).catch(() => {});
   const [reviewCounts, setReviewCounts] = useState(null);
@@ -393,7 +453,9 @@ export default function ModerationPage({ onAuthClick }) {
     reviews.modList('reported').then(r => setReviewCounts(r.counts)).catch(() => {});
     loadPhotoCounts();
     loadCorrectionCounts();
-    if (status.startsWith('reviews:') || status.startsWith('photos:') || status.startsWith('corrections:')) return;
+    loadPriceCounts();
+    if (status.startsWith('reviews:') || status.startsWith('photos:') || status.startsWith('corrections:')
+        || status.startsWith('prices:')) return;
     contributions.queue(status)
       .then(res => {
         setError('');
@@ -431,7 +493,8 @@ export default function ModerationPage({ onAuthClick }) {
             {(() => {
               const n = t.value.startsWith('reviews:') ? reviewCounts?.[t.value.slice(8)]
                 : t.value.startsWith('photos:') ? photoCounts?.[t.value.slice(7)]
-                : t.value.startsWith('corrections:') ? correctionCounts?.[t.value.slice(12)] : data?.counts?.[t.value];
+                : t.value.startsWith('corrections:') ? correctionCounts?.[t.value.slice(12)]
+                : t.value.startsWith('prices:') ? priceCounts?.[t.value.slice(7)] : data?.counts?.[t.value];
               return n ? <span className="ct-count-pill">{n}</span> : null;
             })()}
           </button>
@@ -441,6 +504,7 @@ export default function ModerationPage({ onAuthClick }) {
       {reviewTab && <ReviewModeration status={tab.slice(8)} />}
       {photoTab && <PhotoModeration status={tab.slice(7)} onChange={loadPhotoCounts} />}
       {correctionTab && <CorrectionModeration status={tab.slice(12)} onChange={loadCorrectionCounts} />}
+      {priceTab && <PriceModeration status={tab.slice(7)} onChange={loadPriceCounts} />}
       {!otherTab && data && data.results.length === 0 && <p className="ct-muted ct-empty">Rien à afficher ici.</p>}
       {!otherTab && data && data.results.length > 0 && (
         <div className="ct-mod-layout">

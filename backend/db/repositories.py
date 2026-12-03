@@ -20,6 +20,7 @@ from typing   import Optional
 
 from sqlalchemy.orm     import Session
 
+from backend.core.validators import AdresseDejaInscrite, normalize_email
 from backend.db.models  import User, UserProfile, ApiUser, ApiKey, DailyQuota
 
 logger = logging.getLogger(__name__)
@@ -40,7 +41,9 @@ class UserRepository:
         self.db = db
 
     def get_by_email(self, email: str) -> Optional[User]:
-        return self.db.query(User).filter(User.email == email).first()
+        # Adresses stockées en minuscules (migration a8b9c0d1e2f3) : on cherche
+        # toujours la forme normalisée, quelle que soit la casse reçue.
+        return self.db.query(User).filter(User.email == normalize_email(email)).first()
 
     def exists(self, email: str) -> bool:
         return self.get_by_email(email) is not None
@@ -48,8 +51,9 @@ class UserRepository:
     def create(self, email: str, password_hash: str, plan: str = "free",
                terms_version: str | None = None) -> User:
         """Crée un utilisateur. Lève ValueError si l'email existe déjà."""
+        email = normalize_email(email)
         if self.exists(email):
-            raise ValueError(f"Email déjà enregistré : {email}")
+            raise AdresseDejaInscrite(f"Email déjà enregistré : {email}")
         user = User(email=email, password_hash=password_hash, plan=plan,
                     terms_version=terms_version,
                     terms_accepted_at=datetime.now(timezone.utc) if terms_version else None)
@@ -89,7 +93,7 @@ class UserRepository:
 # ── Repository B2C — Profils utilisateurs ─────────────────────────────────────
 
 ALLOWED_PROFILE_FIELDS = frozenset({
-    "diet", "liked_ingredients", "disliked_ingredients",
+    "diet", "allergies", "liked_ingredients", "disliked_ingredients",
     "budget", "servings", "cycle_phase", "health_goal",
     "health_consent",   # fix: était absent → PATCH /profil/consent ne persistait jamais
 })
@@ -156,9 +160,10 @@ class ApiUserRepository:
         return self.db.query(ApiUser).filter(ApiUser.user_id == user_id).first()
 
     def get_by_email(self, email: str) -> Optional[ApiUser]:
-        return self.db.query(ApiUser).filter(ApiUser.email == email).first()
+        return self.db.query(ApiUser).filter(ApiUser.email == normalize_email(email)).first()
 
     def create(self, email: str, plan: str = "free") -> ApiUser:
+        email = normalize_email(email)
         existing = self.get_by_email(email)
         if existing:
             raise ValueError(f"Compte API déjà existant : {email}")
@@ -500,3 +505,48 @@ class PasswordResetRepository:
         if count:
             logger.info("Tokens de reset expirés purgés : %d", count)
         return count
+
+
+class EmailVerificationRepository:
+    """
+    Liens de confirmation d'adresse (table email_verification_tokens).
+    Seul le hachage est stocké ; consume() supprime le jeton (usage unique) ;
+    store() remplace le lien précédent de la même adresse.
+    """
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    @staticmethod
+    def _hash(token: str) -> str:
+        return _hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def store(self, token: str, email: str, ttl_hours: int = 48) -> None:
+        from backend.db.models import EmailVerificationToken
+        email = normalize_email(email)
+        self.db.query(EmailVerificationToken).filter(
+            EmailVerificationToken.email == email).delete(synchronize_session=False)
+        self.db.add(EmailVerificationToken(
+            token_hash=self._hash(token), email=email,
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=ttl_hours)))
+        self.db.flush()
+
+    def last_sent_at(self, email: str) -> datetime | None:
+        """Date du dernier lien envoyé à cette adresse (anti-inondation)."""
+        from backend.db.models import EmailVerificationToken, as_utc
+        entry = (self.db.query(EmailVerificationToken)
+                 .filter(EmailVerificationToken.email == normalize_email(email))
+                 .order_by(EmailVerificationToken.created_at.desc()).first())
+        return as_utc(entry.created_at) if entry else None
+
+    def consume(self, token: str) -> str | None:
+        """Adresse confirmée par ce jeton, ou None s'il est inconnu ou expiré."""
+        from backend.db.models import EmailVerificationToken
+        entry = self.db.query(EmailVerificationToken).filter(
+            EmailVerificationToken.token_hash == self._hash(token or "")).first()
+        if not entry:
+            return None
+        email, expired = entry.email, entry.is_expired()
+        self.db.delete(entry)
+        self.db.flush()
+        return None if expired else email

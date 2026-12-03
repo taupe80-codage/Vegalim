@@ -251,7 +251,7 @@ function ScoreGauge({ score }) {
         <circle cx="100" cy="100" r="5" fill={color} />
         {/* Valeur */}
         <text x="100" y="88" textAnchor="middle" fill={color}
-          style={{ fontSize: 26, fontWeight: 700, fontFamily: "'Outfit Variable', sans-serif" }}>
+          style={{ fontSize: 26, fontWeight: 700, fontFamily: "'Geist', system-ui, sans-serif" }}>
           {clamped.toFixed(1)}
         </text>
         <text x="100" y="100" textAnchor="middle" fill="#8b949e" style={{ fontSize: 9 }}>
@@ -367,8 +367,11 @@ function ProfilJournalView() {
     localStorage.setItem(JOURNAL_KEY, JSON.stringify({ date: today, entries: journal }));
   }, [journal]);
 
+  // Recherche trop courte : résultats vidés pendant le rendu, pas dans l'effet
+  const searchTooShort = !searchQ.trim() || searchQ.length < 2;
+  if (searchTooShort && searchResults.length) setSearchResults([]);
   useEffect(() => {
-    if (!searchQ.trim() || searchQ.length < 2) { setSearchResults([]); return; }
+    if (!searchQ.trim() || searchQ.length < 2) return;
     const tid = setTimeout(async () => {
       setSearching(true);
       try {
@@ -581,7 +584,7 @@ function ProfilJournalView() {
               value={searchQ}
               onChange={e => setSearchQ(e.target.value)}
               onBlur={() => setTimeout(() => setSearchResults([]), 200)}
-              placeholder="Ajouter une recette ALIM au journal…"
+              placeholder="Ajouter une recette VEGALIM au journal…"
               aria-label="Ajouter une recette au journal du jour"
               style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none',
                 color: 'var(--txt)', fontSize: 13, fontFamily: 'inherit' }}
@@ -619,7 +622,7 @@ function ProfilJournalView() {
             borderRadius: 12, border: '1px solid var(--brd)', color: 'var(--mut)', fontSize: 13 }}>
             <div style={{ fontSize: 28, marginBottom: 8 }}>📋</div>
             Aucun repas enregistré aujourd'hui.<br />
-            Recherchez des recettes ALIM pour démarrer votre suivi.
+            Recherchez des recettes VEGALIM pour démarrer votre suivi.
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
@@ -909,9 +912,11 @@ function RecipeNutritionView() {
     return () => window.removeEventListener('alim:recipe-selected', handler);
   }, []);
 
-  // Recherche debounced
+  // Recherche debounced (requête trop courte : résultats vidés pendant le rendu)
+  const queryTooShort = !query.trim() || query.length < 2;
+  if (queryTooShort && searchRes.length) setSearchRes([]);
   useEffect(() => {
-    if (!query.trim() || query.length < 2) { setSearchRes([]); return; }
+    if (!query.trim() || query.length < 2) return;
     const t = setTimeout(async () => {
       setSearching(true);
       try {
@@ -1167,13 +1172,21 @@ function WeekBar({ n }) {
 function WeekNutritionView() {
   const profileDiet = useProfileDiet();
   const [data, setData]       = useState(null);
-  const [loading, setLoading] = useState(false);
+  // Le premier chargement part au montage : « en cours » d'emblée
+  const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
   const [toPlan, setToPlan]   = useState(null);   // recette à ajouter au planning
   const [weekPlan, setWeekPlan] = useState(null);  // planning lu, pour l'empreinte carbone
 
-  const loadWeek = async () => {
-    setLoading(true); setError(null);
+  // Régime du profil changé : on repasse « en cours » pendant le rendu ;
+  // l'effet ne fait plus que charger (fetchWeek)
+  const [dietShown, setDietShown] = useState(profileDiet);
+  if (profileDiet !== dietShown) { setDietShown(profileDiet); setLoading(true); setError(null); }
+
+  // Bouton « Actualiser » et retour de la fenêtre d'ajout au planning
+  const loadWeek = () => { setLoading(true); setError(null); fetchWeek(); };
+
+  const fetchWeek = async () => {
     try {
       let plan = null;
       try { const raw = localStorage.getItem(PLAN_KEY); plan = raw ? JSON.parse(raw) : null; } catch { plan = null; }
@@ -1187,7 +1200,7 @@ function WeekNutritionView() {
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { loadWeek(); }, [profileDiet]);
+  useEffect(() => { fetchWeek(); }, [profileDiet]);
 
   if (loading && !data) return (
     <div className="nutr-loading"><div className="nutr-loading-ring" /><p>Calcul du bilan de la semaine…</p></div>

@@ -137,6 +137,8 @@ def generate_key(email: str, plan: str = "free") -> str:
     Crée un compte B2B (si absent) et génère une nouvelle clé API.
     Retourne la clé brute — affichée une seule fois, non stockée.
     """
+    from backend.core.validators import normalize_email
+    email = normalize_email(email)
     if _use_db():
         with db_session() as db:
             api_user_repo = ApiUserRepository(db)

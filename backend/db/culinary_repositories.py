@@ -140,9 +140,11 @@ def _load_json(path: Path) -> Any:
 @data_cached
 def _recipes_raw() -> list[dict]:
     """Cache en mémoire du dataset recettes. Rechargé uniquement au redémarrage."""
-    from backend.engine.config import RECIPES_PATH
-    data = _load_json(RECIPES_PATH)
-    recipes = data.get("recipes", data) if isinstance(data, dict) else data
+    # Même liste que data_io.load_catalogue_recipes() (même fichier) : la relire
+    # ici en gardait une seconde copie en mémoire, ~25 Mo sur un hébergement
+    # de 256 Mo (mesuré le 2026-11-27).
+    from backend.core.data_io import load_catalogue_recipes
+    recipes = load_catalogue_recipes()
     logger.info("Recettes chargées en mémoire : %d recettes", len(recipes))
     return recipes
 
@@ -153,9 +155,10 @@ def _nutrition_raw() -> dict[str, dict]:
     Cache en mémoire de la base nutritionnelle (clé = nom ingrédient).
     Ignore la clé _meta du nouveau format v2.
     """
-    from backend.engine.config import NUTRITION_PATH
-    data = _load_json(NUTRITION_PATH)
-    ingredients = data.get("ingredients", data) if isinstance(data, dict) else {}
+    # Valeurs partagées avec data_io.load_nutrition_db() (même fichier) : pas
+    # de seconde copie en mémoire.
+    from backend.core.data_io import load_nutrition_db
+    ingredients = load_nutrition_db()
     # Exclure la clé _meta introduite par nutrition_aligned v2
     clean = {k: v for k, v in ingredients.items()
              if not k.startswith("_") and isinstance(v, dict)}

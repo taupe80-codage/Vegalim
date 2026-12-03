@@ -64,8 +64,8 @@ export default function IngredientPage({ onAuthClick }) {
   }, [id]);
 
   useEffect(() => {
-    if (data?.name_fr) document.title = `${data.name_fr} : valeurs nutritionnelles, saison, recettes — ALIM`;
-    return () => { document.title = 'ALIM'; };
+    if (data?.name_fr) document.title = `${data.name_fr} : valeurs nutritionnelles, saison, recettes — VEGALIM`;
+    return () => { document.title = 'VEGALIM'; };
   }, [data?.name_fr]);
 
   if (error) return (
