@@ -12,7 +12,9 @@ Une seule table des durées, appliquée au démarrage de l'API puis une fois par
     Jetons de réinitialisation du mot de passe  jusqu'à expiration (RESET_TOKEN_TTL_MINUTES)
     Compteurs de quota de l'API              2 jours
     Compte, profil, contributions            jusqu'à la suppression du compte
-    Journaux Docker (dont adresses IP)       taille bornée (docker-compose.yml)
+    Signalements traités (recette, photo)    1 an après la décision
+    Journal d'accès Caddy (IP tronquée)      14 jours (Caddyfile, roll_keep_for)
+    Journaux Docker de l'API                 taille bornée (docker-compose.yml)
     Sauvegardes de la base                   30 jours (service « backup »)
 """
 from __future__ import annotations
@@ -26,12 +28,13 @@ RETENTION_DAYS = {
     "history_passive": 180,
     "notifications":   90,     # = notification_service.KEEP_DAYS
     "api_quota":       2,
+    "content_reports": 365,   # après la décision de la modération
 }
 
 
 def purge_expired_data(db) -> dict:
     """Efface ce qui a dépassé sa durée de conservation. Retourne les comptes."""
-    from backend.db.models import Notification, RecipeHistory
+    from backend.db.models import ContentReport, Notification, RecipeHistory
     from backend.db.repositories import (
         PasswordResetRepository, QuotaRepository, RecipeHistoryRepository,
     )
@@ -51,6 +54,13 @@ def purge_expired_data(db) -> dict:
     counts["notifications"] = (
         db.query(Notification)
         .filter(Notification.created_at < cutoff)
+        .delete(synchronize_session=False)
+    )
+
+    cutoff = now - timedelta(days=RETENTION_DAYS["content_reports"])
+    counts["content_reports"] = (
+        db.query(ContentReport)
+        .filter(ContentReport.status == "closed", ContentReport.decided_at < cutoff)
         .delete(synchronize_session=False)
     )
 

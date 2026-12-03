@@ -246,7 +246,11 @@ export function ConditionsPage() {
 
       <h2>4. Modération</h2>
       <p>
-        Les recettes, photos et corrections sont relues avant publication ; les avis peuvent être signalés.
+        Les recettes, photos et corrections sont relues avant publication. Chaque avis a un bouton
+        « Signaler », et chaque fiche recette un lien « Signaler cette recette ou sa photo » (compte
+        nécessaire ; sans compte, écrivez à <Mail />). Vous recevez un accusé de réception puis la
+        décision, avec sa raison, dans vos notifications. L'auteur d'un contenu retiré est prévenu,
+        avec la raison, et peut y répondre à la même adresse.
         {SITE} peut refuser, retirer ou masquer une contribution qui ne respecte pas ces conditions, et
         suspendre un compte en cas d'abus répétés.
       </p>

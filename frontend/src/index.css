@@ -6350,3 +6350,13 @@ a.re-chip { text-decoration: none; display: inline-block; }
   font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer;
   background: #b3261e; color: #fff; border: none;
 }
+
+/* ── Signaler une recette ou sa photo (ReportContent) ── */
+.report-content { margin: 12px 0 28px; font-size: 13px; color: var(--txt2); }
+.report-content--open fieldset { border: 1px solid var(--brd); border-radius: 10px; padding: 12px 16px; display: grid; gap: 8px; max-width: 620px; }
+.report-content--open legend { font-weight: 600; color: var(--txt); padding: 0 4px; }
+.report-content--open select, .report-content--open textarea { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--brd2); background: var(--sur); color: var(--txt); }
+.report-content-kinds { display: flex; gap: 16px; }
+.report-content-note { margin: 0; font-size: 12px; color: var(--mut); }
+.report-content-actions { display: flex; gap: 12px; align-items: center; }
+.report-content-actions .frigo-search-btn { width: auto; }

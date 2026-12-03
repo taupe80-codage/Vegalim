@@ -193,7 +193,7 @@ def export_profile(user: dict = Depends(get_user)):
 
     # Recettes proposées (brouillons, envoyées, publiées) et avis donnés
     contributions, reviews, notifications = [], [], []
-    account, history_items, photos, corrections, versions = {}, [], [], [], []
+    account, history_items, photos, corrections, versions, reports = {}, [], [], [], [], []
 
     def _iso(d):
         return d.isoformat() if d else None
@@ -202,7 +202,7 @@ def export_profile(user: dict = Depends(get_user)):
         from backend.db.session import db_session
         from backend.db.models import (
             RecipeSubmission, RecipeReview, Notification, User, RecipeHistory,
-            PhotoSubmission, IngredientCorrection, RecipeVersion,
+            PhotoSubmission, IngredientCorrection, RecipeVersion, ContentReport,
         )
         with db_session() as db:
             u = db.get(User, email)
@@ -226,6 +226,10 @@ def export_profile(user: dict = Depends(get_user)):
                                     "proposed_value": c.proposed_value, "source_ref": c.source_ref,
                                     "comment": c.comment, "status": c.status,
                                     "created_at": _iso(c.created_at)})
+            for r in db.query(ContentReport).filter(ContentReport.user_email == email).all():
+                reports.append({"kind": r.kind, "recipe_id": r.recipe_id, "reason": r.reason,
+                                "details": r.details, "status": r.status, "decision": r.decision,
+                                "decision_note": r.decision_note, "created_at": _iso(r.created_at)})
             for v in db.query(RecipeVersion).filter(RecipeVersion.user_email == email).all():
                 versions.append({"recipe_id": v.recipe_id, "base": v.base, "rows": v.rows,
                                  "servings": v.servings, "updated_at": _iso(v.updated_at)})
@@ -263,6 +267,7 @@ def export_profile(user: dict = Depends(get_user)):
         "photos":       photos,
         "ingredient_corrections": corrections,
         "recipe_versions": versions,
+        "content_reports": reports,
         "reviews":      reviews,
         "notifications": notifications,
         "local_data": ("La phase du cycle et le mode ménopause restent dans votre "

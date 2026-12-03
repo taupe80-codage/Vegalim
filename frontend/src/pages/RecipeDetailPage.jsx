@@ -21,6 +21,7 @@ import physData from '../ingredientPhysical.json';
 import { formatIngredientQty } from '../formatIngredientQty';
 import { RecipeReviews } from '../components/Reviews';
 import PhotoProposal from '../components/PhotoProposal';
+import ReportContent from '../components/ReportContent';
 import RecipeCard, { RecipeVisual, getRecipeBadges, getCuisineColor, getRecipeImageUrl, computeNRFScore, computeAlimScore } from '../components/RecipeCard';
 import { addToRecentlyViewed } from '../useRecentlyViewed';
 import AddToPlanModal from '../components/AddToPlanModal';
@@ -1268,6 +1269,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
 
       {/* ── Notes et commentaires ── */}
       {recipe?.id && <RecipeReviews recipeId={recipe.id} onAuthClick={onAuthClick} />}
+      {recipe?.id && <ReportContent key={recipe.id} recipeId={recipe.id} onAuthClick={onAuthClick} />}
 
       {/* ── Recettes similaires ── */}
       {(similarLoading || similar.length > 0) && (

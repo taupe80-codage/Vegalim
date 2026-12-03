@@ -558,6 +558,27 @@ class ReviewReport(Base):
                         default=lambda: datetime.now(timezone.utc))
 
 
+# ── Signalements de recettes et de photos (DSA art. 16 et 17) ─────────────────
+
+class ContentReport(Base):
+    """Signalement d'une recette ou de sa photo, et décision motivée de la modération."""
+    __tablename__ = "content_reports"
+
+    id            = Column(Integer, primary_key=True, autoincrement=True)
+    kind          = Column(String(10), nullable=False)          # recipe | photo
+    recipe_id     = Column(String(100), nullable=False, index=True)
+    reason        = Column(String(30), nullable=False)
+    details       = Column(Text, nullable=False)
+    # NULL après la suppression du compte : la trace de la modération reste
+    user_email    = Column(String(254), ForeignKey("users.email", ondelete="SET NULL"), nullable=True, index=True)
+    status        = Column(String(20), nullable=False, default="open")   # open | closed
+    decision      = Column(String(20), nullable=True)           # removed | kept
+    decision_note = Column(Text, nullable=True)
+    created_at    = Column(DateTime(timezone=True), nullable=False,
+                           default=lambda: datetime.now(timezone.utc))
+    decided_at    = Column(DateTime(timezone=True), nullable=True)
+
+
 # ── Notifications dans l'application ──────────────────────────────────────────
 
 class Notification(Base):

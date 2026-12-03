@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { apiUrl, contributions, ingredientCorrections, photoProposals, planning, reviews } from '../api';
+import { apiUrl, contentReports, contributions, ingredientCorrections, photoProposals, planning, reviews } from '../api';
 import { fmt } from '../ingredientSheet';
 import { useAuth } from '../AuthContext';
 import { Link } from '../Router';
@@ -24,6 +24,8 @@ const TABS = [
   { value: 'rejected',          label: 'Refusées' },
   { value: 'reviews:reported',  label: 'Avis signalés' },
   { value: 'reviews:hidden',    label: 'Avis masqués' },
+  { value: 'reports:open',      label: 'Signalements' },
+  { value: 'reports:closed',    label: 'Signalements traités' },
   { value: 'photos:submitted',  label: 'Photos à relire' },
   { value: 'photos:approved',   label: 'Photos publiées' },
   { value: 'corrections:submitted', label: 'Corrections à relire' },
@@ -238,6 +240,61 @@ function ReviewModeration({ status }) {
   );
 }
 
+// Signalements de recettes et de photos : la décision et sa raison sont envoyées
+// à la personne qui a signalé (règlement sur les services numériques, art. 16).
+// Retirer le contenu se fait avec les onglets Photos publiées / Publiées.
+function ReportModeration({ status, onChange }) {
+  const toast = useToast();
+  const [data, setData] = useState(null);
+  const [notes, setNotes] = useState({});
+  const load = () => contentReports.modList(status).then(setData).catch(e => toast(e.message, 'error'));
+  useEffect(() => { load(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const decide = async (id, decision) => {
+    try {
+      await contentReports.decide(id, decision, notes[id] || '');
+      toast('Décision envoyée');
+      load();
+      onChange?.();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+  if (!data) return <p className="ct-muted">Chargement…</p>;
+  if (!data.results.length) return <p className="ct-muted ct-empty">Rien à afficher ici.</p>;
+  return (
+    <ul className="ct-list">
+      {data.results.map(r => (
+        <li key={r.id} className="ct-review-card">
+          <div className="rv-item-head">
+            <strong>{r.kind === 'photo' ? 'Photo' : 'Recette'}</strong>
+            <span className="rv-date">· {r.reason_label} · {r.user_email || 'compte supprimé'} · {new Date(r.created_at).toLocaleDateString('fr-FR')}</span>
+          </div>
+          <p className="ct-muted">Sur <Link to={`/recette/${r.recipe_id}`}>{r.recipe_title}</Link></p>
+          <p className="rv-comment">{r.details}</p>
+          {status === 'open' ? (
+            <>
+              <label className="ct-label" htmlFor={`rp-note-${r.id}`}>Raison de la décision (envoyée à la personne qui a signalé)</label>
+              <textarea id={`rp-note-${r.id}`} className="ct-input" rows={2} maxLength={1500} value={notes[r.id] || ''}
+                onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
+              <div className="ct-actions">
+                <button type="button" className="ct-btn ct-btn--sm ct-btn--danger" onClick={() => decide(r.id, 'removed')}>
+                  Contenu retiré ou corrigé
+                </button>
+                <button type="button" className="ct-btn ct-btn--sm" onClick={() => decide(r.id, 'kept')}>
+                  Laissé en ligne
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="ct-muted">
+              {r.decision === 'removed' ? 'Retiré ou corrigé' : 'Laissé en ligne'}
+              {r.decided_at && ` le ${new Date(r.decided_at).toLocaleDateString('fr-FR')}`} : {r.decision_note}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PhotoModeration({ status, onChange }) {
   const toast = useToast();
   const [data, setData] = useState(null);
@@ -440,7 +497,10 @@ export default function ModerationPage({ onAuthClick }) {
   const photoTab = tab.startsWith('photos:');
   const correctionTab = tab.startsWith('corrections:');
   const priceTab = tab.startsWith('prices:');
-  const otherTab = reviewTab || photoTab || correctionTab || priceTab;
+  const reportTab = tab.startsWith('reports:');
+  const otherTab = reviewTab || photoTab || correctionTab || priceTab || reportTab;
+  const [reportCounts, setReportCounts] = useState(null);
+  const loadReportCounts = () => contentReports.modList('open').then(r => setReportCounts(r.counts)).catch(() => {});
   const [priceCounts, setPriceCounts] = useState(null);
   const loadPriceCounts = () => planning.priceQueue('submitted').then(r => setPriceCounts(r.counts)).catch(() => {});
   const [correctionCounts, setCorrectionCounts] = useState(null);
@@ -454,8 +514,9 @@ export default function ModerationPage({ onAuthClick }) {
     loadPhotoCounts();
     loadCorrectionCounts();
     loadPriceCounts();
+    loadReportCounts();
     if (status.startsWith('reviews:') || status.startsWith('photos:') || status.startsWith('corrections:')
-        || status.startsWith('prices:')) return;
+        || status.startsWith('prices:') || status.startsWith('reports:')) return;
     contributions.queue(status)
       .then(res => {
         setError('');
@@ -470,7 +531,7 @@ export default function ModerationPage({ onAuthClick }) {
   const header = (
     <header className="page-header">
       <h1 className="page-title"><span className="page-icon" aria-hidden="true">🛡</span> Modération des recettes</h1>
-      <p className="page-sub">Relisez les recettes proposées et leurs modifications, rattachez les ingrédients hors catalogue, puis publiez ou renvoyez à l'auteur. Les avis signalés, les photos de plats et les corrections des fiches ingrédients proposées par les membres arrivent aussi ici.</p>
+      <p className="page-sub">Relisez les recettes proposées et leurs modifications, rattachez les ingrédients hors catalogue, puis publiez ou renvoyez à l'auteur. Les avis signalés, les recettes et photos signalées, les photos de plats et les corrections des fiches ingrédients proposées par les membres arrivent aussi ici.</p>
     </header>
   );
 
@@ -494,7 +555,9 @@ export default function ModerationPage({ onAuthClick }) {
               const n = t.value.startsWith('reviews:') ? reviewCounts?.[t.value.slice(8)]
                 : t.value.startsWith('photos:') ? photoCounts?.[t.value.slice(7)]
                 : t.value.startsWith('corrections:') ? correctionCounts?.[t.value.slice(12)]
-                : t.value.startsWith('prices:') ? priceCounts?.[t.value.slice(7)] : data?.counts?.[t.value];
+                : t.value.startsWith('prices:') ? priceCounts?.[t.value.slice(7)]
+                : t.value.startsWith('reports:') ? (t.value === 'reports:open' ? reportCounts?.open : null)
+                : data?.counts?.[t.value];
               return n ? <span className="ct-count-pill">{n}</span> : null;
             })()}
           </button>
@@ -505,6 +568,7 @@ export default function ModerationPage({ onAuthClick }) {
       {photoTab && <PhotoModeration status={tab.slice(7)} onChange={loadPhotoCounts} />}
       {correctionTab && <CorrectionModeration status={tab.slice(12)} onChange={loadCorrectionCounts} />}
       {priceTab && <PriceModeration status={tab.slice(7)} onChange={loadPriceCounts} />}
+      {reportTab && <ReportModeration status={tab.slice(8)} onChange={loadReportCounts} />}
       {!otherTab && data && data.results.length === 0 && <p className="ct-muted ct-empty">Rien à afficher ici.</p>}
       {!otherTab && data && data.results.length > 0 && (
         <div className="ct-mod-layout">

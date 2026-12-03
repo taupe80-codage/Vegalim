@@ -302,6 +302,14 @@ export const reviews = {
   modDeleteReply: (reviewId) => del(`/avis/moderation/${reviewId}/reponse`),
 };
 
+// ── Signalements de recettes et de photos (DSA) ──────────────────────────────
+
+export const contentReports = {
+  create:  (payload)       => post('/signalements', payload),
+  modList: (status = 'open') => get(`/signalements/moderation?status=${status}`),
+  decide:  (id, decision, note) => post(`/signalements/moderation/${id}/decide`, { decision, note }),
+};
+
 // ── Notifications (cloche) ───────────────────────────────────────────────────
 
 export const notifications = {

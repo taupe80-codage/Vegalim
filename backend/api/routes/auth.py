@@ -353,6 +353,8 @@ def delete_account_data(email: str) -> None:
             delete_user_corrections(db, user["email"])
             from backend.api.routes.planning import delete_user_price_proposals
             delete_user_price_proposals(db, user["email"])
+            from backend.api.routes.content_reports import anonymize_user_reports
+            anonymize_user_reports(db, user["email"])
             from backend.db.models import Notification
             db.query(Notification).filter(Notification.user_email == user["email"]).delete()
             db.commit()
