@@ -19,7 +19,10 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-ESSAIS, PAUSE = 6, 10          # propagation chez Cloudflare : jusqu'à une minute
+# Propagation chez Cloudflare : le certificat de l'adresse propre à chaque
+# déploiement (<hash>.vegalim.pages.dev) peut prendre plus d'une minute
+# (échec « SSLV3_ALERT_HANDSHAKE_FAILURE » le 2026-12-04) : 3 minutes au plus.
+ESSAIS, PAUSE = 13, 15
 
 EN_TETES_REQUIS = {
     "x-content-type-options": "nosniff",
