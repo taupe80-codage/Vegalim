@@ -196,7 +196,7 @@ function CycleBeads({ activePhase, onPhaseSelect }) {
           {/* ── Centre : jour + phase ── */}
           <text x={CX} y={CY - 18} textAnchor="middle"
             fill={displayPhase ? BEAD_COLORS[displayPhase.id] : 'var(--txt)'}
-            style={{ fontSize: 32, fontWeight: 700, fontFamily: 'Outfit, sans-serif' }}>
+            style={{ fontSize: 32, fontWeight: 700, fontFamily: "'Outfit Variable', sans-serif" }}>
             {displayDay ? `J${displayDay}` : '—'}
           </text>
           <text x={CX} y={CY + 7} textAnchor="middle" fontSize="12.5"

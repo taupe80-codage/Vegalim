@@ -251,7 +251,7 @@ function ScoreGauge({ score }) {
         <circle cx="100" cy="100" r="5" fill={color} />
         {/* Valeur */}
         <text x="100" y="88" textAnchor="middle" fill={color}
-          style={{ fontSize: 26, fontWeight: 700, fontFamily: 'Outfit, sans-serif' }}>
+          style={{ fontSize: 26, fontWeight: 700, fontFamily: "'Outfit Variable', sans-serif" }}>
           {clamped.toFixed(1)}
         </text>
         <text x="100" y="100" textAnchor="middle" fill="#8b949e" style={{ fontSize: 9 }}>

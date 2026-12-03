@@ -3,7 +3,8 @@
    Tokens → Navbar → Modal → Pages → Frigo → Planning → Nutrition → Skeleton
    ────────────────────────────────────────────────────────────────────────────── */
 
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+/* Polices servies par l'appli (paquets @fontsource, importés dans main.jsx) :
+   aucun appel à Google Fonts, donc pas d'adresse IP transmise à Google. */
 
 /* ── Tokens MARAÎCHER — JOUR par défaut ─────────────────────────────────────
    Palette : vert forêt (#1d6b40) + fond verdâtre (#eef5f0)
@@ -86,7 +87,7 @@ html[data-theme="dark"] {
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: 'Geist', 'Inter', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Inter', system-ui, sans-serif;
   background: var(--bg);
   color: var(--txt);
   min-height: 100vh;
@@ -131,7 +132,7 @@ body {
 }
 
 .nav-logo {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 22px;
   font-weight: 700;
   color: var(--txt);
@@ -320,7 +321,7 @@ body {
 
 .modal-header { margin-bottom: 28px; }
 .modal-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 26px;
   font-weight: 500;
   margin-bottom: 8px;
@@ -400,7 +401,7 @@ body {
   padding: 48px 0 28px;
 }
 .home-headline {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: clamp(32px, 5vw, 52px);
   font-weight: 500;
   line-height: 1.15;
@@ -1228,7 +1229,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 .recipe-content { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; gap: 10px; }
 
 .recipe-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
@@ -1379,7 +1380,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 }
 
 /* ── Placeholder legacy ──────────────────────────────────────────────────────── */
-.recipe-placeholder       { font-family: 'Geist', system-ui, sans-serif; color: var(--mut); font-size: 28px; font-weight: 600; opacity: 0.4; }
+.recipe-placeholder       { font-family: 'Geist Variable', system-ui, sans-serif; color: var(--mut); font-size: 28px; font-weight: 600; opacity: 0.4; }
 .large-placeholder        { font-size: 64px; opacity: 0.25; }
 
 /* ── Recipe Detail ──────────────────────────────────────────────────────────── */
@@ -1453,7 +1454,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 .pp-mine img { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
 .detail-header-content { display: flex; flex-direction: column; flex: 1; }
 .detail-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: clamp(24px, 4vw, 36px);
   font-weight: 500;
   margin-bottom: 14px;
@@ -1478,7 +1479,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   gap: 2px;
 }
 .stat-label { font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: 0.5px; }
-.stat-value { font-family: 'Geist', system-ui, sans-serif; font-size: 20px; font-weight: 500; color: var(--grn); }
+.stat-value { font-family: 'Geist Variable', system-ui, sans-serif; font-size: 20px; font-weight: 500; color: var(--grn); }
 
 .detail-grid {
   display: grid;
@@ -1492,7 +1493,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   padding: 28px;
 }
 .detail-ingredients h3, .detail-instructions h3 {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 20px;
   font-weight: 600;
   margin-bottom: 20px;
@@ -1565,7 +1566,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   line-height: 1.65;
   color: var(--txt2);
 }
-.instruction-list li::marker { color: var(--grn); font-weight: 700; font-family: 'Geist', system-ui, sans-serif; }
+.instruction-list li::marker { color: var(--grn); font-weight: 700; font-family: 'Geist Variable', system-ui, sans-serif; }
 .no-instructions { color: var(--mut); font-style: italic; font-size: 14px; }
 
 /* ── Variante Vegan ─────────────────────────────────────────────────────────── */
@@ -1626,7 +1627,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   border-top: 1px solid var(--brd);
 }
 .variant-subs h4 {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 14px;
   font-weight: 600;
   margin-bottom: 12px;
@@ -1652,7 +1653,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   border-top: 1px solid var(--brd);
 }
 .similar-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 22px;
   font-weight: 500;
   margin-bottom: 20px;
@@ -1672,7 +1673,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   border-top: 1px solid var(--brd);
 }
 .nutrition-panel h4 {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 16px;
   font-weight: 600;
   margin-bottom: 16px;
@@ -1690,7 +1691,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   min-width: 90px;
   gap: 2px;
 }
-.nutr-val { font-family: 'Geist', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: var(--grn); }
+.nutr-val { font-family: 'Geist Variable', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: var(--grn); }
 .nutr-unit { font-size: 11px; color: var(--mut); }
 .nutr-label { font-size: 12px; color: var(--txt2); text-align: center; }
 
@@ -1701,7 +1702,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   border-bottom: 1px solid var(--brd);
 }
 .page-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 30px;
   font-weight: 500;
   margin-bottom: 8px;
@@ -1728,7 +1729,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
 }
 
 .frigo-panel-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 17px;
   font-weight: 600;
   margin-bottom: 18px;
@@ -1786,7 +1787,7 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   color: var(--txt);
   font-size: 11px;
   font-weight: 700;
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   padding: 1px 7px;
   border-radius: 20px;
   min-width: 20px;
@@ -2008,7 +2009,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   cursor: pointer;
 }
 .frigo-slider-val {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 18px;
   font-weight: 700;
   color: var(--grn);
@@ -2052,7 +2053,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 
 .frigo-results-header { margin-bottom: 24px; }
 .frigo-results-header h2 {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 22px;
   font-weight: 600;
   margin-bottom: 6px;
@@ -2145,7 +2146,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 }
 .frigo-card-info { display: flex; flex-direction: column; gap: 3px; }
 .frigo-card-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
@@ -2169,7 +2170,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 11px;
   font-weight: 700;
   color: #fff;
@@ -2500,11 +2501,11 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 .nutr-empty-icon {
   font-size: 56px;
   opacity: 0.15;
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-weight: 700;
 }
 .nutr-empty h3 {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 22px;
   font-weight: 600;
   color: var(--txt2);
@@ -2564,7 +2565,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 .nutr-gauge-svg  { width: 100%; }
 .nutr-gauge-label {
   text-align: center;
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 15px;
   font-weight: 700;
   margin-top: -8px;
@@ -2573,7 +2574,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 
 .nutr-score-summary { display: flex; flex-direction: column; gap: 16px; }
 .nutr-score-summary h3 {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 18px;
   font-weight: 600;
 }
@@ -2631,7 +2632,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 
 /* ── Barres AJR ── */
 .nutr-section-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 20px;
@@ -2644,7 +2645,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   border: 1px solid var(--brd);
   color: var(--mut);
   font-size: 12px;
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
   font-weight: 600;
   padding: 1px 8px;
   border-radius: 20px;
@@ -2746,7 +2747,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 .deficiency-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .deficiency-name { font-size: 14px; font-weight: 600; color: var(--txt); }
 .deficiency-severity { font-size: 11px; font-weight: 500; }
-.deficiency-pct { font-family: 'Geist', system-ui, sans-serif; font-size: 20px; font-weight: 500; }
+.deficiency-pct { font-family: 'Geist Variable', system-ui, sans-serif; font-size: 20px; font-weight: 500; }
 
 .deficiency-bar-track {
   height: 4px;
@@ -2938,7 +2939,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 .nutr-input-ajr,
 .results-count,
 .nav-logo-version {
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
   letter-spacing: 0.12em;
 }
 
@@ -2947,7 +2948,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
 
 /* Toggle thème sans rotation au hover (glyphes Unicode, pas émoji) */
 .nav-theme-toggle:hover { transform: none; }
-.nav-theme-toggle { font-family: 'Geist', system-ui, sans-serif; font-size: 16px; }
+.nav-theme-toggle { font-family: 'Geist Variable', system-ui, sans-serif; font-size: 16px; }
 
 /* ── Bouton favori sur RecipeCard ──────────────────────────────────────────── */
 .recipe-card { position: relative; }
@@ -3077,7 +3078,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   margin-bottom: 20px;
 }
 .profil-section-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 20px;
   font-weight: 600;
 }
@@ -3086,7 +3087,7 @@ details.frigo-fridge-details[open] .frigo-fridge-chevron { transform: rotate(90d
   border: 1px solid var(--brd);
   color: var(--mut);
   font-size: 12px;
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
   letter-spacing: 0.06em;
   padding: 4px 12px;
   border-radius: var(--rad-sm);
@@ -3245,7 +3246,7 @@ html[data-theme="dark"] .pill--active-diet {
   flex-wrap: wrap;
 }
 .rn-panel-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 17px;
   font-weight: 700;
   color: var(--txt);
@@ -3292,7 +3293,7 @@ html[data-theme="dark"] .pill--active-diet {
   text-align: center;
 }
 .rn-chip-icon  { font-size: 18px; line-height: 1; }
-.rn-chip-val   { font-family: 'Geist', system-ui, sans-serif; font-size: 22px; font-weight: 700; line-height: 1.1; }
+.rn-chip-val   { font-family: 'Geist Variable', system-ui, sans-serif; font-size: 22px; font-weight: 700; line-height: 1.1; }
 .rn-chip-unit  { font-size: 11px; color: var(--mut); }
 .rn-chip-label { font-size: 12px; color: var(--txt2); font-weight: 500; }
 .rn-chip-pct   { font-size: 11px; color: var(--mut); margin-top: 2px; }
@@ -4567,7 +4568,7 @@ html[data-theme="dark"] .pill--active-diet {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   color: #fff;
   border: 1px solid rgba(255,255,255,0.18);
   box-shadow: 0 3px 14px rgba(0,0,0,0.38);
@@ -4638,7 +4639,7 @@ html[data-theme="dark"] .pill--active-diet {
   color: #fff;
   font-size: 13px;
   font-weight: 700;
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   z-index: 2;
   line-height: 1;
   letter-spacing: -0.2px;
@@ -4661,7 +4662,7 @@ html[data-theme="dark"] .pill--active-diet {
   margin-bottom: 12px;
 }
 .rv-strip-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 15px;
   font-weight: 600;
   color: var(--txt);
@@ -4674,7 +4675,7 @@ html[data-theme="dark"] .pill--active-diet {
   border: 1px solid var(--brd);
   color: var(--mut);
   font-size: 12px;
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
   letter-spacing: 0.05em;
   padding: 3px 10px;
   border-radius: var(--rad-sm);
@@ -4737,7 +4738,7 @@ html[data-theme="dark"] .pill--active-diet {
   flex: 1;
 }
 .rv-card-title {
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   font-size: 12px;
   font-weight: 600;
   color: var(--txt);
@@ -5876,7 +5877,7 @@ html[data-theme="dark"] .rv-stars-fg { color: #f0b429; }
   padding: 18px 20px; margin-bottom: 16px;
 }
 .ig-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.ig-h2 { font-family: 'Geist', system-ui, sans-serif; font-size: 17px; font-weight: 700; margin: 0 0 8px; color: var(--txt); }
+.ig-h2 { font-family: 'Geist Variable', system-ui, sans-serif; font-size: 17px; font-weight: 700; margin: 0 0 8px; color: var(--txt); }
 .ig-count { font-weight: 400; color: var(--mut); font-size: 14px; }
 .ig-muted { font-size: 13px; color: var(--mut); margin: 4px 0 10px; }
 .ig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
@@ -5933,7 +5934,7 @@ a.re-chip { text-decoration: none; display: inline-block; }
 .plan-link-btn { font: inherit; background: none; border: none; padding: 0; color: var(--grn); text-decoration: underline; cursor: pointer; }
 .wc-head { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 12px; }
 .wc-total { flex: 1 1 200px; background: var(--sur2); border: 1px solid var(--brd); border-radius: var(--rad); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
-.wc-big { font-family: 'Geist', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: var(--txt); }
+.wc-big { font-family: 'Geist Variable', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: var(--txt); }
 .wc-unit { font-size: 13px; color: var(--txt2); }
 .wc-h5 { font-size: 14px; font-weight: 600; margin: 14px 0 6px; color: var(--txt); }
 .wc-list { list-style: none; margin: 0; padding: 0; }
