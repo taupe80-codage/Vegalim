@@ -14,7 +14,8 @@ Une seule table des durées, appliquée au démarrage de l'API puis une fois par
     Compte, profil, contributions            jusqu'à la suppression du compte
     Signalements traités (recette, photo)    1 an après la décision
     Sauvegardes de la base (production)      90 jours (.github/workflows/sauvegarde.yml)
-    Journaux de l'hébergeur (alwaysdata)     durées de l'hébergeur
+    Journal d'accès alwaysdata (IP)          14 jours (Avancé > Journaux, à régler)
+    Journaux de l'API                        adresses e-mail pseudonymisées (core/logger.py)
 
     Montage Docker (auto-hébergement, pas la production actuelle) : journal
     d'accès Caddy à IP tronquée, 14 jours (Caddyfile) ; journaux de l'API bornés

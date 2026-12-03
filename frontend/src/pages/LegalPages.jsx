@@ -7,7 +7,7 @@
  */
 import { Link } from '../Router';
 import {
-  AGE_MINIMUM, CONTACT, DATE_MAJ, EDITEUR, HEBERGEURS, INACTIVITE_ANS, SITE, SITE_URL, SOUS_TRAITANTS,
+  AGE_MINIMUM, CONTACT, DATE_MAJ, EDITEUR, HEBERGEURS, INACTIVITE_ANS, SITE, SITE_URL, SOUS_TRAITANTS, JOURNAUX_JOURS,
 } from '../legal';
 
 function Page({ title, children }) {
@@ -40,6 +40,8 @@ export function MentionsLegalesPage() {
       <p>
         {SITE} ({SITE_URL}) est édité par {EDITEUR.nom}, {EDITEUR.statut.toLowerCase()},
         {' '}{EDITEUR.adresse}.<br />
+        {EDITEUR.siret && <>SIRET : {EDITEUR.siret}.<br /></>}
+        {EDITEUR.tva && <>TVA intracommunautaire : {EDITEUR.tva}.<br /></>}
         Directeur de la publication : {EDITEUR.nom}.<br />
         Contact : <Mail />.
       </p>
@@ -110,9 +112,11 @@ export function ConfidentialitePage() {
       </p>
       <p>
         Pour limiter les abus, l'adresse IP de chaque requête est gardée en mémoire par le serveur une
-        heure au plus, puis oubliée. Nos hébergeurs (Cloudflare pour le site, alwaysdata pour le
-        serveur) conservent des journaux techniques (adresse IP, date, page demandée) pour la sécurité
-        et le diagnostic, selon leurs propres durées.
+        heure au plus, puis oubliée. Le journal d'accès du serveur (adresse IP, date, page demandée),
+        tenu par notre hébergeur alwaysdata pour la sécurité et le diagnostic, est effacé après
+        {JOURNAUX_JOURS} jours ; nos journaux applicatifs ne contiennent pas votre adresse e-mail,
+        seulement un pseudonyme. Cloudflare, qui sert les pages du site, garde ses propres journaux
+        techniques selon ses durées.
       </p>
 
       <h2>3. Si vous créez un compte</h2>

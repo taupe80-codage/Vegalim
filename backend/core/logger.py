@@ -11,8 +11,10 @@ Usage dans n'importe quel module :
 Format : [LEVEL] [module] message
 Niveau par défaut : INFO (configurable via variable d'environnement LOG_LEVEL).
 """
+import hashlib
 import logging
 import os
+import re
 import sys
 
 # ── Configuration globale ─────────────────────────────────────────────────────
@@ -37,6 +39,46 @@ logging.basicConfig(
 # Réduire le bruit des bibliothèques tierces
 for noisy in ("uvicorn.access",):
     logging.getLogger(noisy).setLevel(logging.WARNING)
+
+
+# ── Adresses e-mail masquées dans les journaux (RGPD : minimisation) ──────────
+# Les journaux de l'hébergeur sont gardés selon ses durées à lui : ils ne
+# reçoivent plus d'adresse, seulement un pseudonyme stable (« e-mail:3f9a1c2b »)
+# qui permet encore de suivre un même compte d'une ligne à l'autre. Le
+# pseudonyme dépend de SECRET_KEY : il ne se recalcule pas sans elle.
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+
+def pseudonymize_email(email: str) -> str:
+    key = os.getenv("SECRET_KEY", "")
+    digest = hashlib.sha256(f"{key}|{email.strip().lower()}".encode()).hexdigest()[:8]
+    return f"e-mail:{digest}"
+
+
+def mask_emails(text: str) -> str:
+    return _EMAIL_RE.sub(lambda m: pseudonymize_email(m.group(0)), text)
+
+
+class EmailMaskFilter(logging.Filter):
+    """Remplace les adresses e-mail du message (arguments compris) par un pseudonyme."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            msg = record.getMessage()
+        except Exception:
+            return True
+        if "@" in msg:
+            record.msg, record.args = mask_emails(msg), None
+        return True
+
+
+def _install_email_mask() -> None:
+    for handler in logging.getLogger().handlers:
+        if not any(isinstance(f, EmailMaskFilter) for f in handler.filters):
+            handler.addFilter(EmailMaskFilter())
+
+
+_install_email_mask()
 
 
 def get_logger(name: str) -> logging.Logger:
@@ -75,4 +117,5 @@ def _configure_json_logging() -> None:
     fmt  = _JSONFormatter()
     for handler in root.handlers:
         handler.setFormatter(fmt)
+    _install_email_mask()
     logging.getLogger(__name__).info("JSON logging activé")

@@ -72,6 +72,11 @@ Faire les étapes **dans l'ordre**. Les crochets `<…>` sont à remplacer.
      l'affiche).
    - *Avancé* : temps d'inactivité avant arrêt = **0** (jamais arrêté).
    - *SSL* : cocher **Forcer HTTPS**.
+   - **Durée des journaux** (compte, pas le site) : *Avancé > Journaux*, conservation
+     **14 jours**. C'est la durée annoncée dans la politique de confidentialité
+     (`JOURNAUX_JOURS` dans `frontend/src/legal.js`) : les deux doivent concorder.
+     Le journal d'accès contient l'adresse IP des visiteurs ; les journaux de l'API,
+     eux, remplacent les adresses e-mail par un pseudonyme (`backend/core/logger.py`).
 7. Ouvrir `https://<compte>.alwaysdata.net/healthz` : la réponse doit indiquer
    que la base est joignable. Les migrations s'appliquent toutes seules au démarrage.
    Journaux du site : `/home/<compte>/admin/logs/sites/`.

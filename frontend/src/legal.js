@@ -13,8 +13,13 @@ export const DATE_MAJ = '4 décembre 2026';
 
 export const EDITEUR = {
   nom: 'Thomas Rognon',
+  // Quand l'entreprise existe : changer le statut (ex. « Entrepreneur individuel »)
+  // et renseigner le SIRET, affiché dans les mentions légales dès qu'il est rempli.
+  // Avec un abonnement payant, ajouter aussi le n° de TVA intracommunautaire s'il y en a un.
   statut: 'Personne physique (entreprise en cours de création)',
   adresse: 'Puycornet, 82220 – France',
+  siret: '',
+  tva: '',
 };
 export const CONTACT = 'sciencaroma@protonmail.com';
 
@@ -41,4 +46,7 @@ export const SOUS_TRAITANTS = [
 ];
 
 export const AGE_MINIMUM = 15;
+// Durée de conservation des journaux d'accès de l'API, réglée chez alwaysdata
+// (Avancé > Journaux, docs/MISE_EN_LIGNE.md étape 1). Les deux doivent concorder.
+export const JOURNAUX_JOURS = 14;
 export const INACTIVITE_ANS = 3;
