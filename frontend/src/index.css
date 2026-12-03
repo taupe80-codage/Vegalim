@@ -5942,3 +5942,11 @@ a.re-chip { text-decoration: none; display: inline-block; }
 .wc-line a, .wc-alt a { color: var(--grn); }
 .wc-meta { font-size: 13px; color: var(--mut); }
 .wc-alt { font-size: 13px; color: var(--txt2); margin: 4px 0 0; }
+
+/* ── Avertissement santé (pages cycle, ménopause, FODMAP) ─────────────────── */
+.health-notice {
+  margin: 0 0 20px; padding: 12px 16px; border-radius: 10px;
+  background: var(--sur2); border: 1px solid var(--brd);
+  font-size: 13px; line-height: 1.6; color: var(--txt2);
+}
+.health-notice strong { color: var(--txt); }

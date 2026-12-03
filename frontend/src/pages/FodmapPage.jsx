@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { navigate } from '../Router';
+import HealthNotice from '../components/HealthNotice';
 
 // ── Palette FODMAP ────────────────────────────────────────────────────────────
 const C = {
@@ -175,6 +176,8 @@ export default function FodmapPage() {
   return (
     <div className="page-home" style={{ padding: '0 24px', maxWidth: 1100, margin: '0 auto' }}>
 
+      <HealthNotice topic="fodmap" />
+
       {/* ── Hero ── */}
       <div style={{ position: 'relative', overflow: 'hidden', paddingBottom: 32, marginBottom: 36 }}>
         <div style={{
@@ -188,7 +191,7 @@ export default function FodmapPage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
             <Tag color={C.hi}>Sensibilité intestinale</Tag>
             <Tag color={C.acc}>SII / IBS</Tag>
-            <Tag color={C.lo}>Nutrition clinique</Tag>
+            <Tag color={C.lo}>Repères alimentaires</Tag>
           </div>
           <h1 style={{ margin: '0 0 14px', fontSize: 'clamp(32px,6vw,58px)', fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
             Guide{' '}
@@ -196,8 +199,8 @@ export default function FodmapPage() {
           </h1>
           <p style={{ margin: 0, fontSize: 17, color: 'var(--txt2)', maxWidth: 620, lineHeight: 1.75 }}>
             Les FODMAP sont des sucres fermentescibles naturellement présents dans de nombreux aliments.
-            Comprendre comment ils fonctionnent — et comment les gérer — peut transformer la vie de millions
-            de personnes souffrant du syndrome de l'intestin irritable.
+            Ce guide explique ce qu'ils sont et comment cuisiner avec moins de FODMAP, pour les personnes
+            qui suivent ce régime avec un professionnel de santé.
           </p>
         </div>
       </div>
@@ -235,9 +238,9 @@ export default function FodmapPage() {
             </div>
             <p style={{ margin: 0, fontSize: 14, lineHeight: 1.8, color: 'var(--txt2)' }}>
               Le SII touche 10–15% de la population mondiale (60–70% de femmes).
-              Le régime low-FODMAP, développé par l'Université Monash (Australie) en 2008,
-              réduit les symptômes chez <strong>70% des patients</strong>.
-              C'est l'approche nutritionnelle la mieux validée scientifiquement pour le SII.
+              Le régime low-FODMAP a été développé par l'Université Monash (Australie).
+              Dans les études, une majorité des personnes atteintes de SII voient leurs symptômes
+              diminuer quand elles le suivent avec un diététicien ; ce n'est pas le cas de toutes.
             </p>
           </Panel>
         </div>
@@ -249,7 +252,7 @@ export default function FodmapPage() {
           border: '1px solid var(--brd)',
         }}>
           {[
-            { val: '70%', label: 'de patients SII améliorés par le régime low-FODMAP', color: C.lo },
+            { val: '2–6', label: 'semaines au plus pour la phase d\'élimination', color: C.lo },
             { val: '2008', label: 'année de développement par l\'Univ. Monash, Melbourne', color: C.acc },
             { val: '5', label: 'catégories de FODMAP identifiées : F–O–D–M–A', color: '#a371f7' },
             { val: '3', label: 'phases distinctes pour un protocole complet', color: C.mid },
@@ -523,19 +526,19 @@ export default function FodmapPage() {
           {[
             {
               icon: '🧄', title: 'L\'ail sans les FODMAP',
-              text: 'L\'ail libère ses fructanes dans l\'eau mais pas dans l\'huile. Faites-le revenir dans l\'huile d\'olive 2 minutes, retirez-le : l\'arôme reste, les FODMAP aussi — dans la poubelle. Ou achetez directement de l\'huile aromatisée à l\'ail certifiée low-FODMAP.',
+              text: 'Les fructanes de l\'ail passent dans l\'eau mais pas dans l\'huile. Faites-le revenir dans l\'huile d\'olive 2 minutes puis retirez-le : l\'huile garde l\'arôme. Une huile aromatisée à l\'ail vendue comme pauvre en FODMAP est une autre solution.',
             },
             {
               icon: '🍞', title: 'Le pain au levain',
-              text: 'La fermentation longue (12–24h) par les bactéries du levain dégrade une partie significative des fructanes du blé. Un pain au levain artisanal maison est souvent mieux toléré qu\'une baguette industrielle. Testez en phase 2 avec une petite quantité.',
+              text: 'La fermentation longue (12–24h) par les bactéries du levain dégrade une partie significative des fructanes du blé. Un pain au levain à fermentation longue est parfois mieux toléré qu\'une baguette industrielle. Testez en phase 2 avec une petite quantité.',
             },
             {
               icon: '🥫', title: 'Les légumineuses en conserve',
-              text: 'Rincer abondamment les légumineuses en conserve (pois chiches, lentilles) réduit le GOS de 40 à 60%. Les petites portions (2–3 cuillères à soupe) de lentilles corail cuites sont souvent tolérées. La quantité est la clé.',
+              text: 'Une partie des GOS des légumineuses passe dans l\'eau de la conserve : les rincer abondamment en retire une partie. Les petites portions (2–3 cuillères à soupe) de lentilles corail cuites sont souvent tolérées. La quantité est la clé.',
             },
             {
               icon: '📱', title: 'L\'application Monash FODMAP',
-              text: 'L\'outil de référence mondial. Développée par l\'université qui a créé le régime, elle liste 900+ aliments avec leur teneur en FODMAP par portion. Indispensable pour les courses, le restaurant, les voyages. Payante (~9€) mais irremplaçable.',
+              text: 'L\'outil de référence mondial. Développée par l\'université qui a créé le régime, elle liste 900+ aliments avec leur teneur en FODMAP par portion. Elle est payante ; ses valeurs sont mises à jour quand le laboratoire refait ses analyses. Les seuils de ce guide n\'y ont pas été vérifiés.',
             },
             {
               icon: '🍽️', title: 'L\'effet cumulatif',

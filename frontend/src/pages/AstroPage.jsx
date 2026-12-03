@@ -12,7 +12,7 @@ const ASTRO_SIGNS = [
   { id: 'gemini',      glyph: '♊', label: 'Gémeaux',    element: 'Air',   reco: 'Snacks variés, textures croquantes, fusion.' },
   { id: 'cancer',      glyph: '♋', label: 'Cancer',     element: 'Eau',   reco: 'Soupes, plats doux, cuisine de famille.' },
   { id: 'leo',         glyph: '♌', label: 'Lion',       element: 'Feu',   reco: 'Ingrédients nobles : safran, agrumes, épices.' },
-  { id: 'virgo',       glyph: '♍', label: 'Vierge',     element: 'Terre', reco: 'Céréales complètes, détox, ingrédients précis.' },
+  { id: 'virgo',       glyph: '♍', label: 'Vierge',     element: 'Terre', reco: 'Céréales complètes, légumes de saison, recettes précises.' },
   { id: 'libra',       glyph: '♎', label: 'Balance',    element: 'Air',   reco: 'Desserts raffinés, équilibre sucré-salé.' },
   { id: 'scorpio',     glyph: '♏', label: 'Scorpion',   element: 'Eau',   reco: 'Saveurs intenses, fermentés, umami.' },
   { id: 'sagittarius', glyph: '♐', label: 'Sagittaire', element: 'Feu',   reco: 'Cuisine du monde, saveurs exotiques, voyages.' },
@@ -158,7 +158,7 @@ export default function AstroPage() {
     {
       id: 'Eau', icon: '💧', color: ELEMENT_COLOR.Eau,
       tagline: 'Douceur & Intuition',
-      desc: "L'élément Eau représente la fluidité, la sensibilité et la profondeur émotionnelle. Les bouillons apaisants, les soupes veloutées, les poissons délicats et les saveurs douces et enveloppantes en sont le reflet. Les signes Eau (Cancer, Scorpion, Poissons) cherchent des plats qui réconfortent l'âme autant que le corps.",
+      desc: "L'élément Eau représente la fluidité, la sensibilité et la profondeur émotionnelle. Les bouillons apaisants, les soupes veloutées, les algues et les saveurs douces et enveloppantes en sont le reflet. Les signes Eau (Cancer, Scorpion, Poissons) cherchent des plats qui réconfortent l'âme autant que le corps.",
       keywords: ['Bouillons', 'Soupes', 'Vapeur', 'Algues', 'Douceur', 'Fermentés'],
       signs: ['♋', '♏', '♓'],
     },
@@ -172,6 +172,10 @@ export default function AstroPage() {
         <h1 className="page-title" style={{ marginBottom: 12 }}>
           <span className="page-icon">✨</span> Astrologie Culinaire
         </h1>
+        <p className="health-notice" role="note">
+          Un jeu d'inspiration culinaire : l'astrologie n'a aucune base scientifique, et ces suggestions ne disent
+          rien de vos besoins nutritionnels ni de votre santé.
+        </p>
 
         {/* Intro principale */}
         <p style={{ fontSize: 16, color: 'var(--txt2)', lineHeight: 1.75, maxWidth: 780, margin: '0 0 10px' }}>

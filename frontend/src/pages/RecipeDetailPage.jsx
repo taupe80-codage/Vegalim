@@ -126,7 +126,7 @@ function DiabetesWatch({ items }) {
   return (
     <section className="rn-panel dw-panel" aria-labelledby="dw-title">
       <div className="rn-panel-header">
-        <h3 className="rn-panel-title" id="dw-title">Glycémie : ingrédients à surveiller</h3>
+        <h3 className="rn-panel-title" id="dw-title">Sucres et glucides rapides : ingrédients à surveiller</h3>
         <span className="rn-panel-sub">par portion</span>
       </div>
       {items.length === 0 ? (

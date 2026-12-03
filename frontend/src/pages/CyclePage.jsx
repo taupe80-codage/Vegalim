@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { cycle as cycleApi, recipes as recipesApi } from '../api';
 import RecipeCard, { computeAlimScore } from '../components/RecipeCard';
 import { useFilterState, FiltersBlock, localFilterRecipes } from '../components/RecipeFiltersShared';
+import HealthNotice from '../components/HealthNotice';
+import { CYCLE_PHASES } from '../cycleData';
 
 const CYCLE_KEY      = 'alim_cycle_phase';
 const MENOPAUSE_KEY  = 'alim_menopause';
@@ -10,88 +12,44 @@ const MENOPAUSE_KEY  = 'alim_menopause';
 const MENO_COLOR     = '#c97eb8';
 const MENO_COLOR_DIM = 'rgba(201,126,184,0.12)';
 
+// Textes santé : repères généraux, sans effet thérapeutique affirmé. Les phrases
+// sur un nutriment reprennent la formulation des allégations autorisées par le
+// règlement (UE) 432/2012 ; aucune n'est rattachée à un aliment ou à une recette
+// précise. Pas de plantes, pas de compléments dosés, pas de promesse sur un
+// symptôme : ces sujets relèvent d'un médecin.
 const MENO_NEEDS = [
-  { icon: '🦴', label: 'Calcium',          detail: '1 200 mg/j — fromages affinés, yaourt, tofu enrichi, boissons végétales enrichies, amandes, brocoli', priority: true },
-  { icon: '☀️', label: 'Vitamine D',        detail: '800–1 000 UI/j — exposition solaire (source principale), œuf, supplémentation D3 si besoin', priority: true },
-  { icon: '💪', label: 'Protéines',         detail: '1,1–1,3 g/kg/j — légumineuses, tofu, tempeh, œufs, fromage blanc, graines de chanvre (sarcopénie)', priority: true },
-  { icon: '🫐', label: 'Phyto-œstrogènes', detail: 'Soja, lin, légumineuses — modulent les récepteurs œstrogéniques', priority: true },
-  { icon: '🌱', label: 'Oméga-3',          detail: 'Lin, chia, chanvre, noix, algues (DHA vegan) — cardioprotecteur & anti-inflammatoire', priority: true },
-  { icon: '🧲', label: 'Magnésium',        detail: '350 mg/j — sommeil, humeur, santé osseuse — noix, graines, chocolat', priority: false },
-  { icon: '🥬', label: 'Vitamine K2',      detail: 'Fixation du calcium sur les os — kale, fermentés (natto)', priority: false },
-  { icon: '🧬', label: 'Vitamines B',      detail: 'B6 (humeur), B12 (énergie, risque carence post-50 ans), folates', priority: false },
-  { icon: '🌿', label: 'Fibres',           detail: '25–30 g/j — microbiote, poids, cardiovasculaire — légumineuses, graines', priority: false },
-  { icon: '🍊', label: 'Vitamine C & E',   detail: 'Antioxydants — peau, immunité, protection cardiovasculaire', priority: false },
-];
-
-const MENO_SYMPTOMS = [
-  {
-    icon: '🌡️', label: 'Bouffées de chaleur',
-    foods: ['Phyto-œstrogènes (soja, lin)', 'Sauge officinale (tisane)', 'Aliments frais & crus'],
-    avoid: ['Alcool', 'Café en excès', 'Épices fortes', 'Sucres rapides'],
-  },
-  {
-    icon: '💤', label: 'Troubles du sommeil',
-    foods: ['Magnésium (amandes, graines de courge)', 'Tryptophane (banane, noix, graines de courge)', 'Mélatonine naturelle (cerise, kiwi)'],
-    avoid: ['Caféine après 14h', 'Alcool le soir', 'Repas lourds tardifs'],
-  },
-  {
-    icon: '😔', label: 'Humeur & anxiété',
-    foods: ['Oméga-3 (noix, lin, chia, algues)', 'Vitamine B6 (banane, pois chiches)', 'Magnésium', 'Fermentés (axe intestin-cerveau)'],
-    avoid: ['Sucres raffinés (pic puis chute)', 'Alcool (dépresseur)', 'Ultra-transformés'],
-  },
-  {
-    icon: '🦴', label: 'Densité osseuse',
-    foods: ['Calcium (fromages affinés, tofu, amandes, brocoli)', 'Vitamine D3 (soleil, œuf)', 'Vitamine K2 (natto, kale)', 'Protéines (légumineuses, œufs, fromage blanc)'],
-    avoid: ['Sel en excès (fuites calciques)', 'Alcool', 'Caféine excessive'],
-  },
-  {
-    icon: '❤️', label: 'Santé cardiovasculaire',
-    foods: ['Oméga-3', 'Fibres (avoine, légumineuses)', 'Polyphénols (baies, thé vert)', 'Huile d\'olive'],
-    avoid: ['Graisses saturées', 'Sel', 'Sucres ajoutés', 'Charcuteries'],
-  },
-  {
-    icon: '⚖️', label: 'Poids & métabolisme',
-    foods: ['Protéines à chaque repas (satiété)', 'Fibres (légumineuses, légumes)', 'Glucides complexes', 'Index glycémique bas'],
-    avoid: ['Sucres rapides', 'Alcool (calories vides)', 'Ultra-transformés', 'Grignotages'],
-  },
-  {
-    icon: '🧠', label: 'Mémoire & concentration',
-    foods: ['Oméga-3 DHA (algues, chia, lin, noix)', 'Vitamine B12 (levure nutritionnelle, œuf)', 'Antioxydants (baies, cacao)', 'Curcuma + poivre noir'],
-    avoid: ['Alcool (neurotoxique)', 'Manque d\'hydratation', 'Sucres rapides'],
-  },
-  {
-    icon: '🌸', label: 'Peau & muqueuses',
-    foods: ['Oméga-3 & 6 (huile de lin, chanvre)', 'Vitamine E (noix, huile d\'olive)', 'Vitamine C (agrumes, poivron)', 'Hydratation (1,5–2L/j)'],
-    avoid: ['Alcool (déshydratant)', 'Sel en excès', 'Tabac'],
-  },
+  { icon: '🦴', label: 'Calcium',          detail: 'Nécessaire au maintien d\'une ossature normale — fromages, yaourts, tofu au calcium, boissons végétales enrichies, amandes, chou kale', priority: true },
+  { icon: '☀️', label: 'Vitamine D',        detail: 'Contribue à l\'absorption du calcium et au maintien d\'une ossature normale — soleil, œufs, aliments enrichis. Une supplémentation se décide avec un médecin.', priority: true },
+  { icon: '💪', label: 'Protéines',         detail: 'Contribuent au maintien de la masse musculaire et d\'une ossature normale — légumineuses, tofu, tempeh, œufs, fromage blanc', priority: true },
+  { icon: '🌱', label: 'Oméga-3 (ALA)',     detail: 'L\'acide alpha-linolénique contribue au maintien d\'une cholestérolémie normale — graines de lin, chia, noix, huile de colza', priority: true },
+  { icon: '🧲', label: 'Magnésium',        detail: 'Contribue à réduire la fatigue et au fonctionnement normal du système nerveux — noix, graines, céréales complètes, chocolat noir', priority: false },
+  { icon: '🥬', label: 'Vitamine K',       detail: 'Contribue au maintien d\'une ossature normale — légumes verts à feuilles, chou kale, brocoli', priority: false },
+  { icon: '🧬', label: 'Vitamine B12',     detail: 'Contribue à réduire la fatigue ; à surveiller en alimentation végétarienne — œufs, laitages, aliments enrichis', priority: false },
+  { icon: '🌿', label: 'Fibres',           detail: 'Les repères de santé publique conseillent d\'en manger davantage — légumineuses, céréales complètes, légumes, fruits', priority: false },
+  { icon: '🍊', label: 'Vitamines C et E', detail: 'Contribuent à protéger les cellules contre le stress oxydatif — agrumes, poivron, noix, huiles végétales', priority: false },
 ];
 
 const MENO_FAVOR = [
-  'Soja & edamame (phyto-œstrogènes)',
-  'Graines de lin moulues (lignanes)',
-  'Algues & spiruline (minéraux, DHA, chlorophylle)',
-  'Tofu & tempeh (calcium, protéines)',
-  'Légumineuses quotidiennes',
-  'Légumes crucifères (brocoli, kale)',
-  'Baies & fruits rouges (antioxydants)',
-  'Avoine & céréales complètes',
-  'Noix, amandes, graines de courge',
-  'Huile d\'olive & avocat',
-  'Thé vert & tisanes de sauge',
-  'Kéfir végétal & kombucha (microbiote)',
+  'Légumineuses plusieurs fois par semaine',
+  'Soja : tofu, tempeh, edamame',
+  'Graines de lin moulues, chia, noix',
+  'Laitages ou boissons végétales enrichies en calcium',
+  'Légumes verts et crucifères (brocoli, chou kale)',
+  'Fruits frais variés',
+  'Céréales complètes et avoine',
+  'Huiles d\'olive et de colza',
 ];
 
+// Repères du Programme national nutrition santé (mangerbouger.fr), valables pour tous.
 const MENO_AVOID = [
-  'Alcool — bouffées de chaleur, os, foie',
-  'Sel excessif — rétention, hypertension, calcium',
-  'Sucres raffinés — poids, glycémie, humeur',
-  'Graisses saturées — cardiovasculaire',
-  'Caféine excessive — sommeil, anxiété, calcium',
-  'Ultra-transformés — inflammation, poids',
-  'Épices fortes le soir — bouffées de chaleur',
+  'Alcool',
+  'Sel',
+  'Sucres ajoutés et boissons sucrées',
+  'Produits ultra-transformés',
+  'Graisses saturées (beurre, fritures)',
 ];
 
-const MENO_ACTIVITY = 'Marche rapide & cardio modéré (30 min/j) pour la santé cardio-vasculaire. Musculation 2×/semaine indispensable contre la sarcopénie et pour préserver la densité osseuse. Yoga & cohérence cardiaque pour les bouffées de chaleur et l\'anxiété. Natation si douleurs articulaires.';
+const MENO_ACTIVITY = 'Les repères de santé publique conseillent au moins 30 minutes d\'activité physique modérée par jour (marche rapide, vélo, natation) et du renforcement musculaire deux fois par semaine. Demandez conseil à votre médecin avant de reprendre une activité intense.';
 
 const MENO_INGREDIENTS = [
   'Graines de lin', 'Edamame', 'Tofu soyeux', 'Graines de chia', 'Graines de chanvre',
@@ -101,144 +59,20 @@ const MENO_INGREDIENTS = [
 
 const MENO_TIPS = [
   {
-    icon: '🌿', title: 'Phytothérapie',
-    content: 'La sauge officinale (tisane 2×/j) réduit les bouffées de chaleur chez 60% des femmes. Le trèfle rouge (isoflavones) est une alternative aux phyto-œstrogènes alimentaires. La valériane aide au sommeil. Consultez votre médecin avant toute supplémentation.',
-  },
-  {
-    icon: '🧘', title: 'Gestion du stress',
-    content: 'La cohérence cardiaque (5 min, 3×/j) réduit le cortisol chronique qui aggrave les symptômes. Le yoga de la ménopause améliore le sommeil et réduit les bouffées de chaleur. Le stress augmente la perméabilité intestinale — favorisez les fermentés.',
-  },
-  {
     icon: '💧', title: 'Hydratation',
-    content: 'Les œstrogènes aidaient à retenir l\'eau dans les tissus. Sans eux, les besoins augmentent : 1,8–2L/j minimum. Les tisanes (sauge, mélisse, aubépine) hydratent et ont des effets ciblés. Évitez l\'alcool et le café à jeun.',
+    content: 'Buvez régulièrement dans la journée, de l\'eau de préférence. Les tisanes, les bouillons et les soupes comptent aussi.',
   },
   {
-    icon: '🕐', title: 'Chrono-nutrition',
-    content: 'Le métabolisme ralentit (~200 kcal/j de moins à 50 ans vs 30 ans). Concentrez les glucides complexes le matin et à midi, privilégiez protéines + légumes le soir. Le jeûne intermittent doux (12-14h) peut aider à la gestion du poids sans stress métabolique.',
+    icon: '🍽️', title: 'Des repas complets',
+    content: 'Une source de protéines, des légumes et un féculent complet à chaque repas : c\'est la base d\'un menu équilibré, et les recettes de cette page vont dans ce sens.',
   },
   {
-    icon: '🔬', title: 'Suppléments utiles',
-    content: 'Vitamine D3 (1 000–2 000 UI/j) : quasi-universellement déficitaire. Calcium si apports insuffisants (<900 mg/j). Magnésium bisglycinate (300 mg soir) pour le sommeil. Oméga-3 EPA/DHA (huile d\'algues ou poissons gras). Bilan sanguin annuel recommandé (B12, D, fer).',
+    icon: '🌿', title: 'Plantes et compléments',
+    content: 'Ne prenez pas de compléments alimentaires ni de plantes (sauge, trèfle rouge, valériane…) sans en parler à votre médecin ou à votre pharmacien : certains interagissent avec des traitements ou sont déconseillés selon les antécédents.',
   },
   {
     icon: '🫀', title: 'Suivi médical',
-    content: 'La ménopause augmente le risque cardiovasculaire (cholestérol LDL monte quand les œstrogènes baissent). Bilan lipidique annuel. Contrôle de la tension. Mammographie + os (ostéodensitométrie) tous les 2 ans. Discutez du traitement hormonal (THM) avec votre gynécologue.',
-  },
-];
-
-// ── Données ───────────────────────────────────────────────────────────────────
-const CYCLE_PHASES = [
-  {
-    id: 'menstrual', label: 'Menstruelle', range: 'J1 – J5', moon: '🌑', moonName: 'Nouvelle lune',
-    title: 'Recharge en fer & réconfort',
-    desc: 'Le corps perd du sang et du fer. Fatigue, crampes, inflammation sont fréquentes. Compensez les pertes en fer, réduisez l\'inflammation avec des oméga-3, soutenez le système nerveux avec du magnésium.',
-    longDesc: [
-      'La phase menstruelle marque le début du cycle. La chute brutale de progestérone et d\'œstrogènes déclenche la desquamation de l\'endomètre — c\'est la perte de sang. Le corps mobilise beaucoup d\'énergie : il évacue, contracte, régénère.',
-      'Sur 5 jours, vous perdez en moyenne 30 à 80 ml de sang, soit 15 à 40 mg de fer. C\'est l\'équivalent d\'un apport quotidien complet. Sans recharge, c\'est la voie ouverte à l\'anémie ferriprive, surtout en alimentation végétale où le fer non-héminique est moins biodisponible.',
-      'Privilégiez l\'écoute, le repos, la chaleur. C\'est aussi un moment d\'introspection — l\'énergie mentale est différente. Utilisez-la pour la réflexion, pas pour des décisions sociales lourdes.',
-    ],
-    symptoms: [
-      { icon: '😴', label: 'Fatigue', detail: 'Énergie basse, besoin de sommeil accru' },
-      { icon: '🌡', label: 'Crampes', detail: 'Contractions utérines, douleurs lombaires' },
-      { icon: '🧠', label: 'Brouillard mental', detail: 'Concentration et mémoire diminuées' },
-      { icon: '💧', label: 'Rétention d\'eau', detail: 'Légère prise de poids, ballonnements' },
-      { icon: '🌿', label: 'Sensibilité accrue', detail: 'Émotions amplifiées, besoin de calme' },
-      { icon: '🔥', label: 'Inflammation', detail: 'Prostaglandines élevées, sensibilité' },
-    ],
-    avoid: ['Café excessif (vasoconstricteur)', 'Sucre raffiné (inflammation)', 'Alcool (déshydratation)', 'Aliments très salés'],
-    favor: ['Aliments chauds et cuits', 'Bouillons riches', 'Cacao pur, thé rouge', 'Tisanes (camomille, gingembre)'],
-    activity: 'Yoga doux, marche, étirements lombaires. Évitez les efforts intenses, écoutez la fatigue.',
-    needs: [
-      { icon: '🩸', label: 'Fer', detail: 'Lentilles, épinards, betterave' },
-      { icon: '🧲', label: 'Magnésium', detail: 'Anti-crampes — chocolat noir, noix' },
-      { icon: '🐟', label: 'Oméga-3', detail: 'Anti-inflammatoire — lin, noix' },
-      { icon: '🍊', label: 'Vitamine C', detail: 'Booste l\'absorption du fer' },
-    ],
-    ingredients: ['Lentilles corail', 'Épinards', 'Betterave', 'Chocolat noir 70%', 'Graines de lin', 'Orange', 'Persil', 'Quinoa'],
-  },
-  {
-    id: 'follicular', label: 'Folliculaire', range: 'J6 – J14', moon: '🌒', moonName: 'Premier croissant',
-    title: 'Énergie légère & hydratation',
-    desc: 'Les œstrogènes remontent, l\'énergie revient. Aliments légers, protéines végétales, soutien de la croissance cellulaire et de la préparation à l\'ovulation.',
-    longDesc: [
-      'C\'est la phase de remontée. Les œstrogènes augmentent progressivement, stimulant la maturation d\'un follicule ovarien. La FSH (hormone folliculo-stimulante) prépare l\'ovulation.',
-      'Vous récupérez de l\'énergie, du focus, de la libido. C\'est la meilleure fenêtre pour démarrer des projets, apprendre, faire du sport intense. Le corps est dans une dynamique constructive : il synthétise, il bâtit.',
-      'C\'est aussi le moment où la peau est la plus éclatante grâce aux œstrogènes. Profitez de cette fenêtre productive — mais ne brûlez pas tout : gardez de l\'énergie pour le pic ovulatoire.',
-    ],
-    symptoms: [
-      { icon: '⚡', label: 'Énergie renouvelée', detail: 'Vitalité physique et mentale' },
-      { icon: '🎯', label: 'Focus accru', detail: 'Concentration et créativité élevées' },
-      { icon: '💖', label: 'Humeur stable', detail: 'Sérotonine en hausse' },
-      { icon: '✨', label: 'Peau éclatante', detail: 'Œstrogènes au top, peau hydratée' },
-      { icon: '💪', label: 'Force physique', detail: 'Meilleure récupération musculaire' },
-      { icon: '🧘', label: 'Sociabilité', detail: 'Envie d\'extérieur et d\'interactions' },
-    ],
-    avoid: ['Excès de gras saturés', 'Repas lourds et longs à digérer', 'Excès de sucre raffiné'],
-    favor: ['Fermentés (kombucha, miso, kimchi, tempeh)', 'Crudités, salades fraîches', 'Smoothies verts', 'Graines germées'],
-    activity: 'HIIT, course, vélo, danse — toutes les activités intenses sont bienvenues. Phase idéale pour les records perso.',
-    needs: [
-      { icon: '💪', label: 'Protéines', detail: 'Quinoa, tofu, pois chiches' },
-      { icon: '🥦', label: 'Vitamines B', detail: 'Brocoli, avocat, légumineuses' },
-      { icon: '🌾', label: 'Fibres', detail: 'Avoine, chia' },
-      { icon: '💧', label: 'Hydratation', detail: 'Concombre, courgette' },
-    ],
-    ingredients: ['Quinoa', 'Tofu', 'Pois chiches', 'Brocoli', 'Avocat', 'Concombre', 'Courgette', 'Avoine'],
-  },
-  {
-    id: 'ovulatory', label: 'Ovulatoire', range: 'J15 – J17', moon: '🌕', moonName: 'Pleine lune',
-    title: 'Soutien hépatique maximal',
-    desc: 'Pic hormonal (œstrogènes + LH). Le foie travaille davantage pour métaboliser les hormones. Antioxydants et zinc protègent les cellules, fibres aident l\'élimination hormonale.',
-    longDesc: [
-      'L\'ovulation : le follicule mature libère l\'ovule. Pic d\'œstrogènes, pic de LH. Phase courte mais intense — fenêtre de fertilité maximale.',
-      'Le foie est en surcharge : il doit métaboliser des taux d\'œstrogènes très élevés et les évacuer correctement via la bile, puis l\'intestin. Les crucifères (brocoli, chou-fleur, choux) contiennent du DIM qui aide spécifiquement à la détox œstrogénique.',
-      'Sur le plan énergétique, vous êtes au sommet. Communication, confiance, charisme — c\'est la phase la plus solaire. Trois jours seulement : profitez-en pour les présentations, les négociations, les premières fois.',
-    ],
-    symptoms: [
-      { icon: '🔥', label: 'Libido maximale', detail: 'Pic hormonal, sensibilité augmentée' },
-      { icon: '🎤', label: 'Confiance', detail: 'Charisme et expression à leur meilleur' },
-      { icon: '🌡', label: 'Légère hausse de t°', detail: 'Température basale +0.3 à +0.5°C' },
-      { icon: '💧', label: 'Glaire cervicale', detail: 'Plus abondante, signe de fertilité' },
-      { icon: '⚡', label: 'Énergie au sommet', detail: 'Plateau d\'énergie' },
-      { icon: '🤕', label: 'Mittelschmerz', detail: 'Possible douleur ovarienne brève' },
-    ],
-    avoid: ['Alcool (charge hépatique)', 'Aliments transformés', 'Sucres raffinés', 'Régime trop pauvre en gras'],
-    favor: ['Crucifères (brocoli, chou-fleur, kale)', 'Baies rouges et bleues', 'Citron, persil (détox)', 'Légumes verts amers'],
-    activity: 'Phase haute — sports collectifs, défis physiques, danse. Évitez les longues sessions d\'endurance qui épuisent.',
-    needs: [
-      { icon: '🫐', label: 'Antioxydants', detail: 'Baies, tomate, grenade' },
-      { icon: '🍋', label: 'Vitamine C', detail: 'Poivron, agrumes' },
-      { icon: '⚡', label: 'Zinc', detail: 'Graines de courge, sésame' },
-      { icon: '🥬', label: 'Crucifères', detail: 'Brocoli, chou-fleur' },
-    ],
-    ingredients: ['Myrtilles', 'Grenade', 'Poivron rouge', 'Citron', 'Graines de courge', 'Sésame', 'Chou-fleur', 'Brocoli'],
-  },
-  {
-    id: 'luteal', label: 'Lutéale', range: 'J18 – J28', moon: '🌗', moonName: 'Dernier quartier',
-    title: 'Glycémie stable & anti-SPM',
-    desc: 'La progestérone domine, envies sucrées et irritabilité apparaissent. Glucides complexes stabilisent la glycémie, magnésium réduit le SPM, vitamine B6 régule l\'humeur.',
-    longDesc: [
-      'Phase post-ovulatoire. Le corps jaune (issu du follicule rompu) sécrète de la progestérone, qui prépare l\'utérus à une éventuelle nidation. Si la fécondation n\'a pas lieu, les taux chutent en fin de phase — c\'est le SPM.',
-      'La progestérone augmente le métabolisme basal (+150 à +300 kcal/jour), d\'où la sensation de faim plus marquée. Elle ralentit aussi le transit, ce qui peut causer ballonnements et constipation. C\'est aussi pourquoi le sucre attire tant : la glycémie devient plus instable.',
-      'Les jours 22 à 28 sont les plus délicats : irritabilité, anxiété, fringales, fatigue, douleurs aux seins. C\'est le moment de ralentir, de manger plus de glucides complexes, de pratiquer la cohérence cardiaque.',
-    ],
-    symptoms: [
-      { icon: '🍬', label: 'Fringales sucrées', detail: 'Glycémie instable, baisse de sérotonine' },
-      { icon: '😤', label: 'Irritabilité', detail: 'Chute de sérotonine en fin de phase' },
-      { icon: '🤰', label: 'Ballonnements', detail: 'Ralentissement digestif' },
-      { icon: '🌧', label: 'Mélancolie', detail: 'Énergie introspective' },
-      { icon: '💤', label: 'Sommeil perturbé', detail: 'Insomnies, réveils nocturnes' },
-      { icon: '🪞', label: 'Sensibilité corporelle', detail: 'Tensions mammaires, peau plus grasse' },
-    ],
-    avoid: ['Sucres rapides (fringales)', 'Alcool (aggrave le SPM)', 'Café excessif (anxiété)', 'Sel en excès (rétention)'],
-    favor: ['Patate douce, riz complet', 'Chocolat noir 70%+', 'Bananes (B6, magnésium)', 'Tisanes (gattilier, mélisse)'],
-    activity: 'Yoga, pilates, marche, natation douce. Diminuez progressivement l\'intensité au fil des jours.',
-    needs: [
-      { icon: '🧲', label: 'Magnésium', detail: 'Chocolat noir, amandes, banane' },
-      { icon: '🍠', label: 'Glucides complexes', detail: 'Patate douce, riz complet' },
-      { icon: '🧠', label: 'Vitamine B6', detail: 'Banane, lentilles' },
-      { icon: '🌿', label: 'Fibres', detail: 'Légumineuses, graines' },
-    ],
-    ingredients: ['Patate douce', 'Riz complet', 'Banane', 'Amande', 'Chocolat noir', 'Avoine', 'Lentilles', 'Graines de chia'],
+    content: 'Les bilans, les dépistages et les traitements éventuels se décident avec votre médecin ou votre gynécologue. Cette page ne donne que des repères alimentaires généraux.',
   },
 ];
 
@@ -581,7 +415,7 @@ function CyclePhaseDetail({ phase, phaseIndex, onBack, cycleRecipes }) {
         </div>
         <HormoneCurve activePhaseId={phase.id} />
         <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--mut)', lineHeight: 1.5 }}>
-          Bande surlignée = phase actuelle. Le cycle moyen est de 28 jours mais varie de 24 à 35 jours selon les personnes.
+          Bande surlignée = phase actuelle. Courbes schématiques : le cycle moyen dure 28 jours mais varie de 24 à 35 jours selon les personnes.
         </p>
       </div>
 
@@ -646,7 +480,7 @@ function CyclePhaseDetail({ phase, phaseIndex, onBack, cycleRecipes }) {
         <span style={{ fontSize: 38, flexShrink: 0 }}>🏃‍♀️</span>
         <div>
           <div style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mut)', marginBottom: 6 }}>
-            ACTIVITÉ PHYSIQUE RECOMMANDÉE
+            ACTIVITÉ PHYSIQUE
           </div>
           <div style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--txt)' }}>{phase.activity}</div>
         </div>
@@ -682,7 +516,7 @@ function CyclePhaseDetail({ phase, phaseIndex, onBack, cycleRecipes }) {
 
       {previewRecipes.length > 0 && (
         <div style={{ marginBottom: 8 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 500, marginBottom: 12 }}>Recettes adaptées · {phase.label}</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 500, marginBottom: 12 }}>Idées de recettes · {phase.label}</h2>
           <div className="recipe-grid">
             {previewRecipes.map(recipe => (
               <RecipeCard key={recipe.id || recipe._id} recipe={recipe} />
@@ -736,7 +570,7 @@ function MenopauseView() {
             <em style={{ color: MENO_COLOR, fontStyle: 'italic' }}>ménopause</em>
           </h1>
           <p style={{ margin: 0, fontSize: 16, color: 'var(--txt2)', maxWidth: 620, lineHeight: 1.6 }}>
-            La ménopause n'est pas une maladie — c'est une transition hormonale qui redéfinit vos besoins nutritionnels. Une alimentation adaptée réduit significativement les symptômes et protège votre santé à long terme.
+            La ménopause n'est pas une maladie : c'est une transition hormonale. Cette page rassemble des repères alimentaires généraux et des recettes qui apportent calcium, protéines, magnésium ou oméga-3.
           </p>
         </div>
       </div>
@@ -747,7 +581,7 @@ function MenopauseView() {
           🥗 Nutrition
         </button>
         <button style={TAB_STYLE(tab === 'conseils')} onClick={() => setTab('conseils')}>
-          💡 Conseils & bien-être
+          💡 Conseils pratiques
         </button>
       </div>
 
@@ -758,7 +592,7 @@ function MenopauseView() {
           <div style={{ marginBottom: 28 }}>
             <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 6 }}>Priorités nutritionnelles</h2>
             <p style={{ fontSize: 13, color: 'var(--mut)', marginBottom: 16 }}>
-              Les 5 premiers sont incontournables — les autres viennent en complément.
+              Repères généraux : vos besoins précis se voient avec un professionnel de santé.
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
               {MENO_NEEDS.map((n, i) => (
@@ -773,7 +607,7 @@ function MenopauseView() {
                       <span style={{ marginLeft: 'auto', fontSize: 9, fontWeight: 700, letterSpacing: '0.08em',
                         textTransform: 'uppercase', color: MENO_COLOR, background: MENO_COLOR + '20',
                         border: `1px solid ${MENO_COLOR}40`, borderRadius: 4, padding: '2px 6px' }}>
-                        Essentiel
+                        Prioritaire
                       </span>
                     )}
                   </div>
@@ -801,7 +635,7 @@ function MenopauseView() {
               border: '1px solid color-mix(in srgb, #c87a4a 25%, transparent)',
             }}>
               <div style={{ fontSize: 10, letterSpacing: '0.1em', color: '#c87a4a', marginBottom: 10, textTransform: 'uppercase' }}>
-                ⚠ À modérer
+                ⚠ À limiter (repères pour tous)
               </div>
               <ul style={{ margin: 0, padding: '0 0 0 18px', fontSize: 13, lineHeight: 2, color: 'var(--txt)' }}>
                 {MENO_AVOID.map(x => <li key={x}>{x}</li>)}
@@ -814,7 +648,7 @@ function MenopauseView() {
             <span style={{ fontSize: 36, flexShrink: 0 }}>🏋️‍♀️</span>
             <div>
               <div style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--mut)', marginBottom: 6 }}>
-                ACTIVITÉ PHYSIQUE — ESSENTIELLE POST-MÉNOPAUSE
+                ACTIVITÉ PHYSIQUE — REPÈRES GÉNÉRAUX
               </div>
               <div style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--txt)' }}>{MENO_ACTIVITY}</div>
             </div>
@@ -836,9 +670,9 @@ function MenopauseView() {
 
           {/* Recettes */}
           <div>
-            <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 6 }}>Recettes adaptées</h2>
+            <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 6 }}>Idées de recettes</h2>
             <p style={{ fontSize: 13, color: 'var(--mut)', marginBottom: 14 }}>
-              Riches en calcium, oméga-3, protéines et phyto-œstrogènes.
+              Recettes qui réunissent au moins deux de ces apports : calcium, protéines, magnésium, soja ou lin, oméga-3 (calcul sur leur composition).
             </p>
             {loadingRecipes ? (
               <div className="recipe-grid">
@@ -869,40 +703,6 @@ function MenopauseView() {
       {/* ── Onglet Conseils ── */}
       {tab === 'conseils' && (
         <div>
-          {/* Symptômes & solutions nutritionnelles */}
-          <div style={{ marginBottom: 32 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 6 }}>Symptômes & réponses nutritionnelles</h2>
-            <p style={{ fontSize: 13, color: 'var(--mut)', marginBottom: 16 }}>
-              Chaque symptôme a des leviers alimentaires spécifiques — agissez sur les causes, pas juste les effets.
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 14 }}>
-              {MENO_SYMPTOMS.map((s, i) => (
-                <div key={i} className="frigo-panel">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                    <span style={{ fontSize: 26 }}>{s.icon}</span>
-                    <strong style={{ fontSize: 15, color: MENO_COLOR }}>{s.label}</strong>
-                  </div>
-                  <div style={{ marginBottom: 10 }}>
-                    <div style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#3a7d44', marginBottom: 6 }}>
-                      ✓ Aliments bénéfiques
-                    </div>
-                    <ul style={{ margin: 0, padding: '0 0 0 16px', fontSize: 12, lineHeight: 1.8, color: 'var(--txt)' }}>
-                      {s.foods.map(f => <li key={f}>{f}</li>)}
-                    </ul>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#c87a4a', marginBottom: 6 }}>
-                      ⚠ À éviter
-                    </div>
-                    <ul style={{ margin: 0, padding: '0 0 0 16px', fontSize: 12, lineHeight: 1.8, color: 'var(--txt2)' }}>
-                      {s.avoid.map(a => <li key={a}>{a}</li>)}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
           {/* Conseils pratiques */}
           <div>
             <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 16 }}>Conseils pratiques</h2>
@@ -971,17 +771,17 @@ function CookForHerLanding({ onActivate }) {
           <em style={{ color: MENO_COLOR, fontStyle: 'italic' }}>pour elle ?</em>
         </h1>
         <p style={{ margin: '0 auto', fontSize: 16, color: 'var(--txt2)', maxWidth: 500, lineHeight: 1.7 }}>
-          Le corps féminin a des besoins nutritionnels qui varient tout au long du mois. Comprendre ces cycles, c'est cuisiner avec plus d'attention — et parfois, ça change tout.
+          Le cycle s'accompagne de changements que beaucoup de personnes ressentent, et d'une perte de fer pendant les règles. Ce guide propose des idées de repas phase par phase.
         </p>
       </div>
 
       {/* 4 raisons visuelles */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 36 }}>
         {[
-          { icon: '🩸', title: 'Phase menstruelle', desc: 'Elle a besoin de fer, de chaleur, de douceur. Un bouillon de lentilles peut faire plus qu\'un médicament.' },
-          { icon: '⚡', title: 'Phase folliculaire', desc: 'Énergie au top — c\'est le moment des repas légers, croquants, colorés. Elle sera au maximum.' },
-          { icon: '🌕', title: 'Phase ovulatoire', desc: 'Pic hormonal. Les crucifères et les antioxydants l\'aident à métaboliser les œstrogènes.' },
-          { icon: '🍫', title: 'Phase lutéale', desc: 'Les envies de sucre sont hormonales. Le magnésium et les glucides complexes calment vraiment le SPM.' },
+          { icon: '🩸', title: 'Phase menstruelle', desc: 'Des plats chauds avec des lentilles ou des pois chiches et une source de vitamine C : une bonne façon d\'apporter du fer.' },
+          { icon: '⚡', title: 'Phase folliculaire', desc: 'Des repas légers, croquants et colorés pour varier les menus.' },
+          { icon: '🌕', title: 'Phase ovulatoire', desc: 'Fruits rouges, crucifères, graines : des idées de menus colorés.' },
+          { icon: '🍫', title: 'Phase lutéale', desc: 'Les envies de sucré sont fréquentes : des repas réguliers et rassasiants, un carré de chocolat noir.' },
         ].map((card, i) => (
           <div key={i} className="frigo-panel" style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 32, marginBottom: 10 }}>{card.icon}</div>
@@ -1101,6 +901,7 @@ export default function CyclePage() {
             </span>
           </div>
         </div>
+        <HealthNotice topic="menopause" />
         <MenopauseView />
       </div>
     );
@@ -1109,6 +910,7 @@ export default function CyclePage() {
   if (view === 'detail') {
     return (
       <div className="page-home" style={{ padding: '0 24px', maxWidth: 1100, margin: '0 auto' }}>
+        <HealthNotice topic="cycle" />
         <CyclePhaseDetail
           phase={activePhase}
           phaseIndex={phaseIndex}
@@ -1125,7 +927,7 @@ export default function CyclePage() {
       {/* En-tête */}
       <div className="page-header" style={{ marginBottom: 20 }}>
         <h1 className="page-title"><span className="page-icon">🌑</span> Cycle Féminin</h1>
-        <p className="page-sub">Adaptez votre alimentation aux variations hormonales — phase par phase.</p>
+        <p className="page-sub">Des idées de repas phase par phase.</p>
         {gender === 'male' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10,
             padding: '8px 14px', borderRadius: 10, background: `${MENO_COLOR}10`,
@@ -1143,6 +945,8 @@ export default function CyclePage() {
       </div>
 
       {/* Collier du cycle */}
+      <HealthNotice topic="cycle" />
+
       <CycleBeads activePhase={phase} onPhaseSelect={p => { setPhase(p); setView('overview'); }} />
 
       {/* ── 4 colonnes fusionnées : sélecteur + contenu phase + En savoir plus ── */}

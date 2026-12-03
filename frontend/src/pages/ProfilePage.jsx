@@ -19,55 +19,20 @@ import { useToast } from '../ToastContext';
 import RecipeCard from '../components/RecipeCard';
 import { navigate } from '../Router';
 import { DISH_OPTIONS } from '../constants';
+import { CYCLE_PHASES as SHARED_CYCLE_PHASES } from '../cycleData';
 
-// ── Données cycle & astro (intégrées depuis maraicher-wellness) ───────────────
+// ── Données cycle & astro ─────────────────────────────────────────────────────
 
-const CYCLE_PHASES = [
-  {
-    id: 'menstrual', label: 'Menstruelle', range: 'J1 – J5', moon: '🌑',
-    color: '#C0392B', colorDim: 'rgba(192,57,43,0.12)',
-    needs: [
-      { icon: '🩸', label: 'Fer', detail: 'Lentilles, épinards, betterave' },
-      { icon: '🧲', label: 'Magnésium', detail: 'Anti-crampes — chocolat noir, noix' },
-      { icon: '🐟', label: 'Oméga-3', detail: 'Anti-inflammatoire — lin, noix' },
-      { icon: '🍊', label: 'Vitamine C', detail: 'Booste l\'absorption du fer' },
-    ],
-    tip: 'Recharge en fer & réconfort. Aliments chauds, bouillons riches.',
-  },
-  {
-    id: 'follicular', label: 'Folliculaire', range: 'J6 – J14', moon: '🌒',
-    color: '#27AE60', colorDim: 'rgba(39,174,96,0.12)',
-    needs: [
-      { icon: '💪', label: 'Protéines', detail: 'Quinoa, tofu, pois chiches' },
-      { icon: '🥦', label: 'Vitamines B', detail: 'Brocoli, avocat, légumineuses' },
-      { icon: '🌾', label: 'Fibres', detail: 'Avoine, chia' },
-      { icon: '💧', label: 'Hydratation', detail: 'Concombre, courgette' },
-    ],
-    tip: 'Énergie légère & hydratation. Phase idéale pour démarrer des projets.',
-  },
-  {
-    id: 'ovulatory', label: 'Ovulatoire', range: 'J15 – J17', moon: '🌕',
-    color: '#F39C12', colorDim: 'rgba(243,156,18,0.12)',
-    needs: [
-      { icon: '🫐', label: 'Antioxydants', detail: 'Baies, tomate, grenade' },
-      { icon: '🍋', label: 'Vitamine C', detail: 'Poivron, agrumes' },
-      { icon: '⚡', label: 'Zinc', detail: 'Graines de courge, sésame' },
-      { icon: '🥬', label: 'Crucifères', detail: 'Brocoli, chou-fleur (détox hépatique)' },
-    ],
-    tip: 'Soutien hépatique maximal. Pic hormonal — antioxydants et zinc protègent les cellules.',
-  },
-  {
-    id: 'luteal', label: 'Lutéale', range: 'J18 – J28', moon: '🌗',
-    color: '#8E44AD', colorDim: 'rgba(142,68,173,0.12)',
-    needs: [
-      { icon: '🌾', label: 'Glucides complexes', detail: 'Patate douce, avoine, quinoa' },
-      { icon: '🧲', label: 'Magnésium', detail: 'Réduit le SPM — graines, noix' },
-      { icon: '🧬', label: 'Vitamine B6', detail: 'Régule l\'humeur — banane, pois chiches' },
-      { icon: '🍫', label: 'Cacao pur', detail: 'Magnésium + plaisir anti-cravings' },
-    ],
-    tip: 'Glycémie stable & anti-SPM. Favorisez les glucides complexes pour limiter les fringales.',
-  },
-];
+// Textes partagés avec la page Cycle ; seules les couleurs sont propres au profil.
+const PHASE_COLORS = {
+  menstrual:  ['#C0392B', 'rgba(192,57,43,0.12)'],
+  follicular: ['#27AE60', 'rgba(39,174,96,0.12)'],
+  ovulatory:  ['#F39C12', 'rgba(243,156,18,0.12)'],
+  luteal:     ['#8E44AD', 'rgba(142,68,173,0.12)'],
+};
+const CYCLE_PHASES = SHARED_CYCLE_PHASES.map(p => ({
+  ...p, color: PHASE_COLORS[p.id][0], colorDim: PHASE_COLORS[p.id][1], tip: p.title,
+}));
 
 const ASTRO_SIGNS = [
   { id: 'aries',       glyph: '♈', label: 'Bélier',     element: 'Feu' },
@@ -352,11 +317,11 @@ export default function ProfilePage({ onAuthClick }) {
                   que les protéines (légumineuses en tête dans les deux cas) */}
               <option value="proteines">Sport : protéines et énergie</option>
               <option value="poids">Gestion du poids</option>
-              <option value="sante">Santé générale</option>
-              <option value="cycle">Soutien hormonal / cycle</option>
-              <option value="diabete">Glycémie / diabète</option>
-              <option value="anemie">Fer / anémie</option>
-              <option value="antioxidants">Antioxydants & longévité</option>
+              <option value="sante">Équilibre général</option>
+              <option value="cycle">Cycle féminin</option>
+              <option value="diabete">Moins de sucres rapides</option>
+              <option value="anemie">Plus de fer</option>
+              <option value="antioxidants">Vitamines antioxydantes</option>
             </select>
           </div>
 

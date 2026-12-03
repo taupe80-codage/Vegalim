@@ -1,7 +1,7 @@
 /**
  * RecipeFiltersShared.jsx
  * Source de vérité unique pour tout le système de filtres recette.
- * Utilisé par : HomePage, CyclePage, AstroPage, CycleAstroPage.
+ * Utilisé par : HomePage, CyclePage, AstroPage.
  */
 
 import { useState } from 'react';
