@@ -31,7 +31,7 @@ alembic==1.20.0           # migrations de schéma (appliquées au démarrage)
 Pillow==13.0.0
 
 # ── Rate limiting ──────────────────────────────────────────────────
-redis==7.4.0              # rate limiting multi-process (optionnel, recommandé prod)
+redis==8.2.0              # rate limiting multi-process (optionnel, recommandé prod)
 
 # ── Pipeline nutrition et scripts (même conteneur que l'API) ────────
 openpyxl==3.1.5           # lecture CIQUAL xlsx (build_n2_direct.py)
