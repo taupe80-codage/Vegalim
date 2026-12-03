@@ -14,7 +14,6 @@ from backend.core.validators import ALLOWED_DIETS as DIETS_VALIDES, normalize_di
 class ProfileUpdate(BaseModel):
     diet: str | None = None
     goal: str | None = None
-    allergies: list[str] | None = None
 
 @router.get("/")
 def read_profile(user: dict = Depends(get_user)):
@@ -23,7 +22,7 @@ def read_profile(user: dict = Depends(get_user)):
 
 @router.post("/update")
 def update_profile(update: ProfileUpdate, user: dict = Depends(get_user)):
-    """Met à jour le profil (régime, allergies, objectifs santé)."""
+    """Met à jour le profil (régime, objectif santé)."""
     if update.diet and update.diet.lower() not in DIETS_VALIDES:
         raise HTTPException(status_code=400,
             detail=f"Régime invalide. Valeurs : {sorted(DIETS_VALIDES)}")

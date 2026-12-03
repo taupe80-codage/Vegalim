@@ -4,9 +4,10 @@ import RecipeCard, { computeAlimScore } from '../components/RecipeCard';
 import { useFilterState, FiltersBlock, localFilterRecipes } from '../components/RecipeFiltersShared';
 import HealthNotice from '../components/HealthNotice';
 import { CYCLE_PHASES } from '../cycleData';
+import { getHealth, setHealth, HEALTH_KEYS } from '../healthStore';
 
-const CYCLE_KEY      = 'alim_cycle_phase';
-const MENOPAUSE_KEY  = 'alim_menopause';
+const CYCLE_KEY      = HEALTH_KEYS.cyclePhase;
+const MENOPAUSE_KEY  = HEALTH_KEYS.menopause;
 
 // ── Données ménopause ─────────────────────────────────────────────────────────
 const MENO_COLOR     = '#c97eb8';
@@ -92,14 +93,14 @@ const PHASE_DAY_RANGES = [
   { id: 'luteal',     from: 18, to: 28 },
 ];
 
-const CYCLE_START_KEY = 'alim_cycle_start';
+const CYCLE_START_KEY = HEALTH_KEYS.cycleStart;
 
 function dayToPhase(day) {
   return PHASE_DAY_RANGES.find(p => day >= p.from && day <= p.to) || null;
 }
 
 function CycleBeads({ activePhase, onPhaseSelect }) {
-  const [startDate, setStartDate] = useState(() => localStorage.getItem(CYCLE_START_KEY) || null);
+  const [startDate, setStartDate] = useState(() => getHealth(CYCLE_START_KEY) || null);
   const [hoveredDay, setHoveredDay] = useState(null);
   const [editDay, setEditDay]       = useState('');
 
@@ -117,7 +118,7 @@ function CycleBeads({ activePhase, onPhaseSelect }) {
     const start = new Date(today);
     start.setDate(today.getDate() - (day - 1));
     const ds = start.toISOString().split('T')[0];
-    localStorage.setItem(CYCLE_START_KEY, ds);
+    setHealth(CYCLE_START_KEY, ds);
     setStartDate(ds);
     const p = dayToPhase(day);
     if (p) onPhaseSelect(p.id);
@@ -823,7 +824,7 @@ function CookForHerLanding({ onActivate }) {
 
 export default function CyclePage() {
   const gender         = localStorage.getItem(GENDER_KEY) || '';
-  const [isMenopause] = useState(() => localStorage.getItem(MENOPAUSE_KEY) === 'true');
+  const [isMenopause] = useState(() => getHealth(MENOPAUSE_KEY) === 'true');
   const [cookForHer, setCookForHer] = useState(
     () => localStorage.getItem(COOK_FOR_HER_KEY) === 'true'
   );
@@ -834,7 +835,7 @@ export default function CyclePage() {
   };
   const [view, setView] = useState('overview');
   const [phase, setPhase] = useState(() => {
-    const saved = localStorage.getItem(CYCLE_KEY);
+    const saved = getHealth(CYCLE_KEY);
     return CYCLE_PHASES.some(p => p.id === saved) ? saved : 'menstrual';
   });
   const [, setCycleData]    = useState(null);
@@ -847,7 +848,7 @@ export default function CyclePage() {
   const fs = useFilterState();
 
   // Persist phase selection
-  useEffect(() => { localStorage.setItem(CYCLE_KEY, phase); }, [phase]);
+  useEffect(() => { setHealth(CYCLE_KEY, phase); }, [phase]);
 
   useEffect(() => {
     let cancelled = false;

@@ -5951,3 +5951,15 @@ a.re-chip { text-decoration: none; display: inline-block; }
   font-size: 13px; line-height: 1.6; color: var(--txt2);
 }
 .health-notice strong { color: var(--txt); }
+
+/* ── Données de cycle gardées dans le navigateur (Mon profil) ─────────────── */
+.health-local {
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--brd);
+  font-size: 12px; line-height: 1.55; color: var(--txt2);
+}
+.health-local p { margin: 0 0 8px; }
+.health-local label { display: inline-flex; align-items: center; gap: 8px; margin-right: 14px; cursor: pointer; }
+.health-local-erase {
+  font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  background: transparent; color: var(--txt2); border: 1px solid var(--brd);
+}

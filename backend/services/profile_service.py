@@ -27,7 +27,7 @@ def _use_db() -> bool:
 
 # Whitelist — identique dans les deux backends
 ALLOWED_FIELDS = frozenset({
-    "diet", "allergies", "budget", "servings", "goal",
+    "diet", "budget", "servings", "goal",
     "cycle_phase", "health_goal",
     "liked_ingredients", "disliked_ingredients",
     "health_consent",   # fix: était absent → PATCH /profil/consent ne persistait jamais

@@ -20,6 +20,7 @@ import RecipeCard from '../components/RecipeCard';
 import { navigate } from '../Router';
 import { DISH_OPTIONS } from '../constants';
 import { CYCLE_PHASES as SHARED_CYCLE_PHASES } from '../cycleData';
+import { getHealth, setHealth, removeHealth, HEALTH_KEYS, isRemembered, setRemembered, clearAll as clearHealthData } from '../healthStore';
 
 // ── Données cycle & astro ─────────────────────────────────────────────────────
 
@@ -51,9 +52,9 @@ const ASTRO_SIGNS = [
 const ELEMENT_COLOR = { Feu: '#C0392B', Terre: '#1d6b40', Air: '#2563a8', Eau: '#2980B9' };
 const ELEMENT_ICON  = { Feu: '🔥', Terre: '🌿', Air: '🌬️', Eau: '💧' };
 
-const LOCAL_CYCLE_KEY     = 'alim_cycle_phase';
+const LOCAL_CYCLE_KEY     = HEALTH_KEYS.cyclePhase;
 const LOCAL_ASTRO_KEY     = 'alim_astro_sign';
-const LOCAL_MENOPAUSE_KEY = 'alim_menopause';
+const LOCAL_MENOPAUSE_KEY = HEALTH_KEYS.menopause;
 const LOCAL_GENDER_KEY    = 'alim_gender';
 const MENO_COLOR          = '#c97eb8';
 const MENO_COLOR_DIM      = 'rgba(201,126,184,0.12)';
@@ -96,10 +97,10 @@ export default function ProfilePage({ onAuthClick }) {
     () => localStorage.getItem(LOCAL_GENDER_KEY) || ''
   );
   const [isMenopause, setIsMenopause] = useState(
-    () => localStorage.getItem(LOCAL_MENOPAUSE_KEY) === 'true'
+    () => getHealth(LOCAL_MENOPAUSE_KEY) === 'true'
   );
   const [cyclePhase, setCyclePhase] = useState(
-    () => localStorage.getItem(LOCAL_CYCLE_KEY) || ''
+    () => getHealth(LOCAL_CYCLE_KEY) || ''
   );
   const [astroSign, setAstroSign]   = useState(
     () => localStorage.getItem(LOCAL_ASTRO_KEY) || ''
@@ -112,22 +113,38 @@ export default function ProfilePage({ onAuthClick }) {
     localStorage.setItem(LOCAL_GENDER_KEY, val);
     if (val === 'male') {
       setIsMenopause(false);
-      localStorage.setItem(LOCAL_MENOPAUSE_KEY, 'false');
+      setHealth(LOCAL_MENOPAUSE_KEY, 'false');
     }
   };
 
   const toggleMenopause = () => {
     const next = !isMenopause;
     setIsMenopause(next);
-    localStorage.setItem(LOCAL_MENOPAUSE_KEY, String(next));
+    setHealth(LOCAL_MENOPAUSE_KEY, String(next));
     if (next) {
       setCyclePhase('');
-      localStorage.removeItem(LOCAL_CYCLE_KEY);
+      removeHealth(LOCAL_CYCLE_KEY);
     }
   };
+  // Cycle et ménopause restent dans ce navigateur (jamais envoyés au serveur),
+  // le temps de la session sauf si la personne choisit de les mémoriser.
+  const [rememberHealth, setRememberHealth] = useState(() => isRemembered());
+  const toggleRememberHealth = () => {
+    const next = !rememberHealth;
+    setRemembered(next);
+    setRememberHealth(next);
+  };
+  const eraseHealthData = () => {
+    clearHealthData();
+    setRememberHealth(false);
+    setCyclePhase('');
+    setIsMenopause(false);
+    toast('Données de cycle effacées de ce navigateur');
+  };
+
   const saveCyclePhase = (id) => {
     setCyclePhase(id);
-    localStorage.setItem(LOCAL_CYCLE_KEY, id);
+    setHealth(LOCAL_CYCLE_KEY, id);
   };
   const saveAstroSign = (id) => {
     setAstroSign(id);
@@ -446,6 +463,22 @@ export default function ProfilePage({ onAuthClick }) {
                 </div>
               )}
             </>
+          )}
+
+          {gender !== 'male' && (
+            <div className="health-local">
+              <p>
+                🔒 Votre phase du cycle et le mode ménopause restent dans ce navigateur : ils ne sont
+                jamais envoyés à nos serveurs. Sans mémorisation, ils s'effacent à la fermeture de l'onglet.
+              </p>
+              <label>
+                <input type="checkbox" checked={rememberHealth} onChange={toggleRememberHealth} />
+                <span>Mémoriser sur cet appareil</span>
+              </label>
+              <button type="button" className="health-local-erase" onClick={eraseHealthData}>
+                Effacer ces données
+              </button>
+            </div>
           )}
         </div>
       </div>

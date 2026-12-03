@@ -3,7 +3,7 @@ models.py — Modèles SQLAlchemy pour ALIM_PROJECT_UNIFIED.
 
 Tables migrées depuis JSON :
   - users           : comptes B2C (JWT Bearer)
-  - user_profiles   : préférences utilisateurs (diet, allergies, budget…)
+  - user_profiles   : préférences utilisateurs (diet, budget…)
   - api_users       : comptes B2B (API key)
   - api_keys        : clés SHA-256 avec plans free/starter/pro
   - daily_quotas    : compteurs journaliers par clé
@@ -78,8 +78,8 @@ class UserProfile(Base):
                            nullable=False, unique=True, index=True)
     # Régime alimentaire
     diet          = Column(String(30),  nullable=True)   # vegan, vegetarien…
-    # Données structurées stockées en JSON (liste d'allergènes, préférences…)
-    allergies     = Column(JSON, nullable=True, default=list)
+    # Préférences stockées en JSON. Plus de colonne « allergies » (2026-12-04) :
+    # donnée de santé jamais lue par l'appli, retirée par minimisation.
     liked_ingredients   = Column(JSON, nullable=True, default=list)
     disliked_ingredients= Column(JSON, nullable=True, default=list)
     # Budget et convives
@@ -104,7 +104,7 @@ class UserProfile(Base):
     def to_dict(self) -> dict:
         """Retourne le profil sous forme de dict (compatible avec l'ancien format JSON)."""
         d = {}
-        for field in ("diet", "allergies", "liked_ingredients",
+        for field in ("diet", "liked_ingredients",
                       "disliked_ingredients", "budget", "servings",
                       "cycle_phase", "health_goal"):
             val = getattr(self, field)

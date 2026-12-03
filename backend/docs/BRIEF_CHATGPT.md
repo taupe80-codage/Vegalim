@@ -124,12 +124,12 @@ DELETE /auth/account           Header : Authorization: Bearer <token>
 ### Profil utilisateur
 ```
 GET    /profil/                Header : Authorization: Bearer <token>
-POST   /profil/update          Header : Bearer | Corps : {diet?, allergies?, budget?...}
+POST   /profil/update          Header : Bearer | Corps : {diet?, budget?...}
 DELETE /profil/                Header : Bearer
 ```
 
 Champs profil autorisés (whitelist stricte) :
-`diet`, `allergies`, `budget`, `servings`, `cycle_phase`, `health_goal`,
+`diet`, `budget`, `servings`, `cycle_phase`, `health_goal`,
 `liked_ingredients`, `disliked_ingredients`
 
 Régimes valides : `vegetarien`, `vegan`, `diabete`, `hyperproteine`, `gluten_free`
@@ -224,7 +224,7 @@ POST /create_user {"email": "dev@company.com", "plan": "starter"}
 ### Tables (SQLAlchemy)
 ```
 users         : email (PK), password_hash, plan, is_active, timestamps
-user_profiles : id, user_email (FK), diet, allergies, liked_ingredients,
+user_profiles : id, user_email (FK), diet, liked_ingredients,
                 disliked_ingredients, budget, servings, cycle_phase,
                 health_goal, timestamps
 api_users     : user_id (UUID PK), email, plan, is_active
