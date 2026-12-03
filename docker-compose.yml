@@ -155,6 +155,8 @@ services:
   #
   # Via cron système (Linux/Mac) — ajouter dans crontab -e :
   #   0 3 * * * cd /chemin/projet && docker compose run --rm backup
+  # Sauvegardes gardées 30 jours (durée annoncée dans la politique de
+  # confidentialité) : un compte supprimé disparaît des sauvegardes après 30 jours.
   backup:
     image: postgres:16-alpine
     container_name: alim_backup
@@ -168,6 +170,7 @@ services:
         FILE=/backups/alim_$$(date +%Y%m%d_%H%M%S).sql.gz &&
         pg_dump -h db -U $${POSTGRES_USER:-alim} $${POSTGRES_DB:-alim_db} | gzip > $$FILE &&
         echo \"Backup OK : $$FILE\" &&
+        find /backups -name 'alim_*.sql.gz' -mtime +30 -delete &&
         ls -lh /backups | tail -10
       "
     depends_on:

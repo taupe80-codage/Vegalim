@@ -153,8 +153,20 @@ async def lifespan(app: FastAPI):
 
     _startup_checks(logger)
 
+    # ── Durées de conservation (RGPD) : purge au démarrage puis chaque jour ──
+    import asyncio
+    from backend.services.retention import run_purge
+
+    async def _daily_purge():
+        while True:
+            await asyncio.to_thread(run_purge)
+            await asyncio.sleep(24 * 3600)
+
+    _purge_task = asyncio.create_task(_daily_purge())
+
     logger.info("Application prête")
     yield
+    _purge_task.cancel()
     logger.info("═══ ALIM arrêt ═══")
 
 

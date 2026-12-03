@@ -72,6 +72,8 @@ def send(to: str | list[str], subject: str, paragraphs: list[str],
     if not recipients:
         return False
     text = "\n\n".join(paragraphs) + (f"\n\n{link[0]} : {link[1]}" if link else "")
+    # Même mention que la version HTML : comment ne plus recevoir ces e-mails
+    text += f"\n\n--\nPour ne plus recevoir ces e-mails : {app_url('/mes-recettes')}"
     cfg = _cfg()
     if not cfg["host"]:
         OUTBOX.append({"to": recipients, "subject": subject, "text": text})
