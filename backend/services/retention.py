@@ -13,9 +13,12 @@ Une seule table des durées, appliquée au démarrage de l'API puis une fois par
     Compteurs de quota de l'API              2 jours
     Compte, profil, contributions            jusqu'à la suppression du compte
     Signalements traités (recette, photo)    1 an après la décision
-    Journal d'accès Caddy (IP tronquée)      14 jours (Caddyfile, roll_keep_for)
-    Journaux Docker de l'API                 taille bornée (docker-compose.yml)
-    Sauvegardes de la base                   30 jours (service « backup »)
+    Sauvegardes de la base (production)      90 jours (.github/workflows/sauvegarde.yml)
+    Journaux de l'hébergeur (alwaysdata)     durées de l'hébergeur
+
+    Montage Docker (auto-hébergement, pas la production actuelle) : journal
+    d'accès Caddy à IP tronquée, 14 jours (Caddyfile) ; journaux de l'API bornés
+    en taille ; sauvegardes 30 jours (service « backup » de docker-compose.yml).
 """
 from __future__ import annotations
 

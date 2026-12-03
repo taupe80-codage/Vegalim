@@ -41,8 +41,9 @@
     # ── Journal d'accès (RGPD : minimisation et durée de conservation) ───────
     # Adresse IP tronquée (/24 en IPv4, /32 en IPv6) et fichiers effacés après
     # 14 jours (roll_keep_for), quel que soit le trafic : la rotation par taille
-    # des journaux Docker ne bornait pas la durée. La politique de
-    # confidentialité (frontend/src/pages/LegalPages.jsx) annonce ces valeurs.
+    # des journaux Docker ne bornait pas la durée. Ne sert qu'au montage Docker
+    # (auto-hébergement) : la production actuelle (alwaysdata + Cloudflare,
+    # docs/MISE_EN_LIGNE.md) n'utilise pas Caddy.
     # Lire : docker compose exec caddy tail -f /data/logs/access.log
     log {
         output file /data/logs/access.log {

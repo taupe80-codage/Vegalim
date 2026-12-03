@@ -110,10 +110,9 @@ export function ConfidentialitePage() {
       </p>
       <p>
         Pour limiter les abus, l'adresse IP de chaque requête est gardée en mémoire par le serveur une
-        heure au plus, puis oubliée. Le journal d'accès de notre serveur web (date, page demandée,
-        adresse IP tronquée de ses derniers chiffres) sert à la sécurité et au diagnostic ; il est
-        effacé après 14 jours. Nos hébergeurs conservent leurs propres journaux techniques, selon
-        leurs propres durées.
+        heure au plus, puis oubliée. Nos hébergeurs (Cloudflare pour le site, alwaysdata pour le
+        serveur) conservent des journaux techniques (adresse IP, date, page demandée) pour la sécurité
+        et le diagnostic, selon leurs propres durées.
       </p>
 
       <h2>3. Si vous créez un compte</h2>
@@ -165,7 +164,7 @@ export function ConfidentialitePage() {
         <li>Compte : tant que vous l'utilisez. <strong>Sans connexion pendant {INACTIVITE_ANS} ans</strong>, un e-mail vous prévient, puis le compte est supprimé 30 jours plus tard s'il n'a toujours pas servi.</li>
         <li>Recettes consultées : 180 jours. Les recettes que vous avez aimées ou écartées restent tant que le compte existe, puisqu'elles règlent vos suggestions.</li>
         <li>Notifications : 90 jours. Compteurs de requêtes des clés d'API : 2 jours.</li>
-        <li>Sauvegardes de la base : 30 jours, puis effacées.</li>
+        <li>Sauvegardes chiffrées de la base : 90 jours, puis effacées. Un compte supprimé disparaît donc des sauvegardes au plus tard 90 jours après.</li>
         <li>Version des conditions d'utilisation acceptée à l'inscription, et date : tant que le compte existe.</li>
         <li>Lien de confirmation de l'adresse : 48 heures. Lien de réinitialisation du mot de passe : 30 minutes. Chacun ne sert qu'une fois.</li>
         <li>À la suppression du compte : profil, données de santé, historique, versions modifiées, avis, notifications, recettes proposées et photos non publiées sont effacés. <strong>Les photos déjà publiées restent en ligne sous leur pseudo</strong>, et les corrections d'ingrédients acceptées restent intégrées aux fiches, sans lien avec votre adresse.</li>
