@@ -13,30 +13,52 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, navigate } from '../Router';
 import { photoProposals } from '../api';
+import { licenseUrl, licenseTone } from '../photoLicense';
 
 const CREDITS_URL = '/images/recipes/_credits.json';
 
-// ── Licences ──────────────────────────────────────────────────────────────────
+// ── Sources des données ───────────────────────────────────────────────────────
+// Les licences ouvertes de ces bases demandent de citer la source ; celle
+// d'Open Food Facts (ODbL) demande en plus de signaler la licence de la base.
 
-/** Lien vers le texte de la licence, pour que le lecteur puisse la vérifier. */
-function licenseUrl(license) {
-  const l = (license || '').trim().toLowerCase();
-  if (!l) return null;
-  if (l.startsWith('cc0')) return 'https://creativecommons.org/publicdomain/zero/1.0/';
-  if (l.includes('public domain') || l.startsWith('cc pdm')) {
-    return 'https://creativecommons.org/publicdomain/mark/1.0/';
-  }
-  const m = l.match(/^cc\s+(by(?:-sa|-nc|-nd)*)\s+([\d.]+)/);
-  return m ? `https://creativecommons.org/licenses/${m[1]}/${m[2]}/` : null;
-}
-
-/** Couleur du badge : domaine public en bleu, partage à l'identique en ambre. */
-function licenseTone(license) {
-  const l = (license || '').toLowerCase();
-  if (l.startsWith('cc0') || l.includes('public domain') || l.startsWith('cc pdm')) return 'pd';
-  if (l.includes('-sa')) return 'sa';
-  return 'by';
-}
+const DATA_SOURCES = [
+  {
+    name: 'Table CIQUAL 2025 — Anses',
+    use: 'Composition nutritionnelle des ingrédients (source principale).',
+    license: 'Licence Ouverte / Open Licence 2.0 (Etalab)',
+    licenseUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+    url: 'https://ciqual.anses.fr/',
+  },
+  {
+    name: 'AGRIBALYSE 3.2 — ADEME',
+    use: 'Empreinte carbone des ingrédients et des recettes.',
+    license: 'Licence Ouverte / Open Licence 2.0 (Etalab)',
+    licenseUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+    url: 'https://agribalyse.ademe.fr/',
+  },
+  {
+    name: 'FoodData Central — USDA',
+    use: "Valeurs nutritionnelles absentes de CIQUAL (quelques ingrédients).",
+    license: 'Domaine public (CC0 1.0)',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    url: 'https://fdc.nal.usda.gov/',
+  },
+  {
+    name: 'Fichier canadien sur les éléments nutritifs — Santé Canada',
+    use: "Valeurs nutritionnelles absentes de CIQUAL (quelques ingrédients).",
+    license: 'Licence du gouvernement ouvert – Canada',
+    licenseUrl: 'https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada',
+    url: 'https://www.canada.ca/fr/sante-canada/services/aliments-nutrition/saine-alimentation/donnees-nutritionnelles.html',
+  },
+  {
+    name: 'Open Food Facts et Open Prices',
+    use: 'Prix indicatifs des ingrédients.',
+    license: 'Open Database License (ODbL) 1.0',
+    licenseUrl: 'https://opendatacommons.org/licenses/odbl/1-0/',
+    url: 'https://prices.openfoodfacts.org/',
+    note: "Les prix dérivés de ces bases restent sous licence ODbL : leur réutilisation doit citer Open Food Facts et rester sous la même licence.",
+  },
+];
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
@@ -249,6 +271,25 @@ export default function CreditsPage() {
             })}
           </ul>
         )}
+
+        <section className="credits-note credits-sources" aria-labelledby="credits-sources">
+          <h2 id="credits-sources" className="credits-note-title">Sources des données</h2>
+          <p>
+            Les valeurs nutritionnelles, l'empreinte carbone et les prix affichés sont calculés à partir
+            de bases publiques. ALIM les combine et les adapte à chaque recette : les résultats sont des
+            estimations, sans engagement de ces organismes.
+          </p>
+          <ul className="credits-sources-list">
+            {DATA_SOURCES.map(s => (
+              <li key={s.name}>
+                <a href={s.url} target="_blank" rel="noreferrer"><strong>{s.name}</strong></a>
+                {' — '}{s.use}{' '}
+                Licence : <a href={s.licenseUrl} target="_blank" rel="noreferrer license">{s.license}</a>.
+                {s.note && <> {s.note}</>}
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <div className="credits-back">
           <button className="credits-back-btn" onClick={() => navigate('/')}>

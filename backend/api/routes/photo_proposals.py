@@ -102,6 +102,39 @@ def member_photo(slug: str) -> Path | None:
     return p if slug and p.exists() else None
 
 
+_CREDITS_CACHE: dict = {"mtime": None, "data": {}}
+
+
+def catalogue_credit(slug: str) -> dict | None:
+    """Auteur, licence et source d'une photo du catalogue (_credits.json).
+
+    Les licences Creative Commons demandent ces mentions au plus près de
+    l'image : la fiche les affiche sous la photo.
+    """
+    for d in SITE_PHOTO_DIRS:
+        f = d / "_credits.json"
+        if f.exists():
+            break
+    else:
+        return None
+    try:
+        mtime = f.stat().st_mtime
+        if _CREDITS_CACHE["mtime"] != mtime:
+            import json
+            _CREDITS_CACHE["data"] = json.loads(f.read_text(encoding="utf-8"))
+            _CREDITS_CACHE["mtime"] = mtime
+    except (OSError, ValueError):
+        return None
+    e = _CREDITS_CACHE["data"].get(slug)
+    if not e:
+        return None
+    author = (e.get("author") or "").strip()
+    if len(author) > 80 or author.startswith("http"):
+        author = "voir la page source"
+    return {"author_name": author or "auteur inconnu", "license": e.get("license") or "",
+            "page": e.get("page") or "", "source": e.get("source") or ""}
+
+
 def site_photo(slug: str) -> Path | None:
     for d in SITE_PHOTO_DIRS:
         p = d / f"{slug}.jpg"
@@ -287,6 +320,13 @@ def recipe_photo_info(recipe_id: str, user: dict | None = Depends(get_optional_u
     credit = None
     if approved and member_photo(approved.recipe_slug):
         credit = {"author_name": approved.author_name, "approved_at": _iso(approved.reviewed_at)}
+    else:
+        try:
+            slug = _slug(_catalogue_recipe(recipe_id))
+        except HTTPException:
+            slug = ""
+        if slug and site_photo(slug):
+            credit = catalogue_credit(slug)
     pending = None
     if user and user.get("email"):
         mine = (db.query(PhotoSubmission)

@@ -132,7 +132,9 @@ def test_photo_acceptee_remplace_celle_du_site_puis_retrait(env):
     res = c.post(f"/photo-proposals/moderation/{pid}/remove", json={"message": "Ce n'est pas le bon plat."})
     assert res.status_code == 200
     assert c.get(f"/images/recipes/{slug}.jpg").content == site
-    assert c.get(f"/photo-proposals/recipe/{rid}").json()["credit"] is None
+    credit = c.get(f"/photo-proposals/recipe/{rid}").json()["credit"]
+    # le crédit redevient celui de la photo du catalogue
+    assert credit is None or (credit["author_name"] != "Léa" and "approved_at" not in credit)
 
 
 def test_une_nouvelle_photo_acceptee_remplace_la_precedente(env):
@@ -222,3 +224,23 @@ def test_compte_supprime_la_photo_publiee_reste_avec_son_pseudo(env):
     res = c.post(f"/photo-proposals/moderation/{published}/remove", json={"message": "Photo floue, on la retire."})
     assert res.status_code == 200 and not mail_service.OUTBOX
     assert c.get(f"/images/recipes/{slug}.jpg").status_code == 404
+
+
+def test_credit_de_la_photo_du_catalogue(env):
+    """Les licences CC demandent auteur, licence et source au plus près de la photo."""
+    c, _, _ = env
+    credits = pp.catalogue_credit.__globals__["_CREDITS_CACHE"]
+    rec = next(r for r in RECIPES if pp.site_photo(pp._slug(r)) and pp.catalogue_credit(pp._slug(r)))
+    credit = c.get(f"/photo-proposals/recipe/{rec['id']}").json()["credit"]
+    assert credit["license"] and credit["page"].startswith("http")
+    assert credit["author_name"] and len(credit["author_name"]) <= 80
+    assert credits["data"]  # le fichier des crédits a bien été lu
+
+    # aucune entrée du catalogue ne garde un nom d'auteur de plus de 80 caractères brut
+    import json
+    public = json.loads((pp.SITE_PHOTO_DIRS[-1] / "_credits.json").read_text(encoding="utf-8"))
+    long = [k for k, e in public.items() if len(e.get("author") or "") > 80]
+    assert not long, long[:5]
+
+    # sans photo, pas de crédit
+    assert c.get(f"/photo-proposals/recipe/{WITHOUT_PHOTO['id']}").json()["credit"] is None

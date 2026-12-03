@@ -13,6 +13,7 @@ import { useAuth } from '../AuthContext';
 import { useToast } from '../ToastContext';
 import HelpTip from './HelpTip';
 import { PHOTO_TYPES, checkPhotoForm } from '../photoForm';
+import { licenseUrl } from '../photoLicense';
 
 
 function ProposalModal({ recipe, hasPhoto, onClose, onSent }) {
@@ -118,6 +119,30 @@ function ProposalModal({ recipe, hasPhoto, onClose, onSent }) {
  * Bandeau sous la photo de la fiche : crédit d'un membre, bouton pour proposer
  * une photo, ou rappel qu'une proposition est en relecture.
  */
+/** Crédit sous la photo : auteur, licence et source, comme le demandent les licences CC. */
+function PhotoCredit({ credit }) {
+  const url = licenseUrl(credit.license);
+  return (
+    <span className="pp-credit">
+      📷 Photo : {credit.author_name}
+      {credit.license && (
+        <>
+          {' · '}
+          {url
+            ? <a href={url} target="_blank" rel="noreferrer license">{credit.license}</a>
+            : credit.license}
+        </>
+      )}
+      {credit.page && (
+        <>
+          {' · '}
+          <a href={credit.page} target="_blank" rel="noreferrer">{credit.source || 'source'}</a>
+        </>
+      )}
+    </span>
+  );
+}
+
 export default function PhotoProposal({ recipe, hasPhoto, onAuthClick }) {
   const { user } = useAuth();
   const [info, setInfo] = useState(null);
@@ -137,7 +162,7 @@ export default function PhotoProposal({ recipe, hasPhoto, onAuthClick }) {
 
   return (
     <div className="pp-bar">
-      {info?.credit && <span className="pp-credit">📷 Photo : {info.credit.author_name}</span>}
+      {info?.credit && <PhotoCredit credit={info.credit} />}
       {pending
         ? <span className="pp-pending">Votre photo est en relecture.</span>
         : (

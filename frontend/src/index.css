@@ -4989,6 +4989,9 @@ html[data-theme="dark"] .pill--active-diet {
 .credits-note p { font-size: 14px; line-height: 1.65; color: var(--txt2); margin: 0 0 10px; }
 .credits-note p:last-child { margin-bottom: 0; }
 .credits-note-other { color: var(--mut) !important; font-size: 13px !important; }
+.credits-sources-list { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: var(--txt2); }
+.credits-sources-list li { margin-bottom: 8px; }
+.pp-credit a { color: inherit; text-decoration: underline; }
 
 .credits-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 
