@@ -19,10 +19,10 @@ traite des données de santé (article 9), ce qui écarte l'exemption de l'artic
 
 | Prestataire | Ce qu'il fait | Données concernées | Lieu | Encadrement du transfert |
 |---|---|---|---|---|
-| alwaysdata (SARL, Paris) | Héberge l'API, la base PostgreSQL et les fichiers envoyés (photos) ; tient le journal d'accès | Toutes les données des comptes ; adresse IP des requêtes à l'API | France | Pas de transfert |
-| Cloudflare, Inc. | Sert le site statique ; anti-robot Turnstile à l'inscription | Adresse IP et données techniques du navigateur des visiteurs du site | États-Unis (réseau mondial) | Clauses contractuelles types et Data Privacy Framework |
-| Resend | Envoie les e-mails | Adresse e-mail, contenu des e-mails (liens de confirmation, suivi des contributions) | États-Unis | Clauses contractuelles types ; certification Data Privacy Framework à vérifier |
-| GitHub (Microsoft) | Exécute la sauvegarde nocturne (GitHub Actions) et garde la copie chiffrée 90 jours | Toute la base : en clair sur la machine de GitHub le temps du chiffrement (quelques secondes), puis chiffrée AES-256 | États-Unis | Clauses contractuelles types et Data Privacy Framework |
+| alwaysdata (SARL, Paris) | Héberge l'API, la base PostgreSQL et les fichiers envoyés (photos) ; tient le journal d'accès | Toutes les données des comptes ; adresse IP des requêtes à l'API | France | Pas de transfert ; clauses types art. 28 dans ses conditions générales (art. 17.2) |
+| Cloudflare, Inc. | Sert le site statique ; anti-robot Turnstile à l'inscription | Adresse IP et données techniques du navigateur des visiteurs du site | États-Unis (réseau mondial) | DPA v6.4 : Data Privacy Framework et clauses contractuelles types |
+| Resend | Envoie les e-mails | Adresse e-mail, contenu des e-mails (liens de confirmation, suivi des contributions) | États-Unis | DPA pré-signé : clauses contractuelles types et Data Privacy Framework (fiche n° 8907) |
+| GitHub (Microsoft) | Exécute la sauvegarde nocturne (GitHub Actions) et garde la copie chiffrée 90 jours | Toute la base : en clair sur la machine de GitHub le temps du chiffrement (quelques secondes), puis chiffrée AES-256 | États-Unis | GitHub, Inc. est certifié Data Privacy Framework, mais **pas de contrat art. 28** : son DPA ne couvre que les offres payantes (voir `contrats/README.md`) |
 | UptimeRobot | Sonde la disponibilité du site et de l'API toutes les 5 minutes | Aucune donnée personnelle des membres | — | Sans objet |
 
 Aucune donnée n'est vendue, louée ni transmise à des fins commerciales ou publicitaires.
@@ -150,3 +150,4 @@ local du navigateur et ne sont pas envoyés au serveur : pas de traitement côt�
 | Date | Modification |
 |---|---|
 | 4 décembre 2026 | Première version, d'après la production en ligne. Ajout de GitHub aux prestataires de la politique de confidentialité ; phase du cycle sortie des adresses de requêtes. |
+| 5 décembre 2026 | Contrats des prestataires rangés dans `contrats/` ; Resend certifié DPF ; écart relevé pour GitHub (pas de DPA en offre gratuite). |
