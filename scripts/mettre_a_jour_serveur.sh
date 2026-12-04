@@ -29,14 +29,17 @@ FICHIERS=(
   backend/data/ingredients/derived_from_base_recipes.json
 )
 
-git fetch --quiet origin "$BRANCHE"
+# Mémoire limitée en SSH chez alwaysdata : avec les réglages par défaut, git
+# fetch échouait (« fetch-pack: invalid index-pack output », 2026-12-04).
+git -c pack.threads=1 -c pack.windowMemory=32m -c core.packedGitLimit=64m   fetch --quiet origin "$BRANCHE"
 nouveaux=$(git rev-list --count "HEAD..origin/$BRANCHE")
 if [ "$nouveaux" -eq 0 ]; then
   echo "Déjà à jour (rien de nouveau sur origin/$BRANCHE)."
   exit 0
 fi
 echo "$nouveaux nouveau(x) commit(s) :"
-git log --oneline "HEAD..origin/$BRANCHE"
+# Sans pager : une longue liste ouvrait « less » et bloquait le script.
+git --no-pager log --oneline -n 40 "HEAD..origin/$BRANCHE"
 
 # Autre fichier suivi modifié sur le serveur : on s'arrête plutôt que de l'écraser.
 autres=$(git status --porcelain --untracked-files=no | cut -c4- | grep -vxF -f <(printf '%s\n' "${FICHIERS[@]}") || true)
