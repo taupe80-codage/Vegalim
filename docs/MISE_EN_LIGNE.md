@@ -207,6 +207,20 @@ Dans cet ordre (sinon Cloudflare répond une erreur 522) :
 Essai sans toucher à la production : charger `base.sql.gz` dans une base locale
 (`createdb essai && gunzip -c base.sql.gz | psql essai`) et ouvrir `fichiers.tar.gz`.
 
+Essai fait le 2026-12-04 sous Windows (sauvegarde du jour : base PostgreSQL 17.12,
+dump par pg_dump 19) :
+- déchiffrer dans PowerShell avec le gpg de Git (la phrase est demandée dans une fenêtre) :
+  `& "C:\Program Files\Git\usr\bin\gpg.exe" --output sauvegarde.tar --decrypt vegalim-AAAA-MM-JJ.tar.gpg`,
+  puis `tar -xf sauvegarde.tar` ;
+- base jetable dans Docker, de la même version que la production :
+  `docker run -d --name vegalim-essai -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=essai -e POSTGRES_DB=essai postgres:17`,
+  puis `gunzip -c base.sql.gz | docker exec -i vegalim-essai psql -v ON_ERROR_STOP=1 -U postgres -d essai` ;
+- le dump commence par une ligne `\restrict` : il faut un `psql` récent (17.6 ou plus),
+  d'où celui du conteneur ;
+- vérifier que l'API accepte la base : `DATABASE_URL=postgresql://postgres:essai@127.0.0.1:55432/essai`
+  puis `python -m alembic upgrade head` (passé sans erreur ce jour-là) ;
+- à la fin : `docker rm -f vegalim-essai` et effacer les fichiers déchiffrés.
+
 ## Mettre à jour l'API
 
 Ne **pas** faire un simple `git pull` sur le serveur. L'API réécrit en marche
