@@ -201,6 +201,36 @@ def list_recettes(
     }
 
 
+class CycleRecipesRequest(BaseModel):
+    phase:     Optional[str] = Field(default=None, pattern="^(menstrual|follicular|ovulatory|luteal)$")
+    menopause: bool          = Field(default=False)
+    limit:     int           = Field(default=500, ge=1, le=600)
+    include_components: bool = Field(default=False)
+
+
+@router.post("/cycle")
+def recettes_cycle(req: CycleRecipesRequest, request: Request):
+    """Recettes pour une phase du cycle ou la ménopause. **Public.**
+
+    Même résultat que GET /recettes?cycle_phase=… / ?menopause=true, mais la
+    donnée de santé voyage dans le corps de la requête : elle n'apparaît ni dans
+    le journal d'accès de l'hébergeur ni dans les métriques, qui ne gardent que
+    l'adresse (RGPD art. 5-1-c et 9, docs/rgpd/registre.md). Rien n'est enregistré."""
+    check_rate_limit(request, limit=120, window_seconds=60)
+    recipes = [r for r in load_recipes() if req.include_components or not is_component_recipe(r)]
+    recipes.sort(key=lambda r: r.get("scoring", {}).get("iconic", {}).get("score", 0), reverse=True)
+    if req.menopause:
+        from backend.services.filter_service import menopause_score, MENOPAUSE_MIN_SCORE
+        scored = [(menopause_score(r), r) for r in recipes if not is_component_recipe(r)]
+        scored = [(s, r) for s, r in scored if s >= MENOPAUSE_MIN_SCORE]
+        scored.sort(key=lambda x: -x[0])
+        recipes = [r for _, r in scored]
+    filtered, total = _apply_filters(recipes, None, None, None, None, False, 0, req.limit,
+                                     cycle_phase=req.phase)
+    return {"total": total, "skip": 0, "limit": req.limit,
+            "results": _enrich_why(filtered, filters={"cycle_phase": req.phase})}
+
+
 @router.get("/top")
 def top_recettes(
     request: Request,

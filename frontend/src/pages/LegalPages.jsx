@@ -108,7 +108,10 @@ export function ConfidentialitePage() {
         Les informations de la page Cycle (phase, date de début, ménopause) sont des données de santé :
         par défaut, le navigateur les oublie quand vous fermez l'onglet. Elles ne restent sur l'appareil
         que si vous cochez « Mémoriser sur cet appareil » dans votre profil, où un bouton les efface.
-        Elles ne sont jamais envoyées à nos serveurs.
+        Pour afficher les recettes adaptées, la phase choisie (ou « ménopause ») est envoyée au serveur
+        dans le corps de la requête, sans identifiant de compte : elle sert au calcul puis est oubliée.
+        Elle n'est ni enregistrée en base ni inscrite dans les journaux, qui ne gardent que l'adresse
+        de la page appelée.
       </p>
       <p>
         Pour limiter les abus, l'adresse IP de chaque requête est gardée en mémoire par le serveur une
@@ -142,7 +145,7 @@ export function ConfidentialitePage() {
         choisir les recettes qui vous conviennent. Décocher la case retire votre consentement et
         <strong> efface immédiatement</strong> ces données.
       </p>
-      <p>Les informations de la page Cycle ne quittent jamais votre appareil (section 2).</p>
+      <p>Les informations de la page Cycle restent sur votre appareil ; seule la phase choisie transite par le serveur, sans y être conservée (section 2).</p>
 
       <h2>5. Destinataires, sous-traitants et transferts hors Union européenne</h2>
       <p>Vos données ne sont ni vendues, ni louées, ni transmises à des fins commerciales. Elles sont traitées par :</p>

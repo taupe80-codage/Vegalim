@@ -539,7 +539,7 @@ function MenopauseView() {
   useEffect(() => {
     let cancelled = false;
     // « tags » n'existait pas côté serveur : la page montrait le top général
-    recipesApi.list({ menopause: true, limit: 500 })
+    cycleApi.recipes({ menopause: true, limit: 500 })
       .catch(() => recipesApi.list({ limit: 200 }))
       .then(data => { if (!cancelled) setRecipes(data.results || []); })
       .catch(() => {})
@@ -864,7 +864,7 @@ export default function CyclePage() {
       }
       setLoadingCycleRecipes(true);
       try {
-        const data = await recipesApi.list({ cycle_phase: phase, limit: 500, include_components: true });
+        const data = await cycleApi.recipes({ phase, limit: 500, include_components: true });
         if (!cancelled) { setCycleRecipes(data.results || []); setCycleVisible(20); }
       } catch { /* ignore */ } finally {
         if (!cancelled) setLoadingCycleRecipes(false);

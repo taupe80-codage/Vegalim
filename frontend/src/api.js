@@ -147,7 +147,14 @@ export const nutrition = {
 
 // ── Cycle & Graphe ────────────────────────────────────────────────────────────
 export const cycle = {
-  getIngredients: (phase) => get(`/recettes/graph/cycle/${phase}`),
+  // Phase dans le corps (POST) : une donnée de santé ne doit pas finir dans
+  // l'adresse, donc dans le journal d'accès de l'hébergeur (docs/rgpd/registre.md).
+  getIngredients: (phase) => post('/recettes/graph/cycle', { phase }),
+  recipes: async (payload) => {
+    const data = await post('/recettes/cycle', payload);
+    recipeStore.setAll(data?.results || []);
+    return data;
+  },
 };
 
 // ── Planning ──────────────────────────────────────────────────────────────────

@@ -2,7 +2,9 @@
  * healthStore — données de santé gardées dans le navigateur (phase du cycle,
  * date de début du cycle, ménopause).
  *
- * Elles ne sont jamais envoyées au serveur. Par défaut elles vivent dans
+ * Elles ne sont jamais enregistrées sur le serveur : seule la phase choisie lui
+ * est envoyée, dans le corps d'une requête POST (api.js, cycle), pour calculer
+ * les recettes adaptées, puis oubliée. Par défaut elles vivent dans
  * sessionStorage et disparaissent à la fermeture de l'onglet ; elles ne restent
  * dans localStorage que si la personne coche « Mémoriser sur cet appareil »
  * (page Mon profil). clearAll() efface tout.

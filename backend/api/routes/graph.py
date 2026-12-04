@@ -39,6 +39,17 @@ def graph_ingredient(name: str, user: dict = Depends(get_user)):
     return {"ingredient": name, **data}
 
 
+class CyclePhaseRequest(BaseModel):
+    phase: str = Field(..., max_length=20)
+
+
+@router.post("/graph/cycle")
+def graph_cycle_post(payload: CyclePhaseRequest, user: dict | None = Depends(get_optional_user)):
+    """Ingrédients recommandés pour une phase du cycle, phase dans le corps de la
+    requête : elle ne figure pas dans le journal d'accès (docs/rgpd/registre.md). **Public.**"""
+    return graph_cycle(payload.phase, user)
+
+
 @router.get("/graph/cycle/{phase}")
 def graph_cycle(phase: str, user: dict | None = Depends(get_optional_user)):
     """Ingrédients recommandés pour une phase du cycle féminin. **Public si connecté.**"""
