@@ -190,12 +190,10 @@ Compte créé → Consentement général (CGU + données profil)
 
 ### Registre des traitements (obligatoire RGPD)
 
-À tenir à jour avant lancement :
-- Finalité de chaque traitement
-- Base légale
-- Durée de conservation
-- Sous-traitants (Stripe, hébergeur)
-- Mesures de sécurité
+Tenu dans [`docs/rgpd/registre.md`](rgpd/registre.md) depuis le 4 décembre 2026,
+avec l'analyse d'impact ([`aipd.md`](rgpd/aipd.md)) et la procédure en cas de
+violation ([`violation.md`](rgpd/violation.md)). Ce sont eux qui font foi, pas les
+tableaux d'intention de ce cahier des charges.
 
 ### Responsable de traitement
 
@@ -226,28 +224,29 @@ En cas de lancement commercial, désignation d'un DPO recommandée
 
 | Mesure | Implémentation |
 |---|---|
-| **Hébergement EU** | Hetzner DE ou OVH FR — hors US Cloud Act |
+| **Hébergement EU** | API et base chez alwaysdata (France). Site (Cloudflare), e-mails (Resend), sauvegardes chiffrées (GitHub) : prestataires américains, voir `docs/rgpd/registre.md` |
 | **Pas de tracking publicitaire** | Aucun cookie tiers, aucune régie pub |
 | **Chiffrement données sensibles** | Champ cycle/santé chiffrés en base PostgreSQL |
 | **Droit à l'effacement** | Bouton "Supprimer mon compte" → suppression complète sous 72h |
 | **Consentement explicite** | Opt-in séparé pour : profil, historique, données santé |
 | **Audit sécurité** | Avant lancement : revue des routes API, tests injection, headers HTTP |
 
-### Registre des traitements (extrait)
+### Registre des traitements
 
-| Traitement | Finalité | Durée conservation |
-|---|---|---|
-| Profil utilisateur | Personnalisation | Durée du compte + 30 jours |
-| Historique recettes | Apprentissage préférences | 500 entrées glissantes |
-| Données cycle | Recommandations phase | Durée du compte |
-| Logs API | Sécurité / facturation | 90 jours |
-| Données paiement | Stripe (externe) | Selon CGU Stripe |
+> Tableau d'intention remplacé le 4 décembre 2026 : il ne correspondait plus à la
+> production (historique 500 entrées, données du cycle gardées en base, journaux
+> 90 jours, hébergement Hetzner/OVH, aucun transfert hors UE). Durées, prestataires
+> et transferts réels : [`docs/rgpd/registre.md`](rgpd/registre.md). En bref :
+> historique consulté 180 jours ; données du cycle jamais enregistrées sur le
+> serveur ; journal d'accès 14 jours ; API chez alwaysdata (France) ; site chez
+> Cloudflare, e-mails par Resend et sauvegardes sur GitHub (États-Unis, clauses
+> contractuelles types).
 
 ### Ce qui ne sera jamais fait
 - Vente ou partage de données à des tiers
 - Profilage à des fins publicitaires
 - Stockage des données de paiement en interne
-- Transfert de données hors UE
+- Transfert hors UE de données de santé lisibles (les prestataires américains ne voient que des données de santé chiffrées, ou aucune)
 
 ---
 

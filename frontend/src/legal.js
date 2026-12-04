@@ -43,6 +43,9 @@ export const SOUS_TRAITANTS = [
   { nom: 'alwaysdata', role: "Hébergement de l'API et de la base de données (comptes, profils, contributions)", lieu: 'France' },
   { nom: 'Cloudflare', role: "Hébergement du site et protection anti-robots de l'inscription (Turnstile)", lieu: 'États-Unis' },
   { nom: 'Resend', role: 'Envoi des e-mails (confirmation, réinitialisation, suivi des contributions)', lieu: 'États-Unis' },
+  // La sauvegarde nocturne tourne sur GitHub Actions (.github/workflows/sauvegarde.yml) :
+  // la copie de la base y passe en clair le temps d'être chiffrée, puis est gardée 90 jours.
+  { nom: 'GitHub (Microsoft)', role: 'Sauvegarde nocturne de la base : copie chiffrée, gardée 90 jours', lieu: 'États-Unis' },
 ];
 
 export const AGE_MINIMUM = 15;
