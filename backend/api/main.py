@@ -435,10 +435,11 @@ def get_cgu():
     return {"content": "CGU non disponible.", "format": "text"}
 
 
-@app.get("/healthz", tags=["Santé"])
+@app.api_route("/healthz", methods=["GET", "HEAD"], tags=["Santé"])
 def healthz():
     """
     Health check détaillé pour monitoring production.
+    HEAD accepté : UptimeRobot sonde en HEAD (405 sinon, constaté le 2026-12-04).
     Vérifie DB, dataset, graphes. Retourne 200 ou 503.
     """
     from backend.core.data_io import load_recipes, load_nutrition_graph, load_score_graph
@@ -484,7 +485,7 @@ def healthz():
         }
     )
 
-@app.get("/health", tags=["Santé"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["Santé"])
 def health_check():
     """
     Health check pour load balancers et monitoring.

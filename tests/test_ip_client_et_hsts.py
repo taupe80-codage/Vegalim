@@ -133,3 +133,12 @@ def test_hsts_toujours_derriere_un_relais_sans_x_forwarded_proto(monkeypatch):
     monkeypatch.setattr(security_headers, "_hsts_enabled", lambda: True)
     monkeypatch.setenv("HSTS_TOUJOURS", "1")
     assert TestClient(app).get("/healthz").headers["strict-transport-security"].startswith("max-age=")
+
+
+@pytest.mark.parametrize("chemin", ["/healthz", "/health"])
+def test_sondes_en_head(chemin):
+    """UptimeRobot sonde en HEAD : 405 sur /healthz le 2026-12-04."""
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+    r = TestClient(app).head(chemin)
+    assert r.status_code in (200, 503) and r.content == b""
