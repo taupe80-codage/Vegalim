@@ -34,6 +34,12 @@ celle posée par le N-ième relais de confiance — la seule qu'un client ne pui
 pas fabriquer. 0 (défaut) : on ignore l'en-tête. Valeur à MESURER sur
 l'hébergement (champ xff= du journal des 429), jamais à deviner :
     derrière le Caddy du docker-compose (qui réécrit l'en-tête) : 1
+
+Relais qui n'envoie PAS X-Forwarded-For (constaté chez alwaysdata le
+2026-12-04 : xff=- peer=::1) : RATE_LIMIT_IP_HEADER = nom de l'en-tête qu'il
+pose (x-real-ip, forwarded…), lu dans le champ cand= du journal des 429.
+On en prend la dernière valeur. Ne le régler que si le relais écrase cet
+en-tête : sinon chaque client choisirait son adresse.
 """
 import ipaddress
 import logging
@@ -128,6 +134,37 @@ def forwarded_chain(request: Request) -> list[str]:
     return [p.strip() for p in xff.split(",") if p.strip()]
 
 
+def _ip_header() -> str:
+    return os.getenv("RATE_LIMIT_IP_HEADER", "").strip().lower()
+
+
+def _clean_ip(value: str) -> str | None:
+    """« 1.2.3.4 », « [2001:db8::1]:443 », « "1.2.3.4:5678" » → adresse lisible, sinon None."""
+    v = value.strip().strip('"')
+    if v.startswith("["):
+        v = v[1:v.find("]")] if "]" in v else v[1:]
+    elif v.count(":") == 1:                       # IPv4:port
+        v = v.split(":", 1)[0]
+    try:
+        return str(ipaddress.ip_address(v))
+    except ValueError:
+        return None
+
+
+def header_ip(request: Request, name: str) -> str | None:
+    """Adresse posée par le relais dans un en-tête à valeur unique (X-Real-IP…)
+    ou dans Forwarded (RFC 7239, dernier « for= »). Comme pour X-Forwarded-For,
+    on prend la DERNIÈRE valeur : celle du relais, pas celle du client."""
+    raw = request.headers.get(name) or ""
+    if not raw:
+        return None
+    if name == "forwarded":
+        fors = [p.split("=", 1)[1] for el in raw.split(",") for p in el.split(";")
+                if p.strip().lower().startswith("for=")]
+        return _clean_ip(fors[-1]) if fors else None
+    return _clean_ip(raw.split(",")[-1])
+
+
 def client_ip(request: Request) -> str:
     """Adresse retenue pour la limitation (voir l'en-tête du module)."""
     hops = _trusted_hops()
@@ -140,7 +177,24 @@ def client_ip(request: Request) -> str:
             return str(ipaddress.ip_address(chosen))
         except ValueError:
             pass
+    name = _ip_header()
+    if name:
+        ip = header_ip(request, name)
+        if ip:
+            return ip
     return request.client.host if request.client else "unknown"
+
+
+# En-têtes qu'un relais utilise d'ordinaire pour l'adresse du visiteur : leurs
+# valeurs vont dans la ligne « ratelimit.exceeded » pour savoir lequel régler.
+_IP_HEADERS = ("x-real-ip", "forwarded", "x-client-ip", "true-client-ip",
+               "cf-connecting-ip", "x-forwarded-host", "x-forwarded-proto", "via")
+
+
+def _proxy_diagnostic(request: Request) -> str:
+    found = [f"{h}={request.headers[h][:120]}" for h in _IP_HEADERS if h in request.headers]
+    names = ",".join(sorted({k.lower() for k in request.headers.keys()}))
+    return f"cand=[{' | '.join(found) or '-'}] hdrs={names}"
 
 
 # ── API publique ──────────────────────────────────────────────────────────────
@@ -168,10 +222,13 @@ def check_rate_limit(request: Request, limit: int, window_seconds: int,
         else:
             _check_memory(bucket, limit, window_seconds)
     except HTTPException:
-        # xff= : de quoi mesurer RATE_LIMIT_TRUSTED_HOPS sur l'hébergement réel
-        logger.warning("ratelimit.exceeded route=%s ip=%s xff=%s peer=%s",
+        # xff=, cand=, hdrs= : de quoi régler RATE_LIMIT_TRUSTED_HOPS ou
+        # RATE_LIMIT_IP_HEADER sur l'hébergement réel (noms d'en-têtes seulement,
+        # valeurs des seuls en-têtes de relais : pas de cookie ni de jeton).
+        logger.warning("ratelimit.exceeded route=%s ip=%s xff=%s peer=%s %s",
                        route_scope(request), ip, request.headers.get("x-forwarded-for", "-"),
-                       request.client.host if request.client else "-")
+                       request.client.host if request.client else "-",
+                       _proxy_diagnostic(request))
         raise
 
 

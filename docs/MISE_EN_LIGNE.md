@@ -150,8 +150,14 @@ Dans cet ordre (sinon Cloudflare répond une erreur 522) :
    Tant que l'adresse n'est pas confirmée, la modération reste fermée, même pour vous.
 2. **Mesurer `RATE_LIMIT_TRUSTED_HOPS`** :
    - provoquer un refus (11 connexions ratées en une minute) ;
-   - lire la ligne `ratelimit.exceeded … xff=… peer=…` dans les journaux ;
-   - si `xff` contient votre adresse en dernier, passer la variable à `1` et redémarrer le site.
+   - lire la ligne `ratelimit.exceeded … xff=… peer=… cand=[…] hdrs=…` dans les
+     journaux (`grep -rh "ratelimit.exceeded" ~/admin/logs/ | tail -3`) ;
+   - si `xff` contient votre adresse en dernier, passer la variable à `1` et redémarrer le site ;
+   - si `xff=-` (cas d'alwaysdata le 2026-12-04 : `peer=::1`), chercher votre adresse
+     dans `cand=[…]` et mettre le nom de cet en-tête dans `RATE_LIMIT_IP_HEADER`
+     (par exemple `x-real-ip`), puis redémarrer ;
+   - refaire l'essai en envoyant un faux en-tête : l'adresse `ip=` du journal doit
+     rester la vôtre.
 3. Vérifier les en-têtes de l'API : `curl -sI https://<compte>.alwaysdata.net/healthz`
    doit montrer `strict-transport-security`.
 4. Ajouter des sondes UptimeRobot : `https://<compte>.alwaysdata.net/healthz`

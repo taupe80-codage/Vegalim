@@ -34,6 +34,49 @@ def test_client_ip(monkeypatch, hops, xff, attendu):
     assert rl.client_ip(_req(xff)) == attendu
 
 
+def _req_h(headers: dict[str, str], peer: str = "::1") -> Request:
+    return Request({"type": "http", "method": "POST", "path": "/auth/login",
+                    "headers": [(k.encode(), v.encode()) for k, v in headers.items()],
+                    "client": (peer, 1234), "query_string": b""})
+
+
+@pytest.mark.parametrize("nom, valeur, attendu", [
+    ("x-real-ip", "81.250.1.1", "81.250.1.1"),
+    ("x-real-ip", "6.6.6.6, 81.250.1.1", "81.250.1.1"),          # dernière valeur seulement
+    ("x-real-ip", "pas-une-ip", "::1"),
+    ("forwarded", 'for=6.6.6.6, for="[2001:db8::7]:443";proto=https', "2001:db8::7"),
+    ("forwarded", "for=81.250.1.1:5678;proto=https", "81.250.1.1"),
+    ("forwarded", "proto=https", "::1"),
+])
+def test_en_tete_d_adresse_du_relais(monkeypatch, nom, valeur, attendu):
+    """alwaysdata n'envoie pas X-Forwarded-For : RATE_LIMIT_IP_HEADER désigne l'en-tête lu."""
+    monkeypatch.setenv("RATE_LIMIT_TRUSTED_HOPS", "0")
+    monkeypatch.setenv("RATE_LIMIT_IP_HEADER", nom)
+    assert rl.client_ip(_req_h({nom: valeur})) == attendu
+
+
+def test_en_tete_d_adresse_ignore_sans_reglage(monkeypatch):
+    monkeypatch.delenv("RATE_LIMIT_IP_HEADER", raising=False)
+    monkeypatch.setenv("RATE_LIMIT_TRUSTED_HOPS", "0")
+    assert rl.client_ip(_req_h({"x-real-ip": "81.250.1.1"})) == "::1"
+
+
+def test_journal_des_429_nomme_les_en_tetes_sans_leurs_valeurs(monkeypatch, caplog):
+    import logging
+    logging.disable(logging.NOTSET)
+    monkeypatch.delenv("RATE_LIMIT_IP_HEADER", raising=False)
+    monkeypatch.setenv("RATE_LIMIT_TRUSTED_HOPS", "0")
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    monkeypatch.setattr(rl, "_store", type(rl._store)(list))
+    req = _req_h({"x-real-ip": "81.250.1.1", "cookie": "session=secret", "authorization": "Bearer jeton"})
+    rl.check_rate_limit(req, limit=1, window_seconds=60)
+    with caplog.at_level(logging.WARNING, logger=rl.__name__), pytest.raises(HTTPException):
+        rl.check_rate_limit(req, limit=1, window_seconds=60)
+    ligne = caplog.text
+    assert "x-real-ip=81.250.1.1" in ligne and "hdrs=authorization,cookie,x-real-ip" in ligne
+    assert "secret" not in ligne and "jeton" not in ligne
+
+
 def test_le_client_ne_contourne_pas_la_limite_en_changeant_d_adresse(monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_TRUSTED_HOPS", "1")
     monkeypatch.delenv("REDIS_URL", raising=False)
