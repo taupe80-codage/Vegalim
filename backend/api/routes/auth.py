@@ -360,6 +360,11 @@ def delete_account_data(email: str) -> None:
             db.commit()
     except Exception:
         logger.warning("delete_account : recettes proposées ou avis non supprimés", exc_info=True)
+    try:
+        from backend.engine.reco_engine.learning import delete_history_file
+        delete_history_file(user["email"])
+    except Exception:
+        logger.warning("delete_account : historique de repli non effacé", exc_info=True)
     delete_user(user["email"])
     delete_profile(user["email"])
 

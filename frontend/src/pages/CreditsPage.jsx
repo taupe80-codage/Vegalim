@@ -276,7 +276,7 @@ export default function CreditsPage() {
           <h2 id="credits-sources" className="credits-note-title">Sources des données</h2>
           <p>
             Les valeurs nutritionnelles, l'empreinte carbone et les prix affichés sont calculés à partir
-            de bases publiques. ALIM les combine et les adapte à chaque recette : les résultats sont des
+            de bases publiques. VEGALIM les combine et les adapte à chaque recette : les résultats sont des
             estimations, sans engagement de ces organismes.
           </p>
           <ul className="credits-sources-list">

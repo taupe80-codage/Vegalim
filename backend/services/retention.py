@@ -10,6 +10,7 @@ Une seule table des durées, appliquée au démarrage de l'API puis une fois par
     Avis « j'aime / je n'aime pas »          durée du compte (préférences)
     Notifications dans l'appli               90 jours (et 100 par compte)
     Jetons de réinitialisation du mot de passe  jusqu'à expiration (RESET_TOKEN_TTL_MINUTES)
+    Liens de confirmation d'adresse          jusqu'à expiration (48 heures)
     Compteurs de quota de l'API              2 jours
     Compte, profil, contributions            jusqu'à la suppression du compte
     Signalements traités (recette, photo)    1 an après la décision
@@ -40,7 +41,8 @@ def purge_expired_data(db) -> dict:
     """Efface ce qui a dépassé sa durée de conservation. Retourne les comptes."""
     from backend.db.models import ContentReport, Notification, RecipeHistory
     from backend.db.repositories import (
-        PasswordResetRepository, QuotaRepository, RecipeHistoryRepository,
+        EmailVerificationRepository, PasswordResetRepository, QuotaRepository,
+        RecipeHistoryRepository,
     )
 
     now = datetime.now(timezone.utc)
@@ -69,6 +71,7 @@ def purge_expired_data(db) -> dict:
     )
 
     counts["reset_tokens"] = PasswordResetRepository(db).purge_expired()
+    counts["verify_tokens"] = EmailVerificationRepository(db).purge_expired()
     counts["api_quota"] = QuotaRepository(db).purge_old(keep_days=RETENTION_DAYS["api_quota"])
     db.commit()
 

@@ -94,6 +94,18 @@ def _load_history_from_db(email: str) -> dict:
         return {}
 
 
+def delete_history_file(email: str) -> bool:
+    """Suppression du compte : efface l'historique de repli JSON (users/history),
+    écrit quand la base était indisponible. Son nom contient l'adresse e-mail."""
+    safe_email = email.replace("@", "_at_").replace(".", "_")
+    path = _HISTORY_DIR / f"{safe_email}.json"
+    try:
+        path.unlink()
+        return True
+    except FileNotFoundError:
+        return False
+
+
 def _load_history_from_json(email: str) -> dict:
     """
     Charge l'historique depuis un fichier JSON local (fallback léger).

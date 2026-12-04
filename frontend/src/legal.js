@@ -9,7 +9,7 @@
 
 export const SITE = 'VEGALIM';
 export const SITE_URL = 'https://recettes.sciencaroma.com';
-export const DATE_MAJ = '4 décembre 2026';
+export const DATE_MAJ = '5 décembre 2026';
 
 export const EDITEUR = {
   nom: 'Thomas Rognon',
@@ -53,3 +53,8 @@ export const AGE_MINIMUM = 15;
 // (Avancé > Journaux, docs/MISE_EN_LIGNE.md étape 1). Les deux doivent concorder.
 export const JOURNAUX_JOURS = 14;
 export const INACTIVITE_ANS = 3;
+
+// Affiché sous les badges et filtres « Sans gluten / soja / noix… » : ils sont
+// déduits de la liste d'ingrédients, pas d'une analyse des produits achetés.
+export const ALLERGEN_NOTE = "Allergènes déduits des ingrédients de la recette, sans tenir compte des "
+  + "traces ni des produits du commerce : en cas d'allergie ou d'intolérance, vérifiez toujours les étiquettes.";

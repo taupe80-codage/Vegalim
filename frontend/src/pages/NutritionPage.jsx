@@ -1062,7 +1062,7 @@ function RecipeNutritionView() {
           </button>
           <button onClick={analyzeRecipe} disabled={loading}
             style={{ padding: '8px 14px', borderRadius: 8, background: 'var(--grn)', border: 'none', color: 'var(--bg)', cursor: 'pointer', fontSize: 13, fontWeight: 500 }}>
-            {loading ? '…' : '◉ Analyse IA'}
+            {loading ? '…' : '◉ Analyser les apports'}
           </button>
         </div>
       </div>
@@ -1088,7 +1088,7 @@ function RecipeNutritionView() {
         </div>
       )}
 
-      {/* Résultat analyse IA */}
+      {/* Résultat de l'analyse des apports (calcul, pas d'IA) */}
       {result && (
         <div style={{ marginTop: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>

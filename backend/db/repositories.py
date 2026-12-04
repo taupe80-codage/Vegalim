@@ -550,3 +550,12 @@ class EmailVerificationRepository:
         self.db.delete(entry)
         self.db.flush()
         return None if expired else email
+
+    def purge_expired(self) -> int:
+        """Supprime les liens expirés (48 h, annoncé dans la politique de confidentialité)."""
+        from backend.db.models import EmailVerificationToken
+        count = self.db.query(EmailVerificationToken).filter(
+            EmailVerificationToken.expires_at < datetime.now(timezone.utc)
+        ).delete(synchronize_session=False)
+        self.db.flush()
+        return count

@@ -1629,6 +1629,10 @@ html[data-theme="dark"] .health-child-pill--origin.health-child-pill--active-ori
   margin-bottom: 20px;
 }
 .detail-badges { margin-bottom: 24px; }
+/* Avertissement sous les badges et filtres « Sans gluten / soja / noix… » */
+.allergen-note { font-size: 12px; line-height: 1.5; color: var(--txt2); margin: -16px 0 24px; }
+.filter-pill-col + .allergen-note,
+.legend-popover-list + .allergen-note { margin: 6px 0 0; max-width: 240px; }
 .detail-stats { display: flex; gap: 16px; margin-top: auto; flex-wrap: wrap; }
 .stat-box {
   background: var(--sur2);
@@ -5107,6 +5111,7 @@ html[data-theme="dark"] .pill--active-diet {
   padding: 10px 22px; border-radius: 9px; border: 1px solid var(--brd);
   background: var(--sur); color: var(--txt2); font-size: 13px; font-weight: 600; cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
+  display: inline-block; text-decoration: none; font-family: inherit;
 }
 .faq-contact-btn:hover { border-color: var(--grn); color: var(--grn); background: var(--grn-dim); }
 .faq-contact-btn--primary { background: var(--grn); color: var(--on-grn); border-color: var(--grn); }

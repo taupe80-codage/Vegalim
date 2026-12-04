@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { DISH_OPTIONS, matchesDishFilters } from '../constants';
+import { ALLERGEN_NOTE } from '../legal';
 import { useProfileDiet, defaultDietFilter } from '../useProfileDiet';
 
 export { DISH_OPTIONS };
@@ -815,6 +816,7 @@ export function FiltersBlock({
                 );
               })}
             </div>
+            <p className="allergen-note">{ALLERGEN_NOTE}</p>
           </FilterSection>
 
           <FilterSection id="difficulty" label="Difficulté"

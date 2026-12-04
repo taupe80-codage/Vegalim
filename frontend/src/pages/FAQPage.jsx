@@ -7,6 +7,7 @@
 
 import { useState, useMemo } from 'react';
 import { navigate } from '../Router';
+import { CONTACT } from '../legal';
 
 const FAQ_KEY = 'alim_faq_open';
 
@@ -145,11 +146,11 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'Comment VEGALIM adapte les recettes à mon cycle ?',
-        a: `La page Cycle propose des recommandations nutritionnelles adaptées aux 4 phases du cycle menstruel : menstruelle, folliculaire, ovulatoire et lutéale. Chaque phase a des besoins spécifiques — en fer pendant les règles, en antioxydants en phase folliculaire, en zinc et magnésium en phase lutéale. VEGALIM met en avant les ingrédients et les recettes qui soutiennent votre corps à chaque étape.`,
+        a: `La page Cycle propose des idées de menus pour chacune des 4 phases du cycle menstruel (menstruelle, folliculaire, ovulatoire et lutéale), en mettant en avant des ingrédients riches en certains nutriments, par exemple le fer pendant les règles. La nutrition adaptée aux phases du cycle repose sur peu d'études : ce sont des idées de recettes, pas des recommandations médicales.`,
       },
       {
         q: 'Les données de mon cycle sont-elles privées ?',
-        a: `Oui, totalement. Votre phase de cycle sélectionnée est sauvegardée uniquement dans votre navigateur (localStorage), aucune donnée liée à votre cycle n'est envoyée sur nos serveurs. Ces informations restent strictement sur votre appareil et ne sont partagées avec personne.`,
+        a: `Elles restent sur votre appareil. Par défaut, la phase choisie et le mode ménopause sont oubliés à la fermeture de l'onglet ; ils ne sont mémorisés sur l'appareil que si vous cochez « Mémoriser sur cet appareil » dans votre profil. Pour afficher les recettes adaptées, la phase est envoyée au serveur sans identifiant de compte : elle sert au calcul puis est oubliée, sans être enregistrée ni inscrite dans les journaux. Le détail est dans la politique de confidentialité.`,
       },
       {
         q: 'Comment utiliser la section "En savoir plus" des phases ?',
@@ -193,19 +194,19 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'Mes données sont-elles sauvegardées sans connexion ?',
-        a: `Oui. La majorité de vos préférences (ingrédients du frigo, planning, favoris, phase de cycle, signe astrologique, filtres, vue nutrition) sont sauvegardées dans le stockage local de votre navigateur (localStorage). Elles fonctionnent parfaitement sans compte et sans connexion internet. Un compte vous permet uniquement de synchroniser ces données entre plusieurs appareils.`,
+        a: `Oui. La plupart de vos réglages (ingrédients du frigo, planning, signe astrologique, filtres, profil de la page Nutrition) sont gardés dans le stockage local de votre navigateur : ils fonctionnent sans compte et ne sont pas envoyés à nos serveurs. La phase du cycle est oubliée à la fermeture de l'onglet, sauf si vous choisissez de la mémoriser sur l'appareil.`,
       },
       {
         q: 'Quels sont les avantages d\'un compte VEGALIM ?',
-        a: `Avec un compte VEGALIM, vous bénéficiez de : la synchronisation de vos favoris et de votre planning sur tous vos appareils, des recommandations personnalisées basées sur votre historique, la sauvegarde sécurisée de votre profil nutritionnel, et l'accès aux futures fonctionnalités sociales (partage de planning, recettes communautaires).`,
+        a: `Avec un compte VEGALIM, vous retrouvez vos recettes aimées sur tous vos appareils, vous recevez des suggestions adaptées à votre historique, votre profil (régime, budget, ingrédients aimés ou évités) est enregistré, et vous pouvez proposer des recettes, des photos et des avis, ou enregistrer vos versions modifiées des recettes.`,
       },
       {
         q: 'Comment supprimer mon compte ?',
-        a: `Pour supprimer votre compte, rendez-vous sur la page Profil, puis dans la section "Paramètres du compte". Vous trouverez l'option "Supprimer mon compte". Cette action est irréversible et supprimera toutes vos données personnelles de nos serveurs. Seule exception, annoncée au moment de l'envoi : les photos de plats que vous avez proposées et qui ont été publiées restent sur les fiches, avec votre pseudo mais sans lien avec votre adresse e-mail. Pour les retirer, faites-le depuis « Mes recettes » avant de supprimer votre compte. Les données locales (localStorage) devront être effacées manuellement depuis les paramètres de votre navigateur.`,
+        a: `Sur la page Profil, section « Mes données », bouton « Supprimer mon compte ». La suppression est immédiate et définitive : profil, données de santé, historique, avis, versions modifiées, notifications et contributions non publiées sont effacés. Restent, sans lien avec votre adresse e-mail : les photos de plats déjà publiées (sous votre pseudo, comme annoncé au moment de l'envoi), les corrections d'ingrédients et les prix acceptés. Les sauvegardes chiffrées de la base sont effacées au bout de 90 jours. Pour les retirer, faites-le depuis « Mes recettes » avant de supprimer votre compte. Les données locales (localStorage) devront être effacées manuellement depuis les paramètres de votre navigateur.`,
       },
       {
         q: 'VEGALIM utilise-t-il mes données personnelles ?',
-        a: `VEGALIM ne vend ni ne partage vos données personnelles avec des tiers. Les données de santé (cycle, préférences nutritionnelles) restent locales sur votre appareil. Seul votre email et votre profil nutritionnel (si vous créez un compte) sont stockés sur nos serveurs sécurisés, conformément au RGPD. Vous pouvez demander l'export ou la suppression de ces données à tout moment.`,
+        a: `VEGALIM ne vend ni ne loue vos données. Sans compte, rien de personnel n'est gardé sur nos serveurs. Avec un compte, sont gardés votre adresse e-mail, votre profil, votre historique et vos contributions ; votre objectif nutritionnel et vos allergies ne le sont qu'avec votre consentement explicite, et sont chiffrés. Depuis votre profil, vous pouvez télécharger vos données ou supprimer votre compte. Le détail (prestataires, durées, droits) est dans la politique de confidentialité.`,
       },
       {
         q: 'Comment modifier mon profil nutritionnel ?',
@@ -221,7 +222,7 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'L\'application fonctionne-t-elle hors connexion ?',
-        a: `Partiellement. L'interface, vos sélections et préférences sauvegardées localement sont accessibles hors ligne. En revanche, le chargement des recettes, les suggestions du Frigo et l'analyse nutritionnelle IA nécessitent une connexion internet pour interroger notre serveur. Une version PWA (Progressive Web App) avec cache avancé est envisagée pour une future version.`,
+        a: `Partiellement. L'interface, vos sélections et préférences sauvegardées localement sont accessibles hors ligne. En revanche, le chargement des recettes, les suggestions du Frigo et l'analyse des apports nécessitent une connexion internet pour interroger notre serveur. Une version PWA (Progressive Web App) avec cache avancé est envisagée pour une future version.`,
       },
       {
         q: 'Sur quels appareils VEGALIM est-il disponible ?',
@@ -229,7 +230,7 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'Pourquoi certaines recettes n\'ont pas d\'image ?',
-        a: `Les images des recettes sont chargées depuis des URLs externes. Si une image n'est pas disponible (lien rompu, hébergeur inaccessible), VEGALIM affiche un placeholder avec un emoji représentatif de la catégorie de plat. Nous travaillons à enrichir notre base d'images pour assurer un affichage complet.`,
+        a: `Les photos viennent de banques d'images libres (Wikimedia Commons, Openverse, Unsplash) ou des membres, et doivent montrer le bon plat sans viande ni poisson. Quand aucune photo libre ne convient, VEGALIM affiche un fond coloré avec un emoji de la catégorie de plat. Les auteurs et licences sont sur la page Crédits.`,
       },
       {
         q: 'Les données de mon navigateur sont-elles sécurisées ?',
@@ -237,7 +238,7 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'Comment signaler un bug ou suggérer une amélioration ?',
-        a: `Nous sommes à l'écoute ! Vous pouvez nous contacter via la page Profil, section "Feedback". Décrivez le bug (étapes pour le reproduire, navigateur utilisé, capture d'écran si possible) ou votre suggestion d'amélioration. Chaque retour est lu et pris en compte dans notre feuille de route produit.`,
+        a: `Nous sommes à l'écoute ! Écrivez à l'adresse indiquée dans les mentions légales (bouton « Nous écrire » en bas de cette page). Décrivez le bug (étapes pour le reproduire, navigateur utilisé, capture d'écran si possible) ou votre suggestion d'amélioration. Chaque retour est lu et pris en compte dans notre feuille de route produit.`,
       },
     ],
   },
@@ -449,12 +450,12 @@ export default function FAQPage() {
               <div className="faq-contact-icon">💬</div>
               <h3 className="faq-contact-title">Une question non répertoriée ?</h3>
               <p className="faq-contact-sub">
-                Notre équipe est disponible pour répondre à toutes vos questions sur VEGALIM, la nutrition ou les données.
+                Écrivez-nous pour toute question sur VEGALIM, les recettes ou vos données.
               </p>
               <div className="faq-contact-actions">
-                <button className="faq-contact-btn faq-contact-btn--primary" onClick={() => navigate('/profil')}>
-                  Contacter l'équipe
-                </button>
+                <a className="faq-contact-btn faq-contact-btn--primary" href={`mailto:${CONTACT}`}>
+                  Nous écrire
+                </a>
                 <button className="faq-contact-btn" onClick={() => navigate('/')}>
                   Explorer les recettes
                 </button>

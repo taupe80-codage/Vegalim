@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { ALLERGEN_NOTE } from '../legal';
 
 /**
  * RecipeLegend — Légende FAB générée depuis les constantes de filtres.
@@ -98,6 +99,7 @@ export default function RecipeLegend() {
                     </li>
                   ))}
                 </ul>
+                {section.title === 'Allergènes' && <p className="allergen-note">{ALLERGEN_NOTE}</p>}
               </div>
             ))}
           </div>

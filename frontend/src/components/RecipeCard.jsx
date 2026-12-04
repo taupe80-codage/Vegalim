@@ -310,10 +310,11 @@ const SUB_FILTER_BADGE_MAP = {
   low_calorie:        { id: 'low_calorie',  label: 'Léger',             symbol: '⚖️', cls: 'badge-health', nutriKey: 'calories',  unit: 'kcal',       healthKey: 'low_calorie' },
   low_sugar:          { id: 'low_sugar',    label: 'Faible sucre',      symbol: '🍬', cls: 'badge-health', nutriKey: null,        unit: null,         healthKey: null },
   low_sodium:         { id: 'low_sodium',   label: 'Faible sel',        symbol: '🧂', cls: 'badge-health', nutriKey: null,        unit: null,         healthKey: null },
-  // Énergie — recipe.nutrition.calories
-  energisant:         { id: 'energisant',   label: 'Énergisant',        symbol: '⚡', cls: 'badge-health', nutriKey: 'calories',  unit: 'kcal',       healthKey: null },
+  // Énergie — recipe.nutrition.calories. Libellés descriptifs : « énergisant »
+  // ou « énergie durable » seraient des allégations de santé (règl. CE 1924/2006).
+  energisant:         { id: 'energisant',   label: 'Copieux',           symbol: '⚡', cls: 'badge-health', nutriKey: 'calories',  unit: 'kcal',       healthKey: null },
   high_carb_complex:  { id: 'high_carb',    label: 'Glucides complexes',symbol: '🌾', cls: 'badge-health', nutriKey: 'carbs',     unit: 'g glucides', healthKey: null },
-  sustained_energy:   { id: 'sustained',    label: 'Énergie durable',   symbol: '⚡', cls: 'badge-health', nutriKey: 'calories',  unit: 'kcal',       healthKey: null },
+  sustained_energy:   { id: 'sustained',    label: 'Copieux et complet', symbol: '⚡', cls: 'badge-health', nutriKey: 'calories',  unit: 'kcal',       healthKey: null },
   // Glycémie : glucides rapides par portion (l'indice glycémique n'est pas dans les données)
   low_ig:             { id: 'diabetes',     label: 'Peu de glucides rapides', symbol: '🩸', cls: 'badge-health', nutriKey: null,  unit: null,         healthKey: 'low_ig' },
   moderate_ig:        { id: 'moderate_ig',  label: 'Glucides rapides modérés', symbol: '🩸', cls: 'badge-health', nutriKey: null, unit: null,         healthKey: null },

@@ -101,7 +101,7 @@ export function ConfidentialitePage() {
       <h2>2. Sans compte</h2>
       <p>
         Vos réglages restent dans le stockage local de votre navigateur : thème, filtres, contenu du frigo,
-        menus et budget de la semaine. <strong>Rien de cela n'est envoyé à nos serveurs.</strong> Vous
+        menus et budget de la semaine, profil et journal de la page Nutrition. <strong>Rien de cela n'est envoyé à nos serveurs.</strong> Vous
         l'effacez en vidant les données du site dans votre navigateur.
       </p>
       <p>
@@ -127,7 +127,7 @@ export function ConfidentialitePage() {
         <li><strong>Identification</strong> : adresse e-mail, mot de passe (jamais stocké en clair : seule une empreinte bcrypt est gardée), dates de création, de confirmation de l'adresse et de dernière connexion. Le prénom saisi à l'inscription n'est pas enregistré en base.</li>
         <li><strong>Profil</strong> : régime, budget, nombre de convives, ingrédients aimés ou évités.</li>
         <li><strong>Personnalisation</strong> : recettes aimées, écartées ou consultées, pour adapter les suggestions ; versions de recettes que vous avez modifiées et enregistrées.</li>
-        <li><strong>Contributions</strong> : recettes et photos proposées, avis et notes, réponses, signalements, corrections d'ingrédients (avec leur source). Elles sont publiées sous le pseudo que vous choisissez, jamais sous votre adresse.</li>
+        <li><strong>Contributions</strong> : recettes et photos proposées, avis et notes, réponses, signalements, corrections d'ingrédients (avec leur source), prix proposés pour la liste de courses. Elles sont publiées sous le pseudo que vous choisissez, jamais sous votre adresse.</li>
         <li><strong>Notifications et e-mails</strong> de suivi de vos contributions, désactivables.</li>
       </ul>
       <p>
@@ -171,10 +171,11 @@ export function ConfidentialitePage() {
         <li>Compte : tant que vous l'utilisez. <strong>Sans connexion pendant {INACTIVITE_ANS} ans</strong>, un e-mail vous prévient, puis le compte est supprimé 30 jours plus tard s'il n'a toujours pas servi.</li>
         <li>Recettes consultées : 180 jours. Les recettes que vous avez aimées ou écartées restent tant que le compte existe, puisqu'elles règlent vos suggestions.</li>
         <li>Notifications : 90 jours. Compteurs de requêtes des clés d'API : 2 jours.</li>
+        <li>Signalements de contenus : un an après la décision de la modération, puis effacés.</li>
         <li>Sauvegardes chiffrées de la base : 90 jours, puis effacées. Un compte supprimé disparaît donc des sauvegardes au plus tard 90 jours après.</li>
         <li>Version des conditions d'utilisation acceptée à l'inscription, et date : tant que le compte existe.</li>
         <li>Lien de confirmation de l'adresse : 48 heures. Lien de réinitialisation du mot de passe : 30 minutes. Chacun ne sert qu'une fois.</li>
-        <li>À la suppression du compte : profil, données de santé, historique, versions modifiées, avis, notifications, recettes proposées et photos non publiées sont effacés. <strong>Les photos déjà publiées restent en ligne sous leur pseudo</strong>, et les corrections d'ingrédients acceptées restent intégrées aux fiches, sans lien avec votre adresse.</li>
+        <li>À la suppression du compte : profil, données de santé, historique, versions modifiées, avis, notifications, recettes proposées et photos non publiées sont effacés. <strong>Les photos déjà publiées restent en ligne sous leur pseudo</strong>, les corrections d'ingrédients et les prix acceptés restent intégrés aux fiches, sans lien avec votre adresse, et vos signalements sont gardés sans votre adresse jusqu'à la fin de leur durée.</li>
       </ul>
 
       <h2>7. Cookies et stockage local</h2>

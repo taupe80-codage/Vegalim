@@ -194,6 +194,7 @@ def export_profile(user: dict = Depends(get_user)):
     # Recettes proposées (brouillons, envoyées, publiées) et avis donnés
     contributions, reviews, notifications = [], [], []
     account, history_items, photos, corrections, versions, reports = {}, [], [], [], [], []
+    prices = []
 
     def _iso(d):
         return d.isoformat() if d else None
@@ -203,6 +204,7 @@ def export_profile(user: dict = Depends(get_user)):
         from backend.db.models import (
             RecipeSubmission, RecipeReview, Notification, User, RecipeHistory,
             PhotoSubmission, IngredientCorrection, RecipeVersion, ContentReport,
+            PriceProposal,
         )
         with db_session() as db:
             u = db.get(User, email)
@@ -226,6 +228,11 @@ def export_profile(user: dict = Depends(get_user)):
                                     "proposed_value": c.proposed_value, "source_ref": c.source_ref,
                                     "comment": c.comment, "status": c.status,
                                     "created_at": _iso(c.created_at)})
+            for p in db.query(PriceProposal).filter(PriceProposal.user_email == email).all():
+                prices.append({"ingredient_key": p.ingredient_key, "package_label": p.package_label,
+                               "old_price": p.old_price, "new_price": p.new_price,
+                               "status": p.status, "moderator_note": p.moderator_note,
+                               "created_at": _iso(p.created_at)})
             for r in db.query(ContentReport).filter(ContentReport.user_email == email).all():
                 reports.append({"kind": r.kind, "recipe_id": r.recipe_id, "reason": r.reason,
                                 "details": r.details, "status": r.status, "decision": r.decision,
@@ -266,6 +273,7 @@ def export_profile(user: dict = Depends(get_user)):
         "contributions": contributions,
         "photos":       photos,
         "ingredient_corrections": corrections,
+        "price_proposals": prices,
         "recipe_versions": versions,
         "content_reports": reports,
         "reviews":      reviews,

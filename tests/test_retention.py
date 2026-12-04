@@ -46,3 +46,32 @@ def test_purge_historique_et_notifications(db):
     left = {(h.recipe_id, h.action) for h in db.query(RecipeHistory)}
     assert left == {("r2", "view"), ("r3", "like")}
     assert [n.title for n in db.query(Notification)] == ["récente"]
+
+
+def test_purge_liens_de_confirmation_expires(db):
+    """Lien de confirmation : 48 heures, annoncé dans la politique de confidentialité."""
+    from backend.db.models import EmailVerificationToken
+    now = datetime.now(timezone.utc)
+    db.add_all([
+        EmailVerificationToken(token_hash="a" * 64, email="a@exemple.com",
+                               expires_at=now - timedelta(hours=1)),
+        EmailVerificationToken(token_hash="b" * 64, email="a@exemple.com",
+                               expires_at=now + timedelta(hours=1)),
+    ])
+    db.commit()
+
+    counts = purge_expired_data(db)
+
+    assert counts["verify_tokens"] == 1
+    assert [t.token_hash for t in db.query(EmailVerificationToken)] == ["b" * 64]
+
+
+def test_suppression_du_compte_efface_l_historique_de_repli(tmp_path, monkeypatch):
+    """Le repli JSON de l'historique porte l'adresse dans son nom : il part avec le compte."""
+    import backend.engine.reco_engine.learning as learning
+    monkeypatch.setattr(learning, "_HISTORY_DIR", tmp_path)
+    fichier = tmp_path / "a_at_exemple_com.json"
+    fichier.write_text("{}", encoding="utf-8")
+    assert learning.delete_history_file("a@exemple.com") is True
+    assert not fichier.exists()
+    assert learning.delete_history_file("a@exemple.com") is False

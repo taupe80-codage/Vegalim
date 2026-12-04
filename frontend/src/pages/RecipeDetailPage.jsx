@@ -22,6 +22,7 @@ import { formatIngredientQty } from '../formatIngredientQty';
 import { RecipeReviews } from '../components/Reviews';
 import PhotoProposal from '../components/PhotoProposal';
 import ReportContent from '../components/ReportContent';
+import { ALLERGEN_NOTE } from '../legal';
 import RecipeCard, { RecipeVisual, getRecipeBadges, getCuisineColor, getRecipeImageUrl, computeNRFScore, computeAlimScore } from '../components/RecipeCard';
 import { addToRecentlyViewed } from '../useRecentlyViewed';
 import AddToPlanModal from '../components/AddToPlanModal';
@@ -892,6 +893,9 @@ export default function RecipeDetailPage({ onAuthClick }) {
                 : null;
             })()}
           </div>
+          {badges.some(b => b.id.endsWith('_free')) && (
+            <p className="allergen-note">{ALLERGEN_NOTE}</p>
+          )}
 
           {/* Stats durées + difficulté sur la même ligne */}
           <div className="detail-stats" style={{ marginTop: 20 }}>
