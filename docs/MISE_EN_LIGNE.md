@@ -66,7 +66,12 @@ Faire les étapes **dans l'ordre**. Les crochets `<…>` sont à remplacer.
      MALLOC_ARENA_MAX=2
      HSTS_TOUJOURS=1
      RATE_LIMIT_TRUSTED_HOPS=0
+     RATE_LIMIT_IP_HEADER=x-real-ip
      ```
+   - Les deux dernières lignes sont mesurées (2026-12-04) : le relais d'alwaysdata
+     (`alproxy`) laisse passer tel quel un X-Forwarded-For envoyé par le visiteur, mais
+     écrase `X-Real-IP` avec sa vraie adresse. Ne **jamais** mettre
+     `RATE_LIMIT_TRUSTED_HOPS=1` ici : chacun choisirait son adresse.
    - `vegalim.pages.dev` est l'adresse de test du site statique. Si Cloudflare en attribue
      une autre (nom déjà pris), mettre celle-là dans `CORS_ORIGINS` (le contrôle de l'étape 5
      l'affiche).
@@ -153,7 +158,8 @@ Dans cet ordre (sinon Cloudflare répond une erreur 522) :
    - lire la ligne `ratelimit.exceeded … xff=… peer=… cand=[…] hdrs=…` dans les
      journaux (`grep -rh "ratelimit.exceeded" ~/admin/logs/ | tail -3`) ;
    - si `xff` contient votre adresse en dernier, passer la variable à `1` et redémarrer le site ;
-   - si `xff=-` (cas d'alwaysdata le 2026-12-04 : `peer=::1`), chercher votre adresse
+   - si `xff=-` (cas d'alwaysdata le 2026-12-04 : `peer=::1`, réglé par
+     `RATE_LIMIT_IP_HEADER=x-real-ip`), chercher votre adresse
      dans `cand=[…]` et mettre le nom de cet en-tête dans `RATE_LIMIT_IP_HEADER`
      (par exemple `x-real-ip`), puis redémarrer ;
    - refaire l'essai en envoyant un faux en-tête : l'adresse `ip=` du journal doit

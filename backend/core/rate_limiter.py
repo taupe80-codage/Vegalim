@@ -166,7 +166,15 @@ def header_ip(request: Request, name: str) -> str | None:
 
 
 def client_ip(request: Request) -> str:
-    """Adresse retenue pour la limitation (voir l'en-tête du module)."""
+    """Adresse retenue pour la limitation (voir l'en-tête du module).
+    RATE_LIMIT_IP_HEADER passe AVANT X-Forwarded-For : chez alwaysdata, le relais
+    écrase X-Real-IP mais transmet tel quel un X-Forwarded-For fabriqué par le
+    client (mesuré le 2026-12-04) ; un TRUSTED_HOPS oublié ne doit pas l'emporter."""
+    name = _ip_header()
+    if name:
+        ip = header_ip(request, name)
+        if ip:
+            return ip
     hops = _trusted_hops()
     parts = forwarded_chain(request)
     if hops and parts:
@@ -177,11 +185,6 @@ def client_ip(request: Request) -> str:
             return str(ipaddress.ip_address(chosen))
         except ValueError:
             pass
-    name = _ip_header()
-    if name:
-        ip = header_ip(request, name)
-        if ip:
-            return ip
     return request.client.host if request.client else "unknown"
 
 

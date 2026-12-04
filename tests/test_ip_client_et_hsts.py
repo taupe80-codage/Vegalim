@@ -55,6 +55,14 @@ def test_en_tete_d_adresse_du_relais(monkeypatch, nom, valeur, attendu):
     assert rl.client_ip(_req_h({nom: valeur})) == attendu
 
 
+def test_en_tete_du_relais_avant_un_x_forwarded_for_fabrique(monkeypatch):
+    """Mesuré chez alwaysdata : X-Forwarded-For du client transmis tel quel, X-Real-IP écrasé."""
+    monkeypatch.setenv("RATE_LIMIT_TRUSTED_HOPS", "1")
+    monkeypatch.setenv("RATE_LIMIT_IP_HEADER", "x-real-ip")
+    req = _req_h({"x-forwarded-for": "7.7.7.7", "x-real-ip": "2a02:6ea0:7101:1a6:96ff:6fba:c7c6:58c"})
+    assert rl.client_ip(req) == "2a02:6ea0:7101:1a6:96ff:6fba:c7c6:58c"
+
+
 def test_en_tete_d_adresse_ignore_sans_reglage(monkeypatch):
     monkeypatch.delenv("RATE_LIMIT_IP_HEADER", raising=False)
     monkeypatch.setenv("RATE_LIMIT_TRUSTED_HOPS", "0")
