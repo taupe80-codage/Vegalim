@@ -29,8 +29,22 @@ export default function recipePhotos() {
     resolveId(id) { return id === ID ? RESOLVED : null },
     load(id) {
       if (id !== RESOLVED) return null
-      this.addWatchFile?.(DIR)
       return `export default new Set(${JSON.stringify(listRecipePhotos())});`
+    },
+    // Serveur de développement : une photo ajoutée ou retirée met la liste à
+    // jour. (Pas de this.addWatchFile(DIR) : en dev, Vite traite un fichier
+    // surveillé comme une dépendance importée, et l'import d'un dossier
+    // cassait le chargement de la page.)
+    configureServer(server) {
+      server.watcher.add(DIR)
+      const refresh = file => {
+        if (!file.startsWith(DIR) || !file.endsWith('.jpg')) return
+        const mod = server.moduleGraph.getModuleById(RESOLVED)
+        if (mod) server.moduleGraph.invalidateModule(mod)
+        server.ws.send({ type: 'full-reload' })
+      }
+      server.watcher.on('add', refresh)
+      server.watcher.on('unlink', refresh)
     },
   }
 }

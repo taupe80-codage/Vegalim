@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { planning as planningApi, getToken } from '../api';
 import { useToast } from '../ToastContext';
+import { euros } from '../formatIngredientQty';
 
 export default function PriceEditInline({ item, onSaved }) {
   const [open,    setOpen]    = useState(false);
@@ -80,7 +81,7 @@ export default function PriceEditInline({ item, onSaved }) {
   return (
     <span className="price-tag-wrap">
       <span className="shopping-price-tag">
-        {item.package_label} · {item.price_eur?.toFixed(2)} €
+        {item.package_label} · {euros(item.price_eur)} €
       </span>
       <button className="price-edit-btn" onClick={handleOpen} title="Corriger le prix">✏️</button>
     </span>

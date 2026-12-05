@@ -16,6 +16,7 @@ import { useToast } from '../ToastContext';
 import { formFromServer, toPayload } from '../contribution';
 import { ChecksPanel, IngredientPicker, RecipePreview, StatusBadge } from '../components/ContributionParts';
 import { StarDisplay } from '../components/Reviews';
+import { euros } from '../formatIngredientQty';
 
 const TABS = [
   { value: 'submitted',         label: 'À relire' },
@@ -382,8 +383,8 @@ function PriceModeration({ status, onChange }) {
               <strong>{p.ingredient_key}</strong> · {p.package_label}
               <span className="rv-date">({p.user_email || 'compte supprimé'}) · {new Date(p.created_at).toLocaleDateString('fr-FR')}</span>
             </div>
-            <p>{p.old_price.toFixed(2)} € → <strong>{p.new_price.toFixed(2)} €</strong>
-              {ratio && <span className="ct-muted"> (×{ratio.toFixed(2)})</span>}</p>
+            <p>{euros(p.old_price)} € → <strong>{euros(p.new_price)} €</strong>
+              {ratio && <span className="ct-muted"> (×{ratio.toFixed(2).replace('.', ',')})</span>}</p>
             {p.moderator_note && status !== 'submitted' && <p className="ct-muted">Note : {p.moderator_note}</p>}
             {status === 'submitted' && (
               <>

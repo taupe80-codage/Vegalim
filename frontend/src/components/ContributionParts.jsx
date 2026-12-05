@@ -13,6 +13,9 @@ import { contributions, apiUrl } from '../api';
 import { Link } from '../Router';
 import { ingredientLine, formatMinutes, STATUS_TONES, toPayload } from '../contribution';
 
+// Virgule décimale française (« 16,3 g »), comme le reste du site.
+const dec = v => String(v ?? '').replace('.', ',');
+
 // ── Statut ────────────────────────────────────────────────────────────────────
 
 export function StatusBadge({ status, label }) {
@@ -179,11 +182,11 @@ export function ChecksPanel({ analysis, loading, sections, onReplace, compact = 
       {n.calories > 0 && (
         <div className="ct-nutri" aria-label="Valeurs nutritionnelles par portion">
           <div><strong>{Math.round(n.calories)}</strong><span>kcal</span></div>
-          <div><strong>{n.protein}</strong><span>g protéines</span></div>
-          <div><strong>{n.carbs}</strong><span>g glucides</span></div>
-          <div><strong>{n.fat}</strong><span>g lipides</span></div>
-          <div><strong>{n.fiber}</strong><span>g fibres</span></div>
-          <div><strong>{n.salt}</strong><span>g sel</span></div>
+          <div><strong>{dec(n.protein)}</strong><span>g protéines</span></div>
+          <div><strong>{dec(n.carbs)}</strong><span>g glucides</span></div>
+          <div><strong>{dec(n.fat)}</strong><span>g lipides</span></div>
+          <div><strong>{dec(n.fiber)}</strong><span>g fibres</span></div>
+          <div><strong>{dec(n.salt)}</strong><span>g sel</span></div>
           <p className="ct-muted ct-nutri-note">par portion, calculé depuis les tables CIQUAL{analysis.unmatched.length ? ' — hors ingrédients non reconnus' : ''}</p>
         </div>
       )}

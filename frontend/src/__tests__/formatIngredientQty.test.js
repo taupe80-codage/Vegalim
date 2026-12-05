@@ -51,3 +51,13 @@ describe('formatQty', () => {
     expect(formatIngredientQty('soy_sauce', 22.5, 'ml', PHYS)).toBe('(1,5 c. à soupe)');
   });
 });
+
+describe('euros', () => {
+  it('écrit les montants avec la virgule française', async () => {
+    const { euros } = await import('../formatIngredientQty');
+    expect(euros(3.4)).toBe('3,40');
+    expect(euros(12)).toBe('12,00');
+    expect(euros(undefined)).toBe('');
+    expect(euros(null)).toBe('');
+  });
+});

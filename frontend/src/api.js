@@ -21,6 +21,34 @@ function authHeaders() {
 
 // ── Fetch de base ─────────────────────────────────────────────────────────────
 
+// Libellés des champs que FastAPI peut refuser à la validation (erreur 422).
+const FIELD_LABELS = {
+  email: 'Adresse e-mail', password: 'Mot de passe', new_password: 'Mot de passe',
+  name: 'Prénom', title: 'Titre', comment: 'Commentaire',
+};
+
+/**
+ * Message lisible tiré du « detail » d'une réponse d'erreur.
+ * Une erreur de validation (422) renvoie une liste d'objets, pas un texte :
+ * sans traduction, la fenêtre affichait « [object Object] » (mot de passe trop
+ * court, adresse mal formée…).
+ */
+export function errorMessage(detail, status) {
+  const fallback = `Erreur ${status}`;
+  if (typeof detail === 'string') return detail || fallback;
+  if (!Array.isArray(detail)) return fallback;
+  const msgs = detail.map(d => {
+    const field = Array.isArray(d?.loc) ? d.loc[d.loc.length - 1] : '';
+    const msg = String(d?.msg || '').replace(/^Value error,\s*/i, '');
+    if (field === 'email') return 'Adresse e-mail invalide.';
+    // Message rédigé en français par l'API (validateur maison) : tel quel.
+    if (d?.type === 'value_error' && msg) return msg;
+    const label = FIELD_LABELS[field];
+    return label ? `${label} : valeur refusée.` : '';
+  }).filter(Boolean);
+  return [...new Set(msgs)].join(' ') || 'Données refusées : vérifiez les champs du formulaire.';
+}
+
 async function request(method, path, body = null) {
   const opts = {
     method,
@@ -34,7 +62,7 @@ async function request(method, path, body = null) {
     let detail = `Erreur ${res.status}`;
     try {
       const err = await res.json();
-      detail = err.detail || detail;
+      detail = errorMessage(err?.detail, res.status);
     } catch { /* corps d'erreur non JSON : on garde « Erreur <status> » */ }
     throw new Error(detail);
   }
@@ -216,7 +244,7 @@ async function uploadRaw(path, file, method = 'PUT') {
   });
   if (!res.ok) {
     let detail = `Erreur ${res.status}`;
-    try { detail = (await res.json()).detail || detail; } catch { /* corps non JSON */ }
+    try { detail = errorMessage((await res.json())?.detail, res.status); } catch { /* corps non JSON */ }
     throw new Error(detail);
   }
   return res.json();

@@ -49,3 +49,34 @@ describe('api.js', () => {
     expect(store.alim_token).toBeUndefined();
   });
 });
+
+describe('errorMessage — erreurs de validation (422)', () => {
+  it('traduit une liste FastAPI au lieu d’afficher [object Object]', async () => {
+    const { errorMessage } = await import('../api');
+    expect(errorMessage([{ type: 'value_error', loc: ['body', 'email'], msg: 'value is not a valid email address' }], 422))
+      .toBe('Adresse e-mail invalide.');
+    expect(errorMessage([{ type: 'value_error', loc: ['body', 'password'], msg: 'Value error, Mot de passe trop court — minimum 8 caractères' }], 422))
+      .toBe('Mot de passe trop court — minimum 8 caractères');
+    expect(errorMessage([{ type: 'string_too_short', loc: ['body', 'name'], msg: 'String should have at least 1 character' }], 422))
+      .toBe('Prénom : valeur refusée.');
+    expect(errorMessage([{ type: 'missing', loc: ['body', 'x'] }], 422))
+      .toBe('Données refusées : vérifiez les champs du formulaire.');
+  });
+
+  it('garde un texte tel quel, et « Erreur <status> » sans détail', async () => {
+    const { errorMessage } = await import('../api');
+    expect(errorMessage('Email ou mot de passe incorrect', 401)).toBe('Email ou mot de passe incorrect');
+    expect(errorMessage(undefined, 500)).toBe('Erreur 500');
+  });
+
+  it('request() lève le message traduit', async () => {
+    stubLocalStorage();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false, status: 422,
+      json: async () => ({ detail: [{ type: 'value_error', loc: ['body', 'email'], msg: 'bad' }] }),
+    }));
+    const { auth } = await import('../api');
+    await expect(auth.forgotPassword('x@y')).rejects.toThrow('Adresse e-mail invalide.');
+    vi.unstubAllGlobals();
+  });
+});

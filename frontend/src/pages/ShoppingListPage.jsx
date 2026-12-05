@@ -15,6 +15,7 @@ import { planning as planningApi, recipes as recipesApi } from '../api';
 import { navigate } from '../Router';
 import PriceEditInline from '../components/PriceEditInline';
 import { planToShoppingFormat } from '../planShopping';
+import { euros } from '../formatIngredientQty';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -237,7 +238,7 @@ function ShoppingResult({ shopping, checked, fridgeIds, fridgeQtys, fridgeSuffic
       lines.push('\n🗄️ Placard (à vérifier)');
       for (const item of pantryToBuy) {
         const qty   = item.qty_str || '';
-        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${item.price_eur?.toFixed(2)} €]` : '';
+        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${euros(item.price_eur)} €]` : '';
         lines.push(`  ☐ ${item.name_fr || item.ingredient.replace(/_/g, ' ')}${qty ? ' — ' + qty : ''}${price}`);
       }
     }
@@ -245,14 +246,14 @@ function ShoppingResult({ shopping, checked, fridgeIds, fridgeQtys, fridgeSuffic
       lines.push(`\n${CAT_ICONS[cat.toLowerCase()] || '📦'} ${cat}`);
       for (const item of catItems) {
         const qty   = item.netQtyStr || (item.occurrences > 1 ? `×${item.occurrences}` : '');
-        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${item.price_eur?.toFixed(2)} €]` : '';
+        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${euros(item.price_eur)} €]` : '';
         lines.push(`  ☐ ${item.name_fr || item.ingredient.replace(/_/g, ' ')}${qty ? ' — ' + qty : ''}${price}`);
       }
     }
     const totalCost = [...netItems, ...pantryItems.filter(i =>
       !checked.has(i.ingredient) && !fridgeSufficient.has(i.ingredient))
     ].reduce((s, i) => s + (i.price_eur || 0), 0);
-    if (totalCost > 0) lines.push(`\n💶 Total estimé : ~${totalCost.toFixed(2)} €`);
+    if (totalCost > 0) lines.push(`\n💶 Total estimé : ~${euros(totalCost)} €`);
     if (nFridge > 0) lines.push('◈ Quantités du frigo déjà déduites.');
     return lines.join('\n');
   }
@@ -279,7 +280,7 @@ function ShoppingResult({ shopping, checked, fridgeIds, fridgeQtys, fridgeSuffic
           <div className="shopping-stat"><span className="shopping-stat-val">{total}</span><span className="shopping-stat-lbl">articles</span></div>
           <div className="shopping-stat shopping-stat--done"><span className="shopping-stat-val">{done}/{total}</span><span className="shopping-stat-lbl">obtenus</span></div>
           {nFridge > 0 && <div className="shopping-stat shopping-stat--frigo"><span className="shopping-stat-val">{nFridge}</span><span className="shopping-stat-lbl">◈ frigo</span></div>}
-          {estimated_cost > 0 && <div className="shopping-stat shopping-stat--cost"><span className="shopping-stat-val">{nUnknown > 0 ? '≥ ' : '~'}{estimated_cost.toFixed(2)} €</span><span className="shopping-stat-lbl">{nUnknown > 0 ? 'estimé, incomplet' : 'estimé'}</span></div>}
+          {estimated_cost > 0 && <div className="shopping-stat shopping-stat--cost"><span className="shopping-stat-val">{nUnknown > 0 ? '≥ ' : '~'}{euros(estimated_cost)} €</span><span className="shopping-stat-lbl">{nUnknown > 0 ? 'estimé, incomplet' : 'estimé'}</span></div>}
           {nUnknown > 0 && <div className="shopping-stat shopping-stat--warn" title={`${nUnknown} ingrédient(s) sans prix`}><span className="shopping-stat-val">⚠ {nUnknown}</span><span className="shopping-stat-lbl">prix inconnus</span></div>}
         </div>
         <div className="shopping-progress-wrap">
@@ -385,7 +386,7 @@ function ShoppingResult({ shopping, checked, fridgeIds, fridgeQtys, fridgeSuffic
                   <span className="shopping-print-item-check">☐</span>
                   <span className="shopping-print-item-name">{item.name_fr || item.ingredient.replace(/_/g, ' ')}</span>
                   <span className="shopping-print-item-qty">{item.qty_str || ''}</span>
-                  {!item.price_unknown && item.package_label && <span className="shopping-print-item-price">{item.package_label} · {item.price_eur?.toFixed(2)} €</span>}
+                  {!item.price_unknown && item.package_label && <span className="shopping-print-item-price">{item.package_label} · {euros(item.price_eur)} €</span>}
                 </li>
               ))}
             </ul>
@@ -400,13 +401,13 @@ function ShoppingResult({ shopping, checked, fridgeIds, fridgeQtys, fridgeSuffic
                   <span className="shopping-print-item-check">☐</span>
                   <span className="shopping-print-item-name">{item.name_fr || item.ingredient.replace(/_/g, ' ')}</span>
                   <span className="shopping-print-item-qty">{item.netQtyStr || (item.occurrences > 1 ? `×${item.occurrences}` : '')}</span>
-                  {!item.price_unknown && item.package_label && <span className="shopping-print-item-price">{item.package_label} · {item.price_eur?.toFixed(2)} €</span>}
+                  {!item.price_unknown && item.package_label && <span className="shopping-print-item-price">{item.package_label} · {euros(item.price_eur)} €</span>}
                 </li>
               ))}
             </ul>
           </div>
         ))}
-        {estimated_cost > 0 && <p className="shopping-print-total">💶 Total estimé : {nUnknown > 0 ? `au moins ${estimated_cost.toFixed(2)} € (${nUnknown} article${nUnknown > 1 ? 's' : ''} sans prix)` : `~${estimated_cost.toFixed(2)} €`}</p>}
+        {estimated_cost > 0 && <p className="shopping-print-total">💶 Total estimé : {nUnknown > 0 ? `au moins ${euros(estimated_cost)} € (${nUnknown} article${nUnknown > 1 ? 's' : ''} sans prix)` : `~${euros(estimated_cost)} €`}</p>}
         {nFridge > 0 && <p className="shopping-print-frigo-note">◈ Quantités déjà disponibles dans votre frigo déduites.</p>}
       </div>
     </div>

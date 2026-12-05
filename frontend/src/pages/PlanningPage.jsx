@@ -34,6 +34,7 @@ import {
 import { planToShoppingFormat } from '../planShopping';
 import { navigate } from '../Router';
 import { compareText } from '../carbonText';
+import { euros } from '../formatIngredientQty';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -702,7 +703,7 @@ function ShoppingView({shopping, checked, fridgeIds, fridgeQtys, fridgeSufficien
       lines.push('\n🗄️ Placard (à vérifier)');
       for (const item of pantryToBuy) {
         const qty = item.qty_str || '';
-        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${item.price_eur?.toFixed(2)} €]` : '';
+        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${euros(item.price_eur)} €]` : '';
         lines.push(`  ☐ ${item.name_fr||item.ingredient.replace(/_/g,' ')}${qty?' — '+qty:''}${price}`);
       }
     }
@@ -710,12 +711,12 @@ function ShoppingView({shopping, checked, fridgeIds, fridgeQtys, fridgeSufficien
       lines.push(`\n${CAT_ICONS[cat.toLowerCase()]||'📦'} ${cat}`);
       for (const item of catItems) {
         const qty   = item.netQtyStr || (item.occurrences>1?`×${item.occurrences}`:'');
-        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${item.price_eur?.toFixed(2)} €]` : '';
+        const price = !item.price_unknown && item.package_label ? ` [${item.package_label} · ${euros(item.price_eur)} €]` : '';
         lines.push(`  ☐ ${item.name_fr||item.ingredient.replace(/_/g,' ')}${qty?' — '+qty:''}${price}`);
       }
     }
     const total_cost = netItems.reduce((s,i) => s + (i.price_eur||0), 0) + pantryToBuy.reduce((s,i) => s + (i.price_eur||0), 0);
-    if (total_cost > 0) lines.push(`\n💶 Total estimé : ~${total_cost.toFixed(2)} €`);
+    if (total_cost > 0) lines.push(`\n💶 Total estimé : ~${euros(total_cost)} €`);
     if (nFridge>0) lines.push('◈ Quantités du frigo déjà déduites.');
     return lines.join('\n');
   }
@@ -747,7 +748,7 @@ function ShoppingView({shopping, checked, fridgeIds, fridgeQtys, fridgeSufficien
           <div className="shopping-stat"><span className="shopping-stat-val">{total}</span><span className="shopping-stat-lbl">articles</span></div>
           <div className="shopping-stat shopping-stat--done"><span className="shopping-stat-val">{done}/{total}</span><span className="shopping-stat-lbl">obtenus</span></div>
           {nFridge>0&&<div className="shopping-stat shopping-stat--frigo"><span className="shopping-stat-val">{nFridge}</span><span className="shopping-stat-lbl">◈ frigo</span></div>}
-          {estimated_cost>0&&<div className="shopping-stat shopping-stat--cost"><span className="shopping-stat-val">{nUnknown>0?'≥ ':'~'}{estimated_cost.toFixed(2)} €</span><span className="shopping-stat-lbl">{nUnknown>0?'estimé, incomplet':'estimé'}</span></div>}
+          {estimated_cost>0&&<div className="shopping-stat shopping-stat--cost"><span className="shopping-stat-val">{nUnknown>0?'≥ ':'~'}{euros(estimated_cost)} €</span><span className="shopping-stat-lbl">{nUnknown>0?'estimé, incomplet':'estimé'}</span></div>}
           {nUnknown>0&&<div className="shopping-stat shopping-stat--warn" title={`${nUnknown} ingrédient(s) sans prix dans le catalogue`}><span className="shopping-stat-val">⚠ {nUnknown}</span><span className="shopping-stat-lbl">prix inconnus</span></div>}
         </div>
         <div className="shopping-progress-wrap">

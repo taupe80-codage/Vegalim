@@ -85,6 +85,12 @@ function fmt(n) {
  * Quantité affichée : une décimale sous 10 (virgule à la française, « 3,8 »),
  * entier au-delà. Même règle que les quantités recalculées dans les étapes.
  */
+/** Montant en euros avec la virgule française : 3.4 → « 3,40 » (vide si absent). */
+export function euros(v) {
+  const n = Number(v);
+  return v == null || Number.isNaN(n) ? '' : n.toFixed(2).replace('.', ',');
+}
+
 export function formatQty(q) {
   if (q < 10 && q % 1 !== 0) {
     const s = q.toFixed(1);
