@@ -422,17 +422,21 @@ def platform_stats():
     }
 
 
-@app.get("/legal/cgu", tags=["Légal"])
-def get_cgu():
+@app.get("/legal/cgu", tags=["Légal"], status_code=307)
+def get_cgu(request: Request):
     """
-    Conditions Générales d'Utilisation et Politique de Confidentialité.
-    **Public** — requis pour la conformité RGPD avant inscription.
+    Conditions d'utilisation : redirige vers la page du site (#/conditions).
+    **Public.**
+
+    Les textes en vigueur sont dans l'application (frontend/src/pages/LegalPages.jsx),
+    leur version dans backend/core/legal.py. Cette route lisait un ancien
+    docs/CGU.md introuvable et répondait « CGU non disponible ».
     """
-    from pathlib import Path as _P
-    cgu_path = _P(__file__).resolve().parent.parent.parent / "docs" / "CGU.md"
-    if cgu_path.exists():
-        return {"content": cgu_path.read_text(encoding="utf-8"), "format": "markdown"}
-    return {"content": "CGU non disponible.", "format": "text"}
+    from fastapi.responses import RedirectResponse
+    from backend.core.legal import TERMS_VERSION
+    from backend.services.seo_pages import base_url
+    url = f"{base_url(str(request.base_url))}/ui/#/conditions"
+    return RedirectResponse(url, status_code=307, headers={"X-Terms-Version": TERMS_VERSION})
 
 
 @app.api_route("/healthz", methods=["GET", "HEAD"], tags=["Santé"])

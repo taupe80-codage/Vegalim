@@ -49,3 +49,16 @@ def test_compte_ancien_accepte_les_conditions_en_vigueur(env, monkeypatch):  # n
     assert me["terms_accepted"] is True and me["terms_version"] == TERMS_VERSION
     with Session() as db:
         assert db.get(User, USERS[0]).terms_accepted_at is not None
+
+
+def test_legal_cgu_redirige_vers_les_conditions_du_site(monkeypatch):
+    """Ancienne route : renvoyait « CGU non disponible » (docs/CGU.md absent)."""
+    c = TestClient(app)
+    monkeypatch.setenv("APP_BASE_URL", "https://recettes.exemple.fr/ui")
+    res = c.get("/legal/cgu", follow_redirects=False)
+    assert res.status_code == 307
+    assert res.headers["location"] == "https://recettes.exemple.fr/ui/#/conditions"
+    assert res.headers["x-terms-version"] == TERMS_VERSION
+    monkeypatch.delenv("APP_BASE_URL")
+    res = c.get("/legal/cgu", follow_redirects=False)
+    assert res.headers["location"] == "http://testserver/ui/#/conditions"
