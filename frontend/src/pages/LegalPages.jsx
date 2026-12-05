@@ -101,7 +101,9 @@ export function ConfidentialitePage() {
       <h2>2. Sans compte</h2>
       <p>
         Vos réglages restent dans le stockage local de votre navigateur : thème, filtres, contenu du frigo,
-        menus et budget de la semaine, profil et journal de la page Nutrition. <strong>Rien de cela n'est envoyé à nos serveurs.</strong> Vous
+        menus, budget et liste de courses de la semaine, sexe et signe astrologique choisis dans le profil,
+        profil et journal de la page Nutrition, brouillon d'une recette que vous proposez. <strong>Rien de cela n'est envoyé à nos serveurs</strong> (sauf
+        la recette, quand vous l'envoyez). Vous
         l'effacez en vidant les données du site dans votre navigateur.
       </p>
       <p>

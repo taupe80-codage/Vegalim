@@ -63,3 +63,25 @@ def test_route_scope_chemin_generique(client):
 
     client.get("/r/42")
     assert seen["scope"] == "GET /r/{x}"
+
+
+def test_adresse_oubliee_apres_sa_fenetre(monkeypatch):
+    """Politique de confidentialité : l'IP est gardée en mémoire une heure au plus.
+    Avant le 2026-12-05, une adresse qui ne revenait pas restait jusqu'au redémarrage."""
+    monkeypatch.setattr(rate_limiter, "_store", rate_limiter.defaultdict(list))
+    monkeypatch.setattr(rate_limiter, "_fenetres", {})
+    monkeypatch.setattr(rate_limiter, "_dernier_balayage", 0.0)
+    horloge = [10_000.0]
+    monkeypatch.setattr(rate_limiter.time, "monotonic", lambda: horloge[0])
+
+    rate_limiter._check_memory("POST /auth/register|203.0.113.7", 5, 3600)
+    rate_limiter._check_memory("GET /recettes|198.51.100.2", 60, 60)
+    horloge[0] += 120                                   # la fenêtre d'une minute est passée
+    rate_limiter._check_memory("GET /recettes|192.0.2.1", 60, 60)
+    assert "GET /recettes|198.51.100.2" not in rate_limiter._store
+    assert "POST /auth/register|203.0.113.7" in rate_limiter._store   # fenêtre d'une heure en cours
+
+    horloge[0] += 3600                                  # une heure plus tard
+    rate_limiter._check_memory("GET /recettes|192.0.2.1", 60, 60)
+    assert set(rate_limiter._store) == {"GET /recettes|192.0.2.1"}
+    assert set(rate_limiter._fenetres) == {"GET /recettes|192.0.2.1"}

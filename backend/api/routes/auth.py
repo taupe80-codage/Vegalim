@@ -21,7 +21,7 @@ from backend.services.user_service    import create_user, authenticate, delete_u
 from backend.services.profile_service import delete_profile
 from backend.core.jwt_handler   import create_token
 from backend.core.auth_deps     import get_user
-from backend.core.rate_limiter  import check_rate_limit
+from backend.core.rate_limiter  import check_rate_limit, client_ip
 from backend.core.validators    import AdresseDejaInscrite, normalize_email
 from backend.db.session         import get_db
 from sqlalchemy.orm              import Session
@@ -200,8 +200,10 @@ def register(credentials: RegisterRequest, request: Request, background: Backgro
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                             detail="VEGALIM est réservé aux personnes de 15 ans et plus : cochez la case "
                                    "pour confirmer votre âge et accepter les conditions d'utilisation.")
-    if not _verify_turnstile(credentials.turnstile_token,
-                             request.client.host if request.client else None):
+    # Adresse du visiteur, pas celle du relais d'alwaysdata (::1) : même règle
+    # que la limitation des tentatives.
+    ip = client_ip(request)
+    if not _verify_turnstile(credentials.turnstile_token, None if ip == "unknown" else ip):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                             detail="Vérification anti-robot échouée : rechargez la page et réessayez.")
     from backend.core.legal import TERMS_VERSION

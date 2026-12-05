@@ -4,11 +4,19 @@ rate_limiter.py — Rate limiting IP-based, Redis-aware.
 Modes :
   1. Redis (recommandé en production multi-process)
      Activé si REDIS_URL est défini dans l'environnement.
-     Clé Redis : "rl:{route}|{ip}:{window_start}" avec TTL = 2 × window_seconds.
+     Clé Redis : "rl:{route}|{ip}:{window_start}" avec TTL = window_seconds.
 
   2. Mémoire (développement / serveur mono-process)
      Fallback automatique si Redis est indisponible.
      ⚠️  Inefficace avec plusieurs workers Uvicorn (limite ×N workers).
+     C'est le mode de la production (alwaysdata, un seul processus, sans Redis).
+
+Durée de conservation des adresses IP (politique de confidentialité : « une
+heure au plus, puis oubliée ») : la plus longue fenêtre est d'une heure. En
+mémoire, un compteur est supprimé dès que sa fenêtre est passée depuis la
+dernière requête (_balayer, au plus une fois par minute) ; avant le 2026-12-05,
+une adresse qui ne revenait pas restait jusqu'au redémarrage. En Redis, la clé
+expire à la fin de sa fenêtre.
 
 Usage dans les routes :
     check_rate_limit(request, limit=60, window_seconds=60)
@@ -45,6 +53,7 @@ import ipaddress
 import logging
 import math
 import os
+import threading
 import time
 from collections import defaultdict
 
@@ -91,7 +100,8 @@ def _check_redis(bucket: str, limit: int, window_seconds: int) -> None:
     key = f"rl:{bucket}:{window_start}"
     count = r.incr(key)
     if count == 1:
-        r.expire(key, window_seconds * 2)  # TTL 2× pour chevaucher les fenêtres
+        # Fenêtre fixe : la clé ne sert plus après window_start + window_seconds.
+        r.expire(key, window_seconds)
     if count > limit:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -103,19 +113,40 @@ def _check_redis(bucket: str, limit: int, window_seconds: int) -> None:
 # ── Backend mémoire (fallback) ────────────────────────────────────────────────
 
 _store: dict[str, list[float]] = defaultdict(list)
+_fenetres: dict[str, int] = {}          # compteur → durée de sa fenêtre (s)
+_verrou = threading.Lock()              # routes synchrones : plusieurs threads
+_dernier_balayage = 0.0
+BALAYAGE_SECONDES = 60
+
+
+def _balayer(now: float) -> None:
+    """Oublie les compteurs (donc les adresses IP) dont la fenêtre est passée
+    depuis leur dernière requête. Appelé sous _verrou."""
+    global _dernier_balayage
+    if now - _dernier_balayage < BALAYAGE_SECONDES:
+        return
+    _dernier_balayage = now
+    for bucket in list(_store):
+        horodatages = _store[bucket]
+        if not horodatages or now - horodatages[-1] >= _fenetres.get(bucket, 0):
+            del _store[bucket]
+            _fenetres.pop(bucket, None)
 
 
 def _check_memory(bucket: str, limit: int, window_seconds: int) -> None:
     """Rate limiting en mémoire (sliding window)."""
     now = time.monotonic()
-    _store[bucket] = [t for t in _store[bucket] if now - t < window_seconds]
-    if len(_store[bucket]) >= limit:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Trop de tentatives. Réessayez dans {window_seconds} secondes.",
-            headers={"Retry-After": str(window_seconds)},
-        )
-    _store[bucket].append(now)
+    with _verrou:
+        _balayer(now)
+        _fenetres[bucket] = max(_fenetres.get(bucket, 0), window_seconds)
+        _store[bucket] = [t for t in _store[bucket] if now - t < window_seconds]
+        if len(_store[bucket]) >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Trop de tentatives. Réessayez dans {window_seconds} secondes.",
+                headers={"Retry-After": str(window_seconds)},
+            )
+        _store[bucket].append(now)
 
 
 # ── Adresse du client ─────────────────────────────────────────────────────────
