@@ -295,12 +295,15 @@ def login(credentials: UserCredentials, request: Request):
 def me(user: dict = Depends(get_user), db: Session = Depends(get_db)):
     """Retourne les informations de l'utilisateur connecté depuis son token JWT."""
     from backend.api.routes.contributions import is_moderator
-    from backend.core.auth_deps import accepted_terms_version, email_verified
+    from backend.core.auth_deps import accepted_terms_version, account_plan, email_verified, is_premium
     from backend.core.legal import TERMS_VERSION
     terms = accepted_terms_version(user.get("email"), db)
     return {"email": user.get("email"), "name": user.get("name", ""),
             "email_verified": email_verified(user.get("email"), db),
             "is_moderator": is_moderator(user.get("email"), db),
+            # Plan du compte : le site masque ou propose les fonctions Premium
+            "plan": account_plan(user.get("email"), db),
+            "is_premium": is_premium(user.get("email"), db),
             # Comptes créés avant la case d'acceptation, ou conditions modifiées
             # depuis : l'appli demande d'accepter la version en vigueur.
             "terms_version": terms, "terms_current": TERMS_VERSION,

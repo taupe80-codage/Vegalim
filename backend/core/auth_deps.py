@@ -6,6 +6,7 @@ deps.py contient uniquement les helpers non-auth (get_db, etc.).
 
 Niveaux d'accès :
     get_user()           → JWT obligatoire  (plan free+)
+    get_premium_user()   → JWT + compte Premium (402 sinon)
     get_optional_user()  → JWT optionnel    (public avec personnalisation si connecté)
     require_api_key()    → API key B2B      (plan starter+)
     require_admin()      → API key + email dans ADMIN_EMAILS (routes /admin)
@@ -181,6 +182,50 @@ def get_verified_user(user: dict = Depends(get_user), db: Session = Depends(get_
     return user
 
 
+# ── Compte Premium (site grand public) ────────────────────────────────────────
+#
+# Trois niveaux (décision du 2026-12-05) :
+#   sans compte     → accueil, recherche, fiches recettes et ingrédients ;
+#   compte gratuit  → + profil, favoris, Mon frigo, avis et propositions ;
+#   compte Premium  → tout le reste (planning, courses, nutrition, cycle,
+#                     version vegan, versions modifiées, recommandations…).
+# Le paiement n'est pas encore branché : le plan s'active à la main
+# (backend/scripts/set_plan.py). Les modérateurs ont tout, pour relire le site.
+
+PREMIUM_PLANS = frozenset({"premium", "famille"})
+PREMIUM_DETAIL = "Fonction réservée au compte Premium."
+
+
+def account_plan(email: str | None, db: Session) -> str:
+    """Plan du compte (« free » par défaut, ou si le compte est introuvable)."""
+    from backend.core.validators import normalize_email
+    from backend.db.models import User
+    if not email:
+        return "free"
+    row = db.query(User.plan).filter(User.email == normalize_email(email)).first()
+    return (row[0] if row and row[0] else "free")
+
+
+def is_premium(email: str | None, db: Session) -> bool:
+    """Le compte a-t-il accès aux fonctions Premium ?"""
+    if account_plan(email, db) in PREMIUM_PLANS:
+        return True
+    from backend.api.routes.contributions import is_moderator
+    return is_moderator(email, db)
+
+
+def get_premium_user(user: dict = Depends(get_user), db: Session = Depends(get_db)) -> dict:
+    """
+    Comme get_user, mais refuse (402) un compte sans Premium.
+
+    402 plutôt que 403 : le site distingue « pas le droit » de « fonction
+    payante » et propose alors la page Premium au lieu d'un message d'erreur.
+    """
+    if not is_premium(user.get("email"), db):
+        raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=PREMIUM_DETAIL)
+    return user
+
+
 # ── Feature gate (plan payant) ────────────────────────────────────────────────
 
 def require_feature(feature: str):
@@ -221,6 +266,8 @@ class APIUser:
 __all__ = [
     "get_user",
     "get_optional_user",
+    "get_premium_user",
+    "is_premium",
     "require_api_key",
     "require_feature",
     "APIUser",

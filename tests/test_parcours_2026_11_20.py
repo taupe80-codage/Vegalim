@@ -85,8 +85,14 @@ def test_noms_courants_du_frigo(nom, attendu, exclu):
 
 def _suggest(fridge):
     from backend.api.main import app
-    return TestClient(app).post("/frigo/suggestions",
-                                json={"ingredients": fridge, "max_missing": 3, "limit": 10}).json()["results"]
+    from backend.core.auth_deps import get_user
+    # Mon frigo demande un compte (gratuit) depuis le 2026-12-05
+    app.dependency_overrides[get_user] = lambda: {"email": "membre@exemple.com"}
+    try:
+        return TestClient(app).post("/frigo/suggestions",
+                                    json={"ingredients": fridge, "max_missing": 3, "limit": 10}).json()["results"]
+    finally:
+        app.dependency_overrides.pop(get_user, None)
 
 
 def test_frigo_privilegie_les_recettes_qui_l_utilisent():

@@ -111,7 +111,9 @@ export function ConfidentialitePage() {
         par défaut, le navigateur les oublie quand vous fermez l'onglet. Elles ne restent sur l'appareil
         que si vous cochez « Mémoriser sur cet appareil » dans votre profil, où un bouton les efface.
         Pour afficher les recettes adaptées, la phase choisie (ou « ménopause ») est envoyée au serveur
-        dans le corps de la requête, sans identifiant de compte : elle sert au calcul puis est oubliée.
+        dans le corps de la requête. La page Cycle étant réservée au compte Premium, la requête porte
+        votre jeton de connexion, qui sert seulement à vérifier cet accès : la phase n'est pas associée
+        à votre compte, elle sert au calcul puis est oubliée.
         Elle n'est ni enregistrée en base ni inscrite dans les journaux, qui ne gardent que l'adresse
         de la page appelée.
       </p>

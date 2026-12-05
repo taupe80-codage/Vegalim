@@ -98,8 +98,10 @@ def test_admin_email_autorise_accepte(client, monkeypatch):
 
 # ── Authentification ──────────────────────────────────────────────────────────
 
+@pytest.mark.verrous   # sans le Premium par défaut des tests (conftest.py)
 @pytest.mark.parametrize("method,path", [
     ("GET", "/profil/"), ("GET", "/auth/me"), ("POST", "/recettes/recommend"),
+    ("POST", "/frigo/suggestions"), ("GET", "/planning/mealplan"),
 ])
 def test_entete_absent_renvoie_401(client, method, path):
     assert client.request(method, path, json={}).status_code == 401

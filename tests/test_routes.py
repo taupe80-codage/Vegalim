@@ -78,7 +78,6 @@ def test_routes_public_no_auth():
         ("recipes.py",     "get_recette"),
         ("ingredients.py", "list_ingredients"),
         ("ingredients.py", "get_ingredient"),
-        ("planning.py",    "seasonal"),
     ]
     for fname, fn_name in public_routes:
         src = Path(f"backend/api/routes/{fname}").read_text(encoding="utf-8")
@@ -93,8 +92,6 @@ def test_routes_optional_auth():
     import re
     optional_routes = [
         ("recipes.py",     "recherche"),
-        ("frigo.py",       "fridge_suggestions"),
-        
         ("ingredients.py", "search_ingredients"),
     ]
     for fname, fn_name in optional_routes:
@@ -106,11 +103,13 @@ def test_routes_optional_auth():
             f"{fname}.{fn_name}: devrait utiliser get_optional_user"
 
 def test_routes_jwt_protected():
-    """Routes premium ont Depends(get_user) obligatoire."""
+    """Routes à compte : Depends(get_user), ou get_premium_user pour le Premium
+    (tests/test_comptes_premium.py vérifie les réponses 401 / 402)."""
     import re
     jwt_routes = [
         ("recipes.py",  "recommend_pipeline"),
         ("frigo.py",    "missing_ingredients"),
+        ("frigo.py",    "fridge_suggestions"),
         ("auth.py",     "delete_account"),
     ]
     for fname, fn_name in jwt_routes:
@@ -118,7 +117,7 @@ def test_routes_jwt_protected():
         m = re.search(rf"def {fn_name}\(.*?\):", src, re.DOTALL)
         assert m, f"{fname}: def {fn_name} introuvable"
         sig = m.group(0)
-        assert "get_user" in sig, \
+        assert "Depends(get_user)" in sig or "Depends(get_premium_user)" in sig, \
             f"{fname}.{fn_name}: route JWT sans Depends(get_user)"
 
 def test_router_includes_all_modules():

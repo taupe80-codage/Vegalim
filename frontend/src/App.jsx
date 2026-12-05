@@ -38,6 +38,9 @@ import MyRecipesPage     from './pages/MyRecipesPage';
 import ModerationPage    from './pages/ModerationPage';
 import NotificationsPage from './pages/NotificationsPage';
 import SurPlacePage from './pages/SurPlacePage';
+import PremiumPage from './pages/PremiumPage';
+import AccessGate from './components/AccessGate';
+import { canAccess, levelOf, pageAccess } from './access';
 import { Link }          from './Router';
 import './index.css';
 
@@ -45,6 +48,18 @@ import './index.css';
 
 function PageDispatcher({ onAuthClick }) {
   const { page } = useRouter();
+  const { user, loading } = useAuth();
+
+  // Sans compte : accueil, recherche et fiches ; compte gratuit : profil,
+  // favoris, frigo, contributions ; le reste est Premium (access.js).
+  const required = pageAccess(page);
+  if (required !== 'public') {
+    if (loading) return null;                 // jeton en cours de vérification
+    const level = levelOf(user);
+    if (!canAccess(required, level)) {
+      return <AccessGate required={required} level={level} onAuthClick={onAuthClick} />;
+    }
+  }
 
   switch (page) {
     case 'home':      return <HomePage />;
@@ -70,6 +85,7 @@ function PageDispatcher({ onAuthClick }) {
     case 'my-recipes':  return <MyRecipesPage onAuthClick={onAuthClick} />;
     case 'moderation':  return <ModerationPage onAuthClick={onAuthClick} />;
     case 'notifications': return <NotificationsPage onAuthClick={onAuthClick} />;
+    case 'premium':     return <PremiumPage onAuthClick={onAuthClick} />;
     default:          return <HomePage />;
   }
 }
@@ -90,6 +106,16 @@ function AppInner() {
   });
   const { refreshUser } = useAuth();
   const toast = useToast();
+
+  // Action réservée aux comptes (favoris…) : message puis fenêtre de connexion
+  useEffect(() => {
+    const onAuthRequired = (e) => {
+      if (e.detail) toast(e.detail, 'info');
+      setShowAuth(true);
+    };
+    window.addEventListener('alim:auth-required', onAuthRequired);
+    return () => window.removeEventListener('alim:auth-required', onAuthRequired);
+  }, [toast]);
 
   // Les jetons ne restent pas dans l'adresse (historique, partage d'écran)
   useEffect(() => {
@@ -137,6 +163,8 @@ function AppInner() {
         <Link to="/confidentialite" className="app-footer-link">Confidentialité</Link>
         <span aria-hidden="true">·</span>
         <Link to="/conditions" className="app-footer-link">Conditions</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/premium" className="app-footer-link">Formules</Link>
         <span aria-hidden="true">·</span>
         <Link to="/proposer" className="app-footer-link">Proposer une recette</Link>
         <span aria-hidden="true">·</span>

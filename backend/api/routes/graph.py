@@ -14,7 +14,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.core.auth_deps import get_user, get_optional_user
+from backend.core.auth_deps import get_premium_user
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +27,8 @@ class GraphAnalyzeRequest(BaseModel):
 
 
 @router.get("/graph/ingredient/{name}")
-def graph_ingredient(name: str, user: dict = Depends(get_user)):
-    """Propriétés d'un ingrédient depuis le graphe. **Authentifié.**"""
+def graph_ingredient(name: str, user: dict = Depends(get_premium_user)):
+    """Propriétés d'un ingrédient depuis le graphe. **Premium.**"""
     from backend.engine.graph_engine import _load_graph
     data = _load_graph().get(name.lower())
     if not data:
@@ -44,15 +44,15 @@ class CyclePhaseRequest(BaseModel):
 
 
 @router.post("/graph/cycle")
-def graph_cycle_post(payload: CyclePhaseRequest, user: dict | None = Depends(get_optional_user)):
+def graph_cycle_post(payload: CyclePhaseRequest, user: dict = Depends(get_premium_user)):
     """Ingrédients recommandés pour une phase du cycle, phase dans le corps de la
-    requête : elle ne figure pas dans le journal d'accès (docs/rgpd/registre.md). **Public.**"""
+    requête : elle ne figure pas dans le journal d'accès (docs/rgpd/registre.md). **Premium.**"""
     return graph_cycle(payload.phase, user)
 
 
 @router.get("/graph/cycle/{phase}")
-def graph_cycle(phase: str, user: dict | None = Depends(get_optional_user)):
-    """Ingrédients recommandés pour une phase du cycle féminin. **Public si connecté.**"""
+def graph_cycle(phase: str, user: dict = Depends(get_premium_user)):
+    """Ingrédients recommandés pour une phase du cycle féminin. **Premium.**"""
     from backend.engine.graph_engine import get_cycle_ingredients
     VALID = {
         "menstrual", "follicular", "ovulatory", "luteal",
@@ -68,8 +68,8 @@ def graph_cycle(phase: str, user: dict | None = Depends(get_optional_user)):
 
 
 @router.post("/graph/analyze")
-def graph_analyze(payload: GraphAnalyzeRequest, user: dict = Depends(get_user)):
-    """Analyse complète d'une recette via le graphe. **Authentifié.**"""
+def graph_analyze(payload: GraphAnalyzeRequest, user: dict = Depends(get_premium_user)):
+    """Analyse complète d'une recette via le graphe. **Premium.**"""
     from backend.engine.graph_engine import analyze_recipe
     if not payload.recipe.get("ingredients"):
         raise HTTPException(status_code=400, detail="'recipe.ingredients' requis")

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from typing import Optional
 
-from backend.core.auth_deps import get_user, get_optional_user
+from backend.core.auth_deps import get_user, get_premium_user
 from backend.core.data_io import load_recipes, load_ingredients_dict, sub_recipe_label
 from backend.core.rate_limiter import check_rate_limit
 from backend.services.ingredient_catalog import full_name_fr, names_of, resolve_names
@@ -242,7 +242,7 @@ def _resolve_fridge(keys: set[str]) -> tuple[set[str], dict[str, list[str]], lis
 def ingredient_coverage(
     request: Request,
     keys: str = Query(..., description="Clés frigo séparées par virgule"),
-    user: dict | None = Depends(get_optional_user),
+    user: dict = Depends(get_user),
 ):
     """
     Retourne quelles clés UI ont au moins une recette correspondante dans le dataset.
@@ -278,7 +278,7 @@ def ingredient_coverage(
 
 @router.post("/suggestions")
 def fridge_suggestions(payload: FridgeRequest, request: Request,
-                        user: dict | None = Depends(get_optional_user)):
+                        user: dict = Depends(get_user)):
     """
     Retourne les recettes réalisables avec les ingrédients du frigo.
     **Public** — fonctionnel sans compte (CDC_11 plan gratuit).
@@ -523,7 +523,7 @@ def _in_title(label: str, title: str) -> bool:
 
 @router.post("/rapide")
 def quick_fridge(payload: QuickRequest, request: Request,
-                 user: dict | None = Depends(get_optional_user)):
+                 user: dict = Depends(get_premium_user)):
     """
     « Sur place » : recettes où l'aliment donné est la vedette, triées par la
     place qu'il tient dans le plat (avec plusieurs aliments, celles qui les

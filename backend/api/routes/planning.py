@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from typing import Optional, List
 
-from backend.core.auth_deps import get_optional_user, get_user, get_verified_user
+from backend.core.auth_deps import get_premium_user, get_verified_user
 from backend.db.session import get_db
 from backend.api.routes.contributions import require_moderator
 
@@ -132,7 +132,7 @@ def mealplan(
     anti_waste:       bool          = Query(default=True, description="Réutiliser les ingrédients entamés dans la semaine"),
     max_portion_cost: Optional[float] = Query(default=None, gt=0, le=100, description="Budget : coût max par portion (€)"),
     extra:            dict          = Depends(_plan_filters),
-    user: dict | None = Depends(get_optional_user),
+    user: dict = Depends(get_premium_user),
 ):
     """Genere un plan de repas hebdomadaire personnalise."""
     from backend.core.validators import is_valid_diet
@@ -182,7 +182,7 @@ def mealplan(
 
 
 @router.post("/mealplan/export_ics")
-def export_ics(payload: MealPlanExportRequest, user: dict = Depends(get_user)):
+def export_ics(payload: MealPlanExportRequest, user: dict = Depends(get_premium_user)):
     """Exporte un plan de repas au format .ics (calendrier)."""
     from datetime import date, timedelta
     plan = payload.plan
@@ -223,14 +223,14 @@ def export_ics(payload: MealPlanExportRequest, user: dict = Depends(get_user)):
 
 
 @router.post("/shopping_list")
-def shopping_list_route(payload: ShoppingListRequest, user: dict | None = Depends(get_optional_user)):
+def shopping_list_route(payload: ShoppingListRequest, user: dict = Depends(get_premium_user)):
     """Génère la liste de courses depuis un plan hebdomadaire."""
     from backend.engine.planning_engine.shopping import shopping_list       # ✅ migré
     return shopping_list(payload.plan)
 
 
 @router.post("/shopping_list_from_recipes")
-def shopping_from_recipes_route(payload: ShoppingFromRecipesRequest, user: dict | None = Depends(get_optional_user)):
+def shopping_from_recipes_route(payload: ShoppingFromRecipesRequest, user: dict = Depends(get_premium_user)):
     """Genere la liste de courses depuis une selection libre de recettes."""
     from backend.engine.planning_engine.shopping import shopping_list_from_recipes
     return shopping_list_from_recipes(payload.recipe_ids, eco=payload.eco)
@@ -454,7 +454,7 @@ def delete_user_price_proposals(db, email: str) -> None:
 
 
 @router.get("/seasonal")
-def seasonal(month: int = Query(..., ge=1, le=12)):
+def seasonal(month: int = Query(..., ge=1, le=12), _user: dict = Depends(get_premium_user)):
     """Ingrédients de saison pour un mois donné (1-12). **Public.**"""
     from backend.engine.rule_engine.seasonality import seasonal_ingredients # ✅ migré
     from backend.core.data_io import load_ingredients_dict
@@ -481,7 +481,7 @@ class BatchSessionRequest(BaseModel):
 
 
 @router.post("/batch_session")
-def batch_session_route(payload: BatchSessionRequest, user: dict | None = Depends(get_optional_user)):
+def batch_session_route(payload: BatchSessionRequest, user: dict = Depends(get_premium_user)):
     """
     Session de batch cooking du dimanche pour la semaine planifiée : trempage
     la veille, cuissons (légumineuses, céréales), préparations maison, légumes
@@ -496,7 +496,7 @@ class WeekCostRequest(BaseModel):
 
 
 @router.post("/week_cost")
-def week_cost_route(payload: WeekCostRequest, user: dict | None = Depends(get_optional_user)):
+def week_cost_route(payload: WeekCostRequest, user: dict = Depends(get_premium_user)):
     """
     Coût de la semaine planifiée : coût consommé (portions × coût par portion,
     base du budget) et coût des courses en emballages entiers. **Public.**
@@ -511,7 +511,7 @@ class WeekBalanceRequest(BaseModel):
 
 
 @router.post("/week_balance")
-def week_balance(payload: WeekBalanceRequest, user: dict | None = Depends(get_optional_user)):
+def week_balance(payload: WeekBalanceRequest, user: dict = Depends(get_premium_user)):
     """
     Bilan nutritionnel de la semaine planifiée : objectifs rapportés aux repas
     réellement planifiés, manques (avec conseils et recettes qui les comblent)
@@ -526,7 +526,7 @@ class WeekCarbonRequest(BaseModel):
 
 
 @router.post("/week_carbon")
-def week_carbon_route(payload: WeekCarbonRequest, user: dict | None = Depends(get_optional_user)):
+def week_carbon_route(payload: WeekCarbonRequest, user: dict = Depends(get_premium_user)):
     """
     Empreinte carbone de la semaine planifiée (Agribalyse, au mois en cours) :
     total, moyenne par portion comparée aux plats du catalogue, repas et
@@ -538,7 +538,7 @@ def week_carbon_route(payload: WeekCarbonRequest, user: dict | None = Depends(ge
 
 
 @router.post("/daily_nutrition")
-def daily_nutrition(payload: DayNutritionRequest, user: dict | None = Depends(get_optional_user)):
+def daily_nutrition(payload: DayNutritionRequest, user: dict = Depends(get_premium_user)):
     """
     Agrège la nutrition de toutes les recettes par jour.
     Retourne pour chaque jour les totaux nutritionnels (somme des portions).
@@ -585,7 +585,7 @@ def daily_nutrition(payload: DayNutritionRequest, user: dict | None = Depends(ge
 
 
 @router.post("/diversity_score")
-def diversity_score(payload: DiversityScoreRequest, user: dict = Depends(get_user)):
+def diversity_score(payload: DiversityScoreRequest, user: dict = Depends(get_premium_user)):
     """Calcule le score de diversité (0-100) d'un plan hebdomadaire."""
     from backend.core.data_io import load_recipes, recipe_cuisine, recipe_techniques
     from backend.services.fridge_scoring import STAPLE, tier_of_id
@@ -631,7 +631,7 @@ def diversity_score(payload: DiversityScoreRequest, user: dict = Depends(get_use
 
 
 @router.post("/mealplan/replace")
-def replace_meal(payload: MealPlanReplaceRequest, user: dict | None = Depends(get_optional_user)):
+def replace_meal(payload: MealPlanReplaceRequest, user: dict = Depends(get_premium_user)):
     """
     Remplace un seul repas dans un plan existant sans recalculer tout le plan.
     """

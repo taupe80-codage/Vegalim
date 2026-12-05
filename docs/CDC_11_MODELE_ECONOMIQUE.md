@@ -10,6 +10,20 @@ Deux axes de revenus indépendants :
 
 ## Axe 1 — B2C Freemium
 
+### Décision du 5 décembre 2026 (en place dans le code)
+
+Le partage ci-dessous est remplacé par trois niveaux, appliqués par l'API
+(401 sans compte, 402 sans Premium) et par le site (`frontend/src/access.js`) :
+
+| Niveau | Contenu |
+|---|---|
+| Sans compte | Accueil et recherche, fiches recettes et ingrédients complètes (référencement), pages légales |
+| Compte gratuit | + profil, favoris, Mon frigo, avis, propositions de recettes et de photos |
+| Premium | + planning, budget fixe, batch, anti-gaspi, courses, mode cuisine, nutrition et carences, bilan semaine, cycle, astro, FODMAP, sur place, version vegan, versions modifiées, export agenda |
+
+Paiement pas encore branché : activation manuelle (`scripts/comptes_premium.py`).
+Prix toujours à fixer. Les CGU (« service gratuit ») et des CGV seront à revoir à l'ouverture du paiement.
+
 ### Plan Gratuit (toujours disponible)
 Accès suffisant pour découvrir et utiliser le produit au quotidien.
 

@@ -150,7 +150,7 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'Les données de mon cycle sont-elles privées ?',
-        a: `Elles restent sur votre appareil. Par défaut, la phase choisie et le mode ménopause sont oubliés à la fermeture de l'onglet ; ils ne sont mémorisés sur l'appareil que si vous cochez « Mémoriser sur cet appareil » dans votre profil. Pour afficher les recettes adaptées, la phase est envoyée au serveur sans identifiant de compte : elle sert au calcul puis est oubliée, sans être enregistrée ni inscrite dans les journaux. Le détail est dans la politique de confidentialité.`,
+        a: `Elles restent sur votre appareil. Par défaut, la phase choisie et le mode ménopause sont oubliés à la fermeture de l'onglet ; ils ne sont mémorisés sur l'appareil que si vous cochez « Mémoriser sur cet appareil » dans votre profil. Pour afficher les recettes adaptées, la phase est envoyée au serveur avec votre jeton de connexion, qui sert seulement à vérifier votre accès Premium : elle n'est pas associée à votre compte, sert au calcul puis est oubliée, sans être enregistrée ni inscrite dans les journaux. Le détail est dans la politique de confidentialité.`,
       },
       {
         q: 'Comment utiliser la section "En savoir plus" des phases ?',
@@ -193,12 +193,20 @@ const FAQ_SECTIONS = [
     color: '#0891b2',
     items: [
       {
-        q: 'Mes données sont-elles sauvegardées sans connexion ?',
-        a: `Oui. La plupart de vos réglages (ingrédients du frigo, planning, signe astrologique, filtres, profil de la page Nutrition) sont gardés dans le stockage local de votre navigateur : ils fonctionnent sans compte et ne sont pas envoyés à nos serveurs. La phase du cycle est oubliée à la fermeture de l'onglet, sauf si vous choisissez de la mémoriser sur l'appareil.`,
+        q: 'Que puis-je faire sans compte ?',
+        a: `Sans compte, vous pouvez chercher dans tout le catalogue et ouvrir les fiches complètes des recettes (ingrédients, étapes, nutrition, allergènes) et des ingrédients. Les autres pages demandent un compte : gratuit pour le profil, les favoris, Mon frigo, les avis et les propositions de recettes ; Premium pour le reste. Le détail est sur la page « Formules ».`,
+      },
+      {
+        q: 'Mes réglages sont-ils envoyés à vos serveurs ?',
+        a: `Pas tous. Une partie de vos réglages (ingrédients du frigo, planning, signe astrologique, filtres, profil de la page Nutrition) reste dans le stockage local de votre navigateur et n'est pas envoyée à nos serveurs. La phase du cycle est oubliée à la fermeture de l'onglet, sauf si vous choisissez de la mémoriser sur l'appareil.`,
       },
       {
         q: 'Quels sont les avantages d\'un compte VEGALIM ?',
-        a: `Avec un compte VEGALIM, vous retrouvez vos recettes aimées sur tous vos appareils, vous recevez des suggestions adaptées à votre historique, votre profil (régime, budget, ingrédients aimés ou évités) est enregistré, et vous pouvez proposer des recettes, des photos et des avis, ou enregistrer vos versions modifiées des recettes.`,
+        a: `Le compte gratuit enregistre votre profil (régime, budget, ingrédients aimés ou évités), garde vos favoris sur tous vos appareils, ouvre Mon frigo et vous permet de proposer des recettes, des photos et des avis.`,
+      },
+      {
+        q: 'Qu\'apporte le compte Premium ?',
+        a: `Le Premium ajoute le planning de la semaine (budget fixe, batch cooking, anti-gaspillage), la liste de courses, le mode cuisine, la page Nutrition (apports, carences, bilan de la semaine), les pages Cycle, Astro et FODMAP, la version vegan et les versions modifiées des recettes, « Sur place » et l'export du planning vers votre agenda. Le paiement en ligne n'est pas encore ouvert : l'abonnement arrive bientôt.`,
       },
       {
         q: 'Comment supprimer mon compte ?',

@@ -14,6 +14,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter, navigate, Link } from '../Router';
 import { recipes as recipesApi, profile as profileApi, recipeVersions } from '../api';
 import { useAuth } from '../AuthContext';
+import { useAccess } from '../access';
 import { useProfileDiet, useProfileGoal, defaultDietFilter } from '../useProfileDiet';
 import { recordViewOnce } from '../favoritesSync';
 import translations from '../translations.json';
@@ -408,6 +409,10 @@ function ingredientMatches(fridgeId, recipeId) {
 export default function RecipeDetailPage({ onAuthClick }) {
   const { params, search, setSearch } = useRouter();
   const loggedIn = !!useAuth()?.user;
+  // Fiche ouverte à tous ; ses outils (modifier, vegan, mode cuisine, planning,
+  // AJR) sont Premium : sans compte → connexion, compte gratuit → page Premium
+  const { level, allow } = useAccess();
+  const premium = level === 'premium';
   // adresse de la photo qui n'a pas pu se charger (le plat n'a pas encore de photo)
   const [photoFailedFor, setPhotoFailedFor] = useState(null);
   const toast = useToast();
@@ -517,7 +522,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
 
   // ── Ma version enregistrée : la fiche s'ouvre dessus ───────────────────────
   useEffect(() => {
-    if (!loggedIn || !recipe?.id || recipe.id !== params.id) return undefined;
+    if (!premium || !recipe?.id || recipe.id !== params.id) return undefined;
     let alive = true;
     recipeVersions.get(recipe.id)
       .then((v) => {
@@ -530,7 +535,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
       })
       .catch(() => {});            // 404 : pas de version enregistrée
     return () => { alive = false; };
-  }, [loggedIn, recipe?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [premium, recipe?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Fiche de la version recalculée à chaque modification (après une pause) ──
   // « Recalcul en cours » posé pendant le rendu dès que la version change
@@ -580,6 +585,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
   };
   // Bouton « version vegan » : état « en cours » puis appel réseau
   const generateVariant = () => {
+    if (!allow('premium', onAuthClick)) return undefined;
     setVariantLoading(true);
     setVariantError(null);
     return fetchVariant();
@@ -610,6 +616,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
 
   // ── Ma version : modifier, enregistrer, annuler ────────────────────────────
   const startEditing = () => {
+    if (!allow('premium', onAuthClick)) return;
     if (!edits) {
       const fromVegan = showVariant && variant?.recipe;
       const comp = (fromVegan ? variant.recipe : recipe).composition || [];
@@ -657,16 +664,16 @@ export default function RecipeDetailPage({ onAuthClick }) {
   };
 
   // #/recette/:id?version=vegan (carte du planning ajoutée en version vegan) : la
-  // fiche s'ouvre directement sur la version vegan (route réservée aux connectés)
+  // fiche s'ouvre directement sur la version vegan (route réservée au Premium)
   // Décidé pendant le rendu quand l'adresse, la connexion ou la recette
   // changent (« en cours » affiché tout de suite) ; l'effet lance l'appel.
   const wantVegan = search?.get('version') === 'vegan';
-  const autoVeganKey = `${wantVegan}|${loggedIn}|${recipe?.id}`;
+  const autoVeganKey = `${wantVegan}|${premium}|${recipe?.id}`;
   const [autoVeganSeen, setAutoVeganSeen] = useState(null);
   const [autoVeganRun, setAutoVeganRun] = useState(0);
   if (autoVeganKey !== autoVeganSeen) {
     setAutoVeganSeen(autoVeganKey);
-    if (wantVegan && loggedIn && recipe && recipe.id === params.id
+    if (wantVegan && premium && recipe && recipe.id === params.id
         && !recipe.diet_flags?.vegan && recipe.vegan_variant?.available !== false
         && !variant && !variantLoading) {
       setVariantLoading(true);
@@ -968,7 +975,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
           <div style={{ display:'flex', gap:10, flexWrap:'wrap', marginTop: 16 }}>
             {!customShown && (
               <button className="variant-btn edit-trigger-btn" onClick={startEditing}>
-                ✏️ Modifier les ingrédients
+                ✏️ Modifier les ingrédients {!premium && <span className="premium-tag">Premium</span>}
               </button>
             )}
             {!isVegan && !showVariant && !customShown && recipe.vegan_variant?.available !== false && (
@@ -980,19 +987,20 @@ export default function RecipeDetailPage({ onAuthClick }) {
                 {variantLoading ? (
                   <><span className="nutr-btn-spinner" style={{ width: 14, height: 14 }} /> Génération…</>
                 ) : (
-                  <>🌿 Version Vegan</>
+                  <>🌿 Version Vegan {!premium && <span className="premium-tag">Premium</span>}</>
                 )}
               </button>
             )}
             {(displayed.instructions || recipe.instructions)?.length > 0 && (
-              <button className="variant-btn cook-trigger-btn" onClick={() => setShowCook(true)}>
-                👨‍🍳 Mode cuisine
+              <button className="variant-btn cook-trigger-btn" onClick={() => allow('premium', onAuthClick) && setShowCook(true)}>
+                👨‍🍳 Mode cuisine {!premium && <span className="premium-tag">Premium</span>}
               </button>
             )}
-            <button className="variant-btn atp-trigger-btn" onClick={()=>setShowPlanModal(true)}>
-              📅 Ajouter au planning
+            <button className="variant-btn atp-trigger-btn" onClick={() => allow('premium', onAuthClick) && setShowPlanModal(true)}>
+              📅 Ajouter au planning {!premium && <span className="premium-tag">Premium</span>}
             </button>
             <button className="variant-btn" onClick={() => {
+              if (!allow('premium', onAuthClick)) return;
               // version affichée : la nutrition de ma version ou de la variante vegan, titre précisé
               const suffix = customShown ? ' (ma version)' : showVariant && variant?.recipe ? ' (version vegan)' : '';
               const sent = suffix
@@ -1002,7 +1010,7 @@ export default function RecipeDetailPage({ onAuthClick }) {
               window.dispatchEvent(new CustomEvent('alim:recipe-selected', { detail: sent }));
               navigate('/nutrition');
             }}>
-              ◉ Voir l'AJR
+              ◉ Voir l'AJR {!premium && <span className="premium-tag">Premium</span>}
             </button>
           </div>
           {variantError && !isVegan && !showVariant && (

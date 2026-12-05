@@ -1,7 +1,9 @@
 /**
  * FavoritesContext.jsx — Favoris persistants (localStorage)
  *
- * Fonctionne sans compte. Les favoris sont stockés localement
+ * Demande un compte (gratuit) depuis le 2026-12-05 : sans compte, le cœur
+ * ouvre la fenêtre de connexion (événement alim:auth-required, écouté par App).
+ * Les favoris sont aussi stockés localement
  * et synchronisés entre toutes les RecipeCard via contexte React.
  * Connecté : chaque favori est aussi un like côté API (personnalisation),
  * fusionné avec les likes du compte à la connexion (favoritesSync.js).
@@ -84,6 +86,12 @@ export function FavoritesProvider({ children }) {
   }, [loggedIn]);
 
   const toggle = useCallback((recipe) => {
+    if (!loggedIn) {
+      window.dispatchEvent(new CustomEvent('alim:auth-required', {
+        detail: 'Créez un compte gratuit pour garder vos favoris.',
+      }));
+      return;
+    }
     const exists = load().some(r => r.id === recipe.id);
     setFavorites(prev => {
       const next = exists

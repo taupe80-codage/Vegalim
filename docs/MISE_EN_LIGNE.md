@@ -312,6 +312,22 @@ temps du recalcul. C'est le même recalcul que lorsque la modération accepte un
 correction. Les redémarrages ordinaires restent vers 160 Mo, car ils sautent le
 recalcul déjà fait. (Mesures dans WSL, limite d'alwaysdata gratuit : 256 Mo.)
 
+## Comptes Premium
+
+Trois niveaux depuis le 5 décembre 2026. Sans compte : recherche et fiches. Compte
+gratuit : profil, favoris, Mon frigo, avis et propositions. Premium : tout le reste.
+Le paiement en ligne n'est pas encore branché : le Premium s'active à la main, en SSH.
+
+```bash
+cd /home/<compte>/vegalim
+venv/bin/python scripts/comptes_premium.py activer <adresse>    # --plan famille possible
+venv/bin/python scripts/comptes_premium.py retirer <adresse>
+venv/bin/python scripts/comptes_premium.py liste
+```
+
+Le membre voit le changement au prochain chargement de page. Les adresses de
+modération (`ADMIN_EMAILS`, confirmées) ont le Premium d'office.
+
 ## Limites connues
 
 - Une **photo de membre acceptée** pour une recette du catalogue n'apparaît sur

@@ -70,6 +70,9 @@ def client(monkeypatch):
     monkeypatch.setattr(frigo, "_recipe_ing_cache", None)   # rebuilt from the recipes above
     app = FastAPI()
     app.include_router(frigo.router)
+    # Mon frigo demande un compte (gratuit) depuis le 2026-12-05
+    from backend.core.auth_deps import get_user
+    app.dependency_overrides[get_user] = lambda: {"email": "membre@exemple.com"}
     return TestClient(app)
 
 

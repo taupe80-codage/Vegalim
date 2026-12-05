@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from typing import Optional
 
-from backend.core.auth_deps        import get_user, get_optional_user
+from backend.core.auth_deps        import get_user, get_optional_user, get_premium_user
 from backend.core.rate_limiter     import check_rate_limit
 from backend.services.reco_service import recommend
 from backend.services.filter_service import apply_diet_filter, apply_filters
@@ -209,8 +209,9 @@ class CycleRecipesRequest(BaseModel):
 
 
 @router.post("/cycle")
-def recettes_cycle(req: CycleRecipesRequest, request: Request):
-    """Recettes pour une phase du cycle ou la ménopause. **Public.**
+def recettes_cycle(req: CycleRecipesRequest, request: Request,
+                   _user: dict = Depends(get_premium_user)):
+    """Recettes pour une phase du cycle ou la ménopause. **Premium.**
 
     Même résultat que GET /recettes?cycle_phase=… / ?menopause=true, mais la
     donnée de santé voyage dans le corps de la requête : elle n'apparaît ni dans
@@ -546,7 +547,7 @@ class RecommendRequest(BaseModel):
 def recommend_pipeline(
     payload: RecommendRequest,
     request: Request,
-    user:    dict         = Depends(get_user),
+    user:    dict         = Depends(get_premium_user),
     # Query params conservés pour rétro-compat (anciens clients CLI / B2B)
     q_query: str           = Query(default="",   alias="query"),
     q_diet:  Optional[str] = Query(default=None, alias="diet"),
@@ -575,7 +576,7 @@ def recommend_pipeline(
 
 
 @router.post("/{recipe_id}/variante")
-def vegan_variant_route(recipe_id: str, user: dict = Depends(get_user)):
+def vegan_variant_route(recipe_id: str, user: dict = Depends(get_premium_user)):
     """Génère une variante vegan à la demande."""
     recipes = load_recipes()
     recipe  = next((r for r in recipes if str(r.get("id","")) == str(recipe_id)), None)
@@ -604,7 +605,7 @@ def vegan_variant_route(recipe_id: str, user: dict = Depends(get_user)):
 
 
 @router.post("/score/unified")
-def score_unified(payload: UnifiedScoreRequest, user: dict = Depends(get_user)):
+def score_unified(payload: UnifiedScoreRequest, user: dict = Depends(get_premium_user)):
     """Score une recette externe selon les 7 dimensions CDC_03c."""
     return _score_recipe(payload.recipe, profile=payload.profile,
                          profile_data=payload.profile_data)

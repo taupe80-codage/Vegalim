@@ -27,7 +27,7 @@ En résumé :
 
 - **Sans compte** : consultation libre ; réglages gardés dans le navigateur ; rien sur le serveur sauf le journal d'accès (IP, 14 jours).
 - **Avec compte** : e-mail, mot de passe (empreinte argon2id), profil, historique, contributions.
-- **Santé, avec consentement explicite** : objectif et allergies chiffrés en base. Phase du cycle et ménopause : jamais enregistrées sur le serveur ; envoyées dans le corps d'une requête, sans identifiant, le temps de calculer la liste de recettes.
+- **Santé, avec consentement explicite** : objectif et allergies chiffrés en base. Phase du cycle et ménopause : jamais enregistrées sur le serveur ; envoyées dans le corps d'une requête, le temps de calculer la liste de recettes. Depuis le 5 décembre 2026 la page est réservée au compte Premium : la requête porte le jeton de connexion, qui sert seulement à vérifier l'accès ; la phase n'est pas associée au compte.
 - **Hébergement** : alwaysdata (France) ; site sur Cloudflare ; e-mails par Resend ; sauvegardes sur GitHub. Trois prestataires américains (voir section 5).
 
 ## 3. Nécessité et proportionnalité

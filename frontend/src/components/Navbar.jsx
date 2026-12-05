@@ -12,6 +12,7 @@ import { Link, useRouter } from '../Router';
 import { useAuth } from '../AuthContext';
 import { useTheme } from '../ThemeContext';
 import { NotificationBell, useUnreadCount } from './Notifications';
+import { canAccess, levelOf, pageAccess } from '../access';
 
 // Icônes Unicode (pas émoji) — cohérent avec la typo Geist + le toggle ☼/☾
 // Les Favoris sont accessibles via le menu Profil (◎)
@@ -33,6 +34,14 @@ export default function Navbar({ onAuthClick }) {
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const unread = useUnreadCount();
+
+  // Pages hors de la formule du visiteur : grisées, avec la raison au survol
+  const level = levelOf(user);
+  const lockOf = (to) => {
+    const required = pageAccess(to === '/' ? 'home' : to.replace('/', ''));
+    if (canAccess(required, level)) return null;
+    return required === 'premium' ? 'Fonction Premium' : 'Compte gratuit requis';
+  };
 
   const isActive = (to) => {
     if (to === '/') return page === 'home' || page === 'recipe';
@@ -59,8 +68,9 @@ export default function Navbar({ onAuthClick }) {
             <Link
               key={to}
               to={to}
-              className={`nav-link ${isActive(to) ? 'nav-link--active' : ''}`}
+              className={`nav-link ${isActive(to) ? 'nav-link--active' : ''} ${lockOf(to) ? 'nav-link--locked' : ''}`}
               aria-current={isActive(to) ? 'page' : undefined}
+              title={lockOf(to) || undefined}
             >
               <span className="nav-link-icon" aria-hidden="true">{icon}</span>
               {label}
@@ -138,11 +148,12 @@ export default function Navbar({ onAuthClick }) {
             <Link
               key={to}
               to={to}
-              className={`nav-mobile-link ${isActive(to) ? 'nav-link--active' : ''}`}
+              className={`nav-mobile-link ${isActive(to) ? 'nav-link--active' : ''} ${lockOf(to) ? 'nav-link--locked' : ''}`}
               aria-current={isActive(to) ? 'page' : undefined}
               onClick={() => setMenuOpen(false)}
             >
               <span aria-hidden="true">{icon}</span> {label}
+              {lockOf(to) === 'Fonction Premium' && <span className="premium-tag">Premium</span>}
             </Link>
           ))}
           <Link to="/proposer" className={`nav-mobile-link ${page === 'contribute' ? 'nav-link--active' : ''}`}
@@ -161,6 +172,10 @@ export default function Navbar({ onAuthClick }) {
               <span aria-hidden="true">📒</span> Mes recettes proposées
             </Link>
           )}
+          <Link to="/premium" className={`nav-mobile-link ${page === 'premium' ? 'nav-link--active' : ''}`}
+            onClick={() => setMenuOpen(false)}>
+            <span aria-hidden="true">★</span> Formules
+          </Link>
           {user?.is_moderator && (
             <Link to="/moderation" className={`nav-mobile-link ${page === 'moderation' ? 'nav-link--active' : ''}`}
               onClick={() => setMenuOpen(false)}>

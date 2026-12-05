@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from typing import Optional, Literal
 
-from backend.core.auth_deps    import get_user, get_optional_user
+from backend.core.auth_deps    import get_optional_user, get_premium_user
 from backend.core.rate_limiter import check_rate_limit
 
 # Imports migrés en tête — remplacent les 6 imports inline répétés   ✅
@@ -75,7 +75,7 @@ class NutritionAlertsRequest(BaseModel):
 def ajr_score_route(
     payload: AJRRequest,
     request: Request,
-    user: dict | None = Depends(get_optional_user),
+    user: dict = Depends(get_premium_user),
 ):
     """
     Score AJR d'une recette ou d'un profil nutritionnel.
@@ -104,7 +104,7 @@ def ajr_score_route(
 def route_detect_deficiencies(
     payload: DeficiencyRequest,
     request: Request,
-    user: dict = Depends(get_user),
+    user: dict = Depends(get_premium_user),
 ):
     """Détecte les déficiences nutritionnelles avec adaptation multi-profils."""
     check_rate_limit(request, limit=20, window_seconds=60)
@@ -125,7 +125,7 @@ def route_detect_deficiencies(
 @router.post("/cycle_score")
 def route_cycle_score(
     payload: CycleScoreRequest,
-    user: dict = Depends(get_user),
+    user: dict = Depends(get_premium_user),
 ):
     """Score d'adéquation d'une recette à une phase du cycle féminin."""
     from backend.engine.cycle_engine import cycle_score
@@ -139,7 +139,7 @@ def route_cycle_score(
 @router.post("/alerts")
 def nutrition_alerts(
     payload: NutritionAlertsRequest,
-    user: dict = Depends(get_user),
+    user: dict = Depends(get_premium_user),
 ):
     """Alertes carences moyennes sur un plan de repas hebdomadaire."""
     from backend.engine.correction_engine import recommend_corrections

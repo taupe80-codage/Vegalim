@@ -27,6 +27,32 @@ def pytest_collection_modifyitems(items):
 
 
 
+@pytest.fixture(autouse=True)
+def _premium_par_defaut(request):
+    """
+    Les tests des fonctions (planning, nutrition, versions…) ne portent pas sur
+    le plan du compte : la dépendance Premium y laisse passer, avec l'utilisateur
+    éventuellement connecté par le test (surcharge de get_optional_user) ou un
+    membre fictif. Le verrou lui-même est testé dans test_comptes_premium.py,
+    marqué « verrous », où cette surcharge est absente.
+    """
+    if request.node.get_closest_marker("verrous"):
+        yield
+        return
+    from fastapi import Depends
+    from backend.api.main import app
+    from backend.core.auth_deps import get_optional_user, get_premium_user
+
+    def _premium(user: dict | None = Depends(get_optional_user)) -> dict:
+        return user or {"email": "premium@exemple.com"}
+
+    app.dependency_overrides[get_premium_user] = _premium
+    try:
+        yield
+    finally:
+        app.dependency_overrides.pop(get_premium_user, None)
+
+
 def pytest_configure(config):
     """
     Les recettes publiées par les utilisateurs (community_recipes.json, généré

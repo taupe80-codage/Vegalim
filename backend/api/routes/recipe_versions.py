@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.core.auth_deps import get_user
+from backend.core.auth_deps import get_premium_user
 from backend.core.data_io import load_recipes
 from backend.core.rate_limiter import check_rate_limit
 from backend.db.models import RecipeVersion
@@ -87,8 +87,9 @@ def _serialize(v: RecipeVersion, recipe: dict | None = None) -> dict:
 # ── Public ────────────────────────────────────────────────────────────────────
 
 @router.post("/recettes/{recipe_id}/personnaliser")
-def customize(recipe_id: str, payload: Edits, request: Request):
-    """Fiche d'une version modifiée, sans l'enregistrer. **Public.**"""
+def customize(recipe_id: str, payload: Edits, request: Request,
+              _user: dict = Depends(get_premium_user)):
+    """Fiche d'une version modifiée, sans l'enregistrer. **Premium.**"""
     check_rate_limit(request, limit=90, window_seconds=60)
     recipe = _recipe(recipe_id)
     try:
@@ -100,8 +101,9 @@ def customize(recipe_id: str, payload: Edits, request: Request):
 @router.get("/recettes/{recipe_id}/remplacements")
 def replacements(recipe_id: str, request: Request,
                  ingredient: str = Query(..., min_length=1, max_length=120),
-                 limit: int = Query(default=8, ge=1, le=20)):
-    """Remplaçants proposés pour un ingrédient de la recette. **Public.**"""
+                 limit: int = Query(default=8, ge=1, le=20),
+                 _user: dict = Depends(get_premium_user)):
+    """Remplaçants proposés pour un ingrédient de la recette. **Premium.**"""
     check_rate_limit(request, limit=90, window_seconds=60)
     _recipe(recipe_id)
     if not E.is_known_ingredient(ingredient):
@@ -113,7 +115,7 @@ def replacements(recipe_id: str, request: Request,
 # ── Membre connecté ───────────────────────────────────────────────────────────
 
 @router.get("/mes-versions")
-def my_versions(user: dict = Depends(get_user), db: Session = Depends(get_db)):
+def my_versions(user: dict = Depends(get_premium_user), db: Session = Depends(get_db)):
     """Mes recettes modifiées enregistrées, avec la liste des modifications."""
     index = {str(r.get("id", "")): r for r in load_recipes()}
     rows = (db.query(RecipeVersion).filter(RecipeVersion.user_email == user["email"])
@@ -123,7 +125,7 @@ def my_versions(user: dict = Depends(get_user), db: Session = Depends(get_db)):
 
 
 @router.get("/mes-versions/{recipe_id}")
-def my_version(recipe_id: str, user: dict = Depends(get_user), db: Session = Depends(get_db)):
+def my_version(recipe_id: str, user: dict = Depends(get_premium_user), db: Session = Depends(get_db)):
     """Ma version d'une recette (404 : aucune)."""
     v = (db.query(RecipeVersion)
          .filter(RecipeVersion.user_email == user["email"], RecipeVersion.recipe_id == recipe_id).first())
@@ -134,7 +136,7 @@ def my_version(recipe_id: str, user: dict = Depends(get_user), db: Session = Dep
 
 @router.put("/mes-versions/{recipe_id}")
 def save_version(recipe_id: str, payload: SaveVersion, request: Request,
-                 user: dict = Depends(get_user), db: Session = Depends(get_db)):
+                 user: dict = Depends(get_premium_user), db: Session = Depends(get_db)):
     """Enregistrer (ou remplacer) ma version d'une recette : une par recette."""
     check_rate_limit(request, limit=60, window_seconds=60)
     recipe = _recipe(recipe_id)
@@ -161,7 +163,7 @@ def save_version(recipe_id: str, payload: SaveVersion, request: Request,
 
 
 @router.delete("/mes-versions/{recipe_id}", status_code=204)
-def delete_version(recipe_id: str, user: dict = Depends(get_user), db: Session = Depends(get_db)):
+def delete_version(recipe_id: str, user: dict = Depends(get_premium_user), db: Session = Depends(get_db)):
     """Supprimer ma version : la fiche revient à la recette d'origine."""
     n = (db.query(RecipeVersion)
          .filter(RecipeVersion.user_email == user["email"], RecipeVersion.recipe_id == recipe_id)
