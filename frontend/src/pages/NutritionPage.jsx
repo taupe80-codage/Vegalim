@@ -17,6 +17,7 @@ import AddToPlanModal from '../components/AddToPlanModal';
 import WeekCarbon from '../components/WeekCarbon';
 import { useProfileDiet } from '../useProfileDiet';
 import { navigate } from '../Router';
+import { formatQty } from '../formatIngredientQty';
 
 const PLAN_KEY  = 'alim_plan_weekly';
 const DAYS_KEY  = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
@@ -252,7 +253,7 @@ function ScoreGauge({ score }) {
         {/* Valeur */}
         <text x="100" y="88" textAnchor="middle" fill={color}
           style={{ fontSize: 26, fontWeight: 700, fontFamily: "'Geist', system-ui, sans-serif" }}>
-          {clamped.toFixed(1)}
+          {clamped.toFixed(1).replace('.', ',')}
         </text>
         <text x="100" y="100" textAnchor="middle" fill="#8b949e" style={{ fontSize: 9 }}>
           / 10
@@ -276,7 +277,7 @@ function AJRBar({ nutrient, value, ajr, color }) {
         <span className="ajr-bar-icon">{meta?.icon || '●'}</span>
         <span className="ajr-bar-name">{meta?.label || nutrient}</span>
         <span className="ajr-bar-value" style={{ color: ok ? color : '#f85149' }}>
-          {value < 10 ? value.toFixed(1) : Math.round(value)} {meta?.unit}
+          {formatQty(value)} {meta?.unit}
         </span>
         <span className="ajr-bar-pct" style={{ color: ok ? 'var(--mut)' : '#f85149' }}>
           {Math.round(pct)}%

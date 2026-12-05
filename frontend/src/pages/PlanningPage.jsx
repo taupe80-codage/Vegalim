@@ -17,6 +17,7 @@ import { planning as planningApi, recipes as recipesApi } from '../api';
 import PriceEditInline from '../components/PriceEditInline';
 import HelpTip from '../components/HelpTip';
 import BatchSession from '../components/BatchSession';
+import { recipePhotoUrl } from '../components/RecipeCard';
 import {
   FilterSection,
   HealthAccordion,
@@ -171,16 +172,8 @@ function _findOriginLabel(val) {
   return val;
 }
 
-function _slugify(t='') {
-  return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'')
-    .toLowerCase().trim()
-    .replace(/[\s_/\\]+/g,'-').replace(/[^a-z0-9-]/g,'')
-    .replace(/-+/g,'-').replace(/^-|-$/g,'');
-}
-
 function getPlanningImgUrl(recipe) {
-  const n = recipe?.titles?.fr || recipe?.title_fr || '';
-  return n ? `/images/recipes/${_slugify(n)}.jpg` : null;
+  return recipePhotoUrl(recipe?.titles?.fr || recipe?.title_fr || '');
 }
 
 function createDefaultPlan() {

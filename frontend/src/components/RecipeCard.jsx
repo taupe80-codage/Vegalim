@@ -11,6 +11,7 @@ import { useState, useRef } from 'react';
 import { navigate } from '../Router';
 import { useFavorites } from '../FavoritesContext';
 import { apiUrl } from '../api';
+import RECIPE_PHOTOS from 'virtual:recipe-photos';
 import AddToPlanModal from './AddToPlanModal';
 import { RatingBadge } from './Reviews';
 import { useSeasonNow, isInSeason } from '../seasonNow';
@@ -685,9 +686,14 @@ export function getRecipeImageUrl(recipe) {
   // Recettes proposées par les membres : photo servie par l'API, qui n'est pas
   // à la même adresse que le site (Cloudflare) — apiUrl ajoute son origine.
   if (recipe?.image_url) return apiUrl(recipe.image_url);
-  const name = recipe?.titles?.fr || recipe?.titles?.en || recipe?.titles?.original || '';
-  if (!name) return null;
-  return `/images/recipes/${slugify(name)}.jpg`;
+  const name = recipe?.titles?.fr || recipe?.title_fr || recipe?.titles?.en || recipe?.titles?.original || '';
+  return recipePhotoUrl(name);
+}
+
+/** Photo du dossier public pour ce titre, ou null s'il n'y en a pas (pas de requête en 404). */
+export function recipePhotoUrl(title) {
+  const slug = slugify(title);
+  return slug && RECIPE_PHOTOS.has(slug) ? `/images/recipes/${slug}.jpg` : null;
 }
 
 // ── RecipeVisual — image réelle ou gradient fallback ─────────────────────────

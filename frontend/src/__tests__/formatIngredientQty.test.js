@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatIngredientQty } from '../formatIngredientQty';
+import { formatIngredientQty, formatQty } from '../formatIngredientQty';
 
 const PHYS = {
   garlic: { piece_g: 5, piece_label: 'gousse' },
@@ -34,5 +34,20 @@ describe('formatIngredientQty', () => {
     expect(formatIngredientQty('', 10, 'g', PHYS)).toBe('');
     expect(formatIngredientQty('cumin', 0, 'g', PHYS)).toBe('');
     expect(formatIngredientQty('cumin', 10, null, PHYS)).toBe('');
+  });
+});
+
+describe('formatQty', () => {
+  it('virgule décimale sous 10, comme dans les étapes', () => {
+    expect(formatQty(3.75)).toBe('3,8');
+    expect(formatQty(2.5)).toBe('2,5');
+  });
+  it('pas de « ,0 » ni de décimale au-delà de 10', () => {
+    expect(formatQty(3.96)).toBe('4');
+    expect(formatQty(5)).toBe('5');
+    expect(formatQty(312.5)).toBe('313');
+  });
+  it('équivalence en cuillères à la virgule', () => {
+    expect(formatIngredientQty('soy_sauce', 22.5, 'ml', PHYS)).toBe('(1,5 c. à soupe)');
   });
 });

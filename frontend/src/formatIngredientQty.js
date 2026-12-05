@@ -78,7 +78,19 @@ function fmt(n) {
   if (n === Math.round(n)) return String(Math.round(n));
   const h = Math.round(n * 2) / 2;
   if (h === Math.round(h)) return String(h);
-  return n.toFixed(1);
+  return n.toFixed(1).replace('.', ',');   // virgule décimale, comme dans les étapes
+}
+
+/**
+ * Quantité affichée : une décimale sous 10 (virgule à la française, « 3,8 »),
+ * entier au-delà. Même règle que les quantités recalculées dans les étapes.
+ */
+export function formatQty(q) {
+  if (q < 10 && q % 1 !== 0) {
+    const s = q.toFixed(1);
+    return s.endsWith('.0') ? s.slice(0, -2) : s.replace('.', ',');
+  }
+  return String(Math.round(q));
 }
 
 // Prefere c. a soupe si qty >= 10, sinon c. a cafe

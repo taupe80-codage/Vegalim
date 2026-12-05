@@ -18,7 +18,7 @@ import { useProfileDiet, useProfileGoal, defaultDietFilter } from '../useProfile
 import { recordViewOnce } from '../favoritesSync';
 import translations from '../translations.json';
 import physData from '../ingredientPhysical.json';
-import { formatIngredientQty } from '../formatIngredientQty';
+import { formatIngredientQty, formatQty } from '../formatIngredientQty';
 import { RecipeReviews } from '../components/Reviews';
 import PhotoProposal from '../components/PhotoProposal';
 import ReportContent from '../components/ReportContent';
@@ -192,7 +192,7 @@ function RecipeNutritionPanel({ nutrition: rawNutrition }) {
     const rawPct   = (val / meta.ajr) * 100;
     const pct      = Math.min(100, rawPct);
     const color    = getMealColor(rawPct, meta.negative);
-    const dispVal  = val < 10 ? Number(val.toFixed(1)) : Math.round(val);
+    const dispVal  = formatQty(val);
     const ajrPct   = Math.round(rawPct);
 
     return (
@@ -243,7 +243,7 @@ function RecipeNutritionPanel({ nutrition: rawNutrition }) {
             <div key={k} className="rn-chip">
               <span className="rn-chip-icon">{m.icon}</span>
               <span className="rn-chip-val" style={{ color: m.color }}>
-                {k === 'calories' ? Math.round(v) : v < 10 ? v.toFixed(1) : Math.round(v)}
+                {k === 'calories' ? Math.round(v) : formatQty(v)}
               </span>
               <span className="rn-chip-unit">{m.unit}</span>
               <span className="rn-chip-label">{m.label}</span>
@@ -382,7 +382,7 @@ function ingredientLine(ing, displayed, ratio) {
   let equivStr = '';
   if (ing.quantity) {
     const q  = ing.quantity * ratio;
-    qtyStr   = `${q < 10 && q % 1 !== 0 ? q.toFixed(1) : Math.round(q)} ${ing.unit || ''}`.trim();
+    qtyStr   = `${formatQty(q)} ${ing.unit || ''}`.trim();
     equivStr = formatIngredientQty(iid, q, ing.unit || '', physData);
   } else if (ing.unit && ing.unit !== 'to_taste') {
     qtyStr = ing.unit;          // « 1 poignée » (suggestion de service)
