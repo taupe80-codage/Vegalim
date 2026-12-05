@@ -135,7 +135,10 @@ def run(args) -> int:
         s.check("/recettes/top non vide", len(ids) >= 5, f"{len(ids)} recettes")
         if ids:
             s.expect("GET /recettes/{id}", s.call("GET", f"/recettes/{ids[0]}", auth=True), {200})
-        s.expect("POST /recettes/recommend", s.call("POST", "/recettes/recommend", {"limit": 5}, auth=True), {200})
+        # Compte gratuit tout juste créé : les fonctions Premium sont fermées (402).
+        s.expect("POST /recettes/recommend en compte gratuit",
+                 s.call("POST", "/recettes/recommend", {"limit": 5}, auth=True), {402})
+        s.expect("GET /planning/seasonal sans jeton", s.call("GET", "/planning/seasonal"), {401})
 
         # ── Personnalisation (identifiants textuels, like idempotent) ───────
         for rid in ids[:5]:
