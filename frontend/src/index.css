@@ -5430,8 +5430,47 @@ html[data-theme="dark"] .prcard-ahead { color: #e6b35a; }
 /* Contenu de la barre limité à 1200 px quelle que soit la fenêtre : bouton en icône seule */
 .nav-propose-label { display: none; }
 .nav-propose { padding: 8px 12px; }
-/* « Proposer » et la cloche prennent ~90 px : sans ce resserrement « Mon frigo » passait sur deux lignes dès 1265 px */
-@media (min-width: 1101px) { .navbar-inner { gap: 20px; } .nav-link { padding: 6px 10px; } }
+/* Barre de liens : logo + 9 liens + boutons du compte ≈ 1210 px avec les icônes,
+   pour 1152 px utiles au plus (barre limitée à 1200 px). Avant ce réglage,
+   « Mon frigo » passait sur deux lignes et, entre 901 et ~1270 px, la barre
+   dépassait de l'écran (défilement horizontal de toute la page, 400 px à 901 px). */
+.nav-link { white-space: nowrap; }
+/* 1280 px et plus : liens avec icônes, espacements resserrés */
+@media (min-width: 1280px) {
+  .navbar-inner { gap: 16px; }
+  .nav-links { gap: 2px; }
+  .nav-link { padding: 6px 8px; gap: 4px; }
+}
+/* 1081-1279 px : liens sans icône */
+@media (min-width: 1081px) and (max-width: 1279px) {
+  .navbar-inner { gap: 16px; }
+  .nav-links { gap: 2px; }
+  .nav-link { padding: 6px 8px; }
+  .nav-link-icon { display: none; }
+}
+/* 901-1080 px : liens dans le menu ☰, boutons du compte gardés dans la barre */
+@media (min-width: 901px) and (max-width: 1080px) {
+  .nav-links { display: none; }
+  .nav-hamburger { display: flex; margin-left: 0; }
+  .nav-mobile { display: flex; }
+}
+
+/* Filtres de l'accueil : les 5 colonnes ne tiennent qu'à partir de ~1120 px (la
+   pilule « Peu salé (≤ 120 mg sodium / 100 g) » fait 247 px). En dessous : 3 puis 2
+   colonnes, pilules autorisées à passer à la ligne. */
+@media (min-width: 641px) and (max-width: 1140px) {
+  .filters-columns .pill { white-space: normal; text-align: left; }
+}
+@media (min-width: 901px) and (max-width: 1140px) {
+  .filters-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+  .filter-col:nth-child(3n) { border-right: none; padding-right: 0; }
+  .filter-col:nth-child(3n+1) { padding-left: 0; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .filters-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+  .filter-col:nth-child(2n) { border-right: none; padding-right: 0; }
+  .filter-col:nth-child(2n+1) { padding-left: 0; }
+}
 @media (max-width: 900px) { .nav-propose { display: none; } }
 
 .detail-byline { font-size: 14px; color: var(--txt2); margin: 0 0 10px; }

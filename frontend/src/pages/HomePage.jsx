@@ -11,6 +11,7 @@ import { useRecentlyViewed } from '../useRecentlyViewed';
 import { useRatings, weightedRating } from '../ratings';
 import { useSeasonStrip, seasonStripDiet, MONTHS_FR } from '../seasonNow';
 import { useProfileDiet, defaultDietFilter } from '../useProfileDiet';
+import { queryFromHash, hashWithQuery } from '../homeSearchUrl';
 import {
   DISH_OPTIONS, DIET_OPTIONS, DIET_EXTRA_OPTIONS, SEASON_OPTIONS, DIFFICULTY_OPTIONS,
   ORIGIN_GROUPS, ALLERGEN_OPTIONS, HEALTH_GROUPS,
@@ -108,7 +109,8 @@ const _resultsOf = (data) => (Array.isArray(data) ? data : (data?.results || dat
 export default function HomePage() {
   const _saved = _loadHomeFilters();
 
-  const [query,          setQuery]          = useState('');
+  // Recherche reçue par l'adresse (#/?q=lentilles) : lien partagé, retour arrière
+  const [query,          setQuery]          = useState(() => queryFromHash(window.location.hash));
   const [diet,           setDiet]           = useState(_saved?.diet || '');
   // Profil vegan : « Vegan » coché par défaut, à l'ouverture et après « Tout effacer »
   const defaultDiet = defaultDietFilter(useProfileDiet());
@@ -133,7 +135,7 @@ export default function HomePage() {
     next.has(id) ? next.delete(id) : next.add(id);
     return next;
   });
-  const [sortOrder,      setSortOrder]      = useState('score');
+  const [sortOrder,      setSortOrder]      = useState(() => (queryFromHash(window.location.hash) ? 'pertinence' : 'score'));
   const [maxTime,        setMaxTime]        = useState(_saved?.maxTime || '');
   const [timeInputValue, setTimeInputValue] = useState(_saved?.maxTime || '');
   const [recipes,      setRecipes]      = useState([]);
@@ -295,6 +297,22 @@ export default function HomePage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diet, dietExtras, season, difficulty, allergens, healthFilters, subFilters, dishFilters, origins]);
+
+  // Adresse modifiée pendant que l'accueil est ouvert (lien #/?q=…, saisie dans
+  // la barre d'adresse) : la recherche suit.
+  const latest = useRef({ fetchRecipes, query });
+  useEffect(() => { latest.current = { fetchRecipes, query }; });
+  useEffect(() => {
+    const onHash = () => {
+      const q = queryFromHash(window.location.hash);
+      if (q === latest.current.query.trim()) return;
+      setQuery(q);
+      if (q) setSortOrder('pertinence');
+      latest.current.fetchRecipes({ q });
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const totalCount = Math.max(total, recipes.length);
   const remaining  = Math.max(0, totalCount - visibleCount);
@@ -610,6 +628,8 @@ export default function HomePage() {
               e.preventDefault();
               // Recherche par texte : ordre de pertinence du serveur (titres d'abord)
               if (query.trim()) setSortOrder('pertinence');
+              // L'adresse garde la recherche, sans nouvelle entrée d'historique
+              window.history.replaceState(window.history.state, '', hashWithQuery(window.location.hash, query));
               fetchRecipes();
             }}
             role="search"

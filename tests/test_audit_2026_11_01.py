@@ -973,3 +973,28 @@ def test_diversite_distingue_les_semaines():
     finally:
         app.dependency_overrides.pop(get_user, None)
     assert s_same < 30 < 50 < s_varied < 100
+
+
+def test_top_classement_en_cache_et_rafraichi(monkeypatch):
+    """Audit en ligne 2026-12-05 : /recettes/top recalculait tout le catalogue
+    à chaque appel (~2 s). Le classement est gardé, puis refait si le catalogue
+    change ou après 10 minutes."""
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+    import backend.api.routes.recipes as rr
+
+    calls = []
+    real = rr.recommend
+    monkeypatch.setattr(rr, "recommend", lambda *a, **kw: calls.append(1) or real(*a, **kw))
+    monkeypatch.setitem(rr._top_cache, "results", None)
+    client = TestClient(app)
+    a = client.get("/recettes/top", params={"limit": 5}).json()
+    b = client.get("/recettes/top", params={"limit": 5, "skip": 5}).json()
+    assert len(calls) == 1 and a["total"] == b["total"]
+    assert [r["id"] for r in a["results"]] != [r["id"] for r in b["results"]]
+    monkeypatch.setitem(rr._top_cache, "at", rr._top_cache["at"] - rr._TOP_TTL_S - 1)
+    client.get("/recettes/top", params={"limit": 5})
+    assert len(calls) == 2
+    monkeypatch.setitem(rr._top_cache, "src", [])      # catalogue rechargé
+    client.get("/recettes/top", params={"limit": 5})
+    assert len(calls) == 3

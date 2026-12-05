@@ -231,6 +231,27 @@ def recettes_cycle(req: CycleRecipesRequest, request: Request):
             "results": _enrich_why(filtered, filters={"cycle_phase": req.phase})}
 
 
+_TOP_TTL_S = 600
+_top_cache: dict = {"src": None, "at": 0.0, "results": None}
+
+
+def _top_ranking() -> list[dict]:
+    """Tout le catalogue classé pour un visiteur anonyme, gardé 10 minutes et
+    recalculé dès que le catalogue est rechargé (recette publiée, mise à jour).
+    Le calcul complet prend ~0,5 s en local et ~2 s chez alwaysdata (audit du
+    site en ligne, 2026-12-05) alors que le résultat ne dépend pas de l'appel."""
+    import time
+    recipes = load_recipes()
+    now = time.monotonic()
+    c = _top_cache
+    # Comparer l'objet lui-même (gardé en référence) et non son id(), qui peut
+    # être réattribué à une autre liste une fois l'ancienne libérée.
+    if c["results"] is None or c["src"] is not recipes or now - c["at"] > _TOP_TTL_S:
+        c["results"] = recommend("", email=None, limit=len(recipes))
+        c["src"], c["at"] = recipes, now
+    return c["results"]
+
+
 @router.get("/top")
 def top_recettes(
     request: Request,
@@ -240,9 +261,9 @@ def top_recettes(
 ):
     """Top recettes par score global. **Public.**"""
     check_rate_limit(request, limit=60, window_seconds=60)
-    # Tout le catalogue classé (≈ 0,3 s) : avec limit×2, total était faux et
+    # Tout le catalogue classé : avec limit×2, total était faux et
     # skip ≥ limit×2 renvoyait une liste vide.
-    results = recommend("", email=None, limit=len(load_recipes()))
+    results = _top_ranking()
     if diet:
         results = apply_diet_filter(results, diet)
     return {"total": len(results), "skip": skip, "limit": limit,
