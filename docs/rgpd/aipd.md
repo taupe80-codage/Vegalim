@@ -41,7 +41,7 @@ En résumé :
 | Base légale | Contrat ; intérêt légitime pour la sécurité ; consentement explicite et distinct pour la santé ; obligation légale pour les signalements | Conforme |
 | Information | Politique de confidentialité, conditions, encadré santé sur les pages concernées | Conforme |
 | Droits | Export et suppression en libre-service ; autres droits par e-mail sous un mois ; retrait du consentement santé = effacement immédiat | Conforme |
-| Sous-traitants | Liste publiée ; contrats rangés dans `contrats/` (5 décembre 2026) | alwaysdata, Cloudflare et Resend couverts ; **GitHub sans contrat art. 28** en offre gratuite |
+| Sous-traitants | Liste publiée ; contrats rangés dans `contrats/` (5 décembre 2026) | alwaysdata, Cloudflare et Resend couverts ; GitHub sans contrat art. 28 en offre gratuite, d'où la sauvegarde chiffrée sur le serveur avant envoi |
 | Transferts hors UE | Cloudflare, Resend, GitHub | Voir le risque 5 |
 
 **Choix qui réduisent le risque à la source :**
@@ -118,8 +118,8 @@ restauration testée le 4 décembre 2026 ; sondes de disponibilité (UptimeRobot
 | | |
 |---|---|
 | Ce qui pourrait arriver | Accès d'autorités américaines aux données gérées par Cloudflare, Resend ou GitHub |
-| Données exposées | Cloudflare : IP des visiteurs du site. Resend : adresses e-mail et contenu des e-mails (aucune donnée de santé). GitHub : la base **en clair quelques secondes** sur la machine qui fait la sauvegarde, puis chiffrée ; les données de santé restent chiffrées par l'application même à ce moment-là. |
-| Mesures | Cloudflare et Resend : clauses contractuelles types et Data Privacy Framework. GitHub : certifié DPF, mais sans contrat de sous-traitance en offre gratuite. Aucune donnée de santé lisible chez ces prestataires |
+| Données exposées | Cloudflare : IP des visiteurs du site. Resend : adresses e-mail et contenu des e-mails (aucune donnée de santé). GitHub : seulement la sauvegarde déjà chiffrée sur le serveur (AES-256), sans la phrase. |
+| Mesures | Cloudflare et Resend : clauses contractuelles types et Data Privacy Framework. GitHub : certifié DPF ; sans contrat de sous-traitance en offre gratuite, il ne reçoit que du chiffré. Aucune donnée de santé lisible chez ces prestataires |
 | Gravité | Limitée |
 | Vraisemblance | Négligeable |
 
@@ -140,7 +140,7 @@ restauration testée le 4 décembre 2026 ; sondes de disponibilité (UptimeRobot
 | Garder la phrase des sauvegardes et la `HEALTH_DATA_KEY` dans un gestionnaire de mots de passe, hors du serveur | 1, 3 | Haute | À vérifier par le responsable |
 | Script de changement de `HEALTH_DATA_KEY` (déchiffrer avec l'ancienne, rechiffrer avec la nouvelle) | 1 | Moyenne | À faire |
 | Télécharger et ranger les contrats de sous-traitance (DPA) d'alwaysdata, Cloudflare, Resend et GitHub ; vérifier la certification DPF de Resend | 5 | Moyenne | Fait le 5 décembre 2026 (`contrats/`) ; fiche DPF n° 8907 à confirmer dans un navigateur |
-| Sauvegarde : ne plus faire passer la base en clair chez GitHub, ou obtenir un contrat art. 28 (voir `contrats/README.md`) | 5 | Moyenne | À arbitrer |
+| Sauvegarde : ne plus faire passer la base en clair chez GitHub | 5 | Moyenne | Fait le 5 décembre 2026 (`sauvegarde_chiffree.py`) ; à mettre en service sur le serveur, puis supprimer les secrets `DATABASE_URL_BACKUP` et `BACKUP_PASSPHRASE` de GitHub |
 | Demander à alwaysdata (dpo@alwaysdata.com) sa liste de sous-traitants ultérieurs (annexe V) | 5 | Basse | À faire |
 | Refaire une restauration d'essai sur une sauvegarde contenant des comptes | 3 | Moyenne | Dans quelques semaines |
 | Revoir cette analyse à 1 000 membres, ou à l'arrivée du paiement | Tous | — | Prévu |

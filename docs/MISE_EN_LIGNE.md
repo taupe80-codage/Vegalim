@@ -64,6 +64,7 @@ Faire les étapes **dans l'ordre**. Les crochets `<…>` sont à remplacer.
      SMTP_FROM=VEGALIM <noreply@mail.sciencaroma.com>
      TURNSTILE_SECRET_KEY=<clé secrète Turnstile, étape 3>
      MALLOC_ARENA_MAX=2
+     BACKUP_PASSPHRASE=<phrase secrète des sauvegardes, voir ci-dessous>
      HSTS_TOUJOURS=1
      RATE_LIMIT_TRUSTED_HOPS=0
      RATE_LIMIT_IP_HEADER=x-real-ip
@@ -75,6 +76,12 @@ Faire les étapes **dans l'ordre**. Les crochets `<…>` sont à remplacer.
    - `vegalim.pages.dev` est l'adresse de test du site statique. Si Cloudflare en attribue
      une autre (nom déjà pris), mettre celle-là dans `CORS_ORIGINS` (le contrôle de l'étape 5
      l'affiche).
+   - `BACKUP_PASSPHRASE` chiffre les sauvegardes **sur le serveur**, avant qu'elles partent
+     chez GitHub (rien n'y arrive en clair). La générer une fois
+     (`venv/bin/python -c "import secrets; print(secrets.token_urlsafe(48))"`) et la ranger
+     **aussi** dans votre gestionnaire de mots de passe : sans elle, aucune sauvegarde ne se
+     relit. Si une phrase existait déjà dans les secrets GitHub, reprendre la même : les
+     anciennes sauvegardes restent lisibles avec elle.
    - *Avancé* : temps d'inactivité avant arrêt = **0** (jamais arrêté).
    - *SSL* : cocher **Forcer HTTPS**.
    - **Durée des journaux** (compte, pas le site) : *Avancé > Journaux*, conservation
@@ -110,11 +117,14 @@ ne peut confirmer son adresse, donc ni publier ni modérer.
 | Variable | `VEGALIM_API_URL` | `https://<compte>.alwaysdata.net` (sans barre oblique finale) |
 | Variable | `VITE_TURNSTILE_SITE_KEY` | Clé du site Turnstile |
 | Secret | `VEGALIM_ADMIN_API_KEY` | Pour la purge mensuelle des comptes inactifs, la sauvegarde et le déploiement (reprise du contenu publié en ligne) : en SSH, `venv/bin/python scripts/api_keys.py create <votre adresse>` (adresse listée dans `ADMIN_EMAILS`) |
-| Secret | `DATABASE_URL_BACKUP` | Même valeur que `DATABASE_URL` de l'étape 1 |
-| Secret | `BACKUP_PASSPHRASE` | Phrase secrète de chiffrement des sauvegardes. La générer (`venv/bin/python -c "import secrets; print(secrets.token_urlsafe(48))"`) et la ranger **aussi** dans votre gestionnaire de mots de passe : sans elle, aucune sauvegarde ne se relit |
 
 Facultatif : `CLOUDFLARE_PAGES_PROJECT` (défaut `vegalim`), `VEGALIM_SITE_URL`
 (défaut `https://recettes.sciencaroma.com`).
+
+Ni l'adresse de la base ni la phrase des sauvegardes ne vont dans GitHub : depuis le
+2026-12-05, la sauvegarde est chiffrée sur le serveur. Les anciens secrets
+`DATABASE_URL_BACKUP` et `BACKUP_PASSPHRASE` sont à **supprimer** s'ils existent (la tâche
+« Sauvegarde » le rappelle par un avertissement tant qu'ils sont là).
 
 ## 5. Premier déploiement
 
@@ -174,8 +184,16 @@ Dans cet ordre (sinon Cloudflare répond une erreur 522) :
 6. **Sauvegardes** : l'offre gratuite d'alwaysdata n'en garde que 3 jours. La tâche
    « Sauvegarde » (`.github/workflows/sauvegarde.yml`) en fait une chaque nuit, hors
    d'alwaysdata, gardée 90 jours. Elle comprend la base et les fichiers que l'API écrit
-   sur son disque (photos des membres notamment). La lancer une première fois à la
-   main (*Actions > Sauvegarde > Run workflow*) et vérifier qu'elle passe au vert, puis
+   sur son disque (photos des membres notamment), chiffrées **sur le serveur** : GitHub ne
+   voit que le fichier chiffré. Vérifier d'abord que le serveur a ce qu'il faut :
+   ```bash
+   curl -s -H "X-API-Key: <clé admin>" https://<compte>.alwaysdata.net/admin/sauvegarde-chiffree/verifier
+   ```
+   La réponse doit dire `"pret": true` : `pg_dump` au moins de la version du serveur
+   PostgreSQL, `gpg` présent, phrase configurée. Sinon, désigner les bons outils avec les
+   variables `PG_DUMP` et `GPG` (chemin complet) dans l'environnement du site. Lancer ensuite
+   la tâche une première fois à la main (*Actions > Sauvegarde > Run workflow*) et vérifier
+   qu'elle passe au vert, puis
    **faire une restauration d'essai** (section suivante) : une sauvegarde jamais relue
    n'est pas une sauvegarde.
 

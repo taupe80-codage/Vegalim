@@ -4,8 +4,9 @@ sauvegarde_fichiers.py — Archive des fichiers que l'API écrit en marche (2026
 Tout ne vit pas dans PostgreSQL : l'API écrit aussi sur son disque. Une
 sauvegarde de la base seule (pg_dump) perdrait les photos des membres.
 L'offre gratuite d'alwaysdata ne garde que 3 jours de
-sauvegardes : .github/workflows/sauvegarde.yml récupère chaque jour cette
-archive par GET /admin/sauvegarde-fichiers, avec un pg_dump, et chiffre le tout.
+sauvegardes : chaque jour, .github/workflows/sauvegarde.yml appelle
+POST /admin/sauvegarde-chiffree, qui joint cette archive à un pg_dump et chiffre
+le tout sur le serveur (sauvegarde_chiffree.py) : rien ne sort en clair.
 
 Restauration : depuis la racine du dépôt sur le serveur,
     tar -xzf fichiers.tar.gz

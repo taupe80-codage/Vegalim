@@ -194,9 +194,10 @@ chaque CI verte et chaque nuit) reprend d'abord le contenu publié en ligne
 des membres, corrections, prix modérés). Côté API : `CORS_ORIGINS=https://recettes.sciencaroma.com`,
 un seul processus, `RATE_LIMIT_TRUSTED_HOPS` à mesurer (voir `.env.example`).
 
-Sauvegarde quotidienne hors d'alwaysdata : `.github/workflows/sauvegarde.yml`
-(`pg_dump` de la base + `GET /admin/sauvegarde-fichiers` pour les fichiers que l'API
-écrit sur son disque : photos des membres…), chiffrée avec GPG.
+Sauvegarde quotidienne hors d'alwaysdata : `.github/workflows/sauvegarde.yml` appelle
+`POST /admin/sauvegarde-chiffree`, qui fait sur le serveur le `pg_dump` de la base et
+l'archive des fichiers que l'API écrit sur son disque (photos des membres…), les chiffre
+avec GPG et les relit. GitHub ne reçoit que le fichier chiffré.
 
 Mise à jour du serveur : `bash scripts/mettre_a_jour_serveur.sh` puis redémarrage,
 jamais un simple `git pull`. L'API réécrit en marche des fichiers suivis par git

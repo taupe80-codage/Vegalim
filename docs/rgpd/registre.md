@@ -22,7 +22,7 @@ traite des données de santé (article 9), ce qui écarte l'exemption de l'artic
 | alwaysdata (SARL, Paris) | Héberge l'API, la base PostgreSQL et les fichiers envoyés (photos) ; tient le journal d'accès | Toutes les données des comptes ; adresse IP des requêtes à l'API | France | Pas de transfert ; clauses types art. 28 dans ses conditions générales (art. 17.2) |
 | Cloudflare, Inc. | Sert le site statique ; anti-robot Turnstile à l'inscription | Adresse IP et données techniques du navigateur des visiteurs du site | États-Unis (réseau mondial) | DPA v6.4 : Data Privacy Framework et clauses contractuelles types |
 | Resend | Envoie les e-mails | Adresse e-mail, contenu des e-mails (liens de confirmation, suivi des contributions) | États-Unis | DPA pré-signé : clauses contractuelles types et Data Privacy Framework (fiche n° 8907) |
-| GitHub (Microsoft) | Exécute la sauvegarde nocturne (GitHub Actions) et garde la copie chiffrée 90 jours | Toute la base : en clair sur la machine de GitHub le temps du chiffrement (quelques secondes), puis chiffrée AES-256 | États-Unis | GitHub, Inc. est certifié Data Privacy Framework, mais **pas de contrat art. 28** : son DPA ne couvre que les offres payantes (voir `contrats/README.md`) |
+| GitHub (Microsoft) | Garde 90 jours la sauvegarde nocturne, **chiffrée sur le serveur avant envoi** (AES-256) ; GitHub n'a ni la base en clair ni la phrase | Copie chiffrée de la base et des fichiers, illisible sans la phrase | États-Unis | GitHub, Inc. certifié Data Privacy Framework ; pas de contrat art. 28 en offre gratuite, d'où le chiffrement préalable (voir `contrats/README.md`) |
 | UptimeRobot | Sonde la disponibilité du site et de l'API toutes les 5 minutes | Aucune donnée personnelle des membres | — | Sans objet |
 
 Aucune donnée n'est vendue, louée ni transmise à des fins commerciales ou publicitaires.
@@ -106,10 +106,10 @@ local du navigateur et ne sont pas envoyés au serveur : pas de traitement côt�
 | Finalité | Pouvoir restaurer le service après une panne, une erreur ou une attaque |
 | Base légale | Intérêt légitime (art. 6-1-f) ; obligation de sécurité (art. 32) |
 | Données | Toute la base et les fichiers envoyés par les membres |
-| Destinataires | GitHub (exécution et stockage) |
+| Destinataires | alwaysdata (fabrication et chiffrement) ; GitHub (stockage du fichier chiffré seulement) |
 | Durée | 90 jours, puis effacement automatique par GitHub. Un compte supprimé disparaît donc des sauvegardes au plus tard 90 jours après. |
-| Sécurité | Chiffrement AES-256 (GPG) avant dépôt ; phrase secrète gardée dans les secrets GitHub (illisibles une fois enregistrés) et dans le gestionnaire de mots de passe du responsable ; dépôt public mais artefact illisible sans la phrase. Restauration d'essai réussie le 4 décembre 2026. |
-| Source | `.github/workflows/sauvegarde.yml`, `docs/MISE_EN_LIGNE.md` |
+| Sécurité | pg_dump et chiffrement AES-256 (GPG) **sur le serveur alwaysdata**, puis relecture ; phrase secrète dans l'environnement du serveur et dans le gestionnaire de mots de passe du responsable, jamais chez GitHub ; dépôt public mais artefact illisible sans la phrase. Restauration d'essai réussie le 4 décembre 2026. |
+| Source | `backend/services/sauvegarde_chiffree.py`, `.github/workflows/sauvegarde.yml`, `docs/MISE_EN_LIGNE.md` |
 
 ## Traitement 8 — API pour les professionnels
 
@@ -150,4 +150,4 @@ local du navigateur et ne sont pas envoyés au serveur : pas de traitement côt�
 | Date | Modification |
 |---|---|
 | 4 décembre 2026 | Première version, d'après la production en ligne. Ajout de GitHub aux prestataires de la politique de confidentialité ; phase du cycle sortie des adresses de requêtes. |
-| 5 décembre 2026 | Contrats des prestataires rangés dans `contrats/` ; Resend certifié DPF ; écart relevé pour GitHub (pas de DPA en offre gratuite). |
+| 5 décembre 2026 | Contrats des prestataires rangés dans `contrats/` ; Resend certifié DPF ; écart relevé pour GitHub (pas de DPA en offre gratuite), corrigé le jour même : la sauvegarde est chiffrée sur le serveur, GitHub ne reçoit plus rien en clair. |

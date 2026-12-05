@@ -195,23 +195,41 @@ def purge_inactive_accounts(
     return purge_inactive(dry_run=dry_run)
 
 
-@router.get("/sauvegarde-fichiers")
-def sauvegarde_fichiers(_user=Depends(require_admin)):
-    """Archive .tar.gz des fichiers que l'API écrit en marche (photos des membres,
-    recettes publiées, corrections, clés d'API…), hors base de données.
-    Appelé chaque jour par .github/workflows/sauvegarde.yml, avec un pg_dump."""
-    from backend.services.sauvegarde_fichiers import SauvegardeEnCours, creer_archive
+@router.get("/sauvegarde-chiffree/verifier")
+def sauvegarde_chiffree_verifier(_user=Depends(require_admin)):
+    """Outils et réglages nécessaires à la sauvegarde chiffrée (pg_dump, gpg,
+    phrase secrète), sans rien sauvegarder. La phrase n'est jamais renvoyée."""
+    from backend.services.sauvegarde_chiffree import etat
+    return etat()
+
+
+@router.post("/sauvegarde-chiffree")
+def sauvegarde_chiffree(_user=Depends(require_admin)):
+    """Base (pg_dump) et fichiers de l'API, chiffrés ICI par gpg avec la phrase
+    BACKUP_PASSPHRASE du serveur, puis relus. Appelé chaque jour par
+    .github/workflows/sauvegarde.yml, qui ne reçoit ainsi que du chiffré.
+
+    Remplace GET /admin/sauvegarde-fichiers (2026-12-05) : les fichiers et la
+    base passaient en clair chez GitHub, sans contrat de sous-traitance."""
+    import shutil
+    from backend.services.sauvegarde_chiffree import (
+        SauvegardeEnCours, SauvegardeImpossible, creer,
+    )
     try:
-        archive, resume = creer_archive()
+        res = creer()
     except SauvegardeEnCours:
         raise HTTPException(status_code=409, detail="Une sauvegarde est déjà en cours.")
-    logger.info("sauvegarde.fichiers fichiers=%s octets=%s absents=%s",
-                resume["fichiers"], resume["octets"], ",".join(resume["absents"]) or "-")
+    except SauvegardeImpossible as e:
+        logger.error("sauvegarde.chiffree impossible : %s", e)
+        raise HTTPException(status_code=503, detail=str(e))
+    logger.info("sauvegarde.chiffree tables=%s fichiers=%s octets_base=%s absents=%s",
+                res.tables, res.fichiers, res.octets_base, ",".join(res.infos["absents"]) or "-")
     return FileResponse(
-        archive, media_type="application/gzip",
-        filename=f"vegalim-fichiers-{resume['cree_le'][:10]}.tar.gz",
-        headers={"X-Sauvegarde-Fichiers": str(resume["fichiers"]), "Cache-Control": "no-store"},
-        background=BackgroundTask(archive.unlink, missing_ok=True),
+        res.chemin, media_type="application/pgp-encrypted",
+        filename=f"vegalim-{res.infos['cree_le'][:10]}.tar.gpg",
+        headers={"X-Sauvegarde-SHA256": res.sha256, "X-Sauvegarde-Tables": str(res.tables),
+                 "X-Sauvegarde-Fichiers": str(res.fichiers), "Cache-Control": "no-store"},
+        background=BackgroundTask(shutil.rmtree, res.dossier, ignore_errors=True),
     )
 
 

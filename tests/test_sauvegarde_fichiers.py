@@ -2,20 +2,18 @@
 tests/test_sauvegarde_fichiers.py — Archive des fichiers écrits en marche par l'API (2026-11-30).
 
 La sauvegarde quotidienne (.github/workflows/sauvegarde.yml) prend la base par
-pg_dump et le reste par GET /admin/sauvegarde-fichiers.
+pg_dump et le reste par cette archive, chiffrés sur le serveur
+(POST /admin/sauvegarde-chiffree, tests/test_sauvegarde_chiffree.py).
 """
 from __future__ import annotations
 
 import io
 import json
 import tarfile
-import tempfile
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
-from backend.api.main import app
 from backend.services import sauvegarde_fichiers as sf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,37 +114,3 @@ def test_tous_les_chemins_ecrits_par_l_api_sont_sauvegardes():
         p = Path(p).resolve()
         assert p in rejoues or any(p == c or c in p.parents for c in couverts), f"non sauvegardé : {p}"
     assert not any(r == c or c in r.parents for r in rejoues for c in couverts)
-
-
-def test_route_reservee_a_l_administration():
-    assert TestClient(app).get("/admin/sauvegarde-fichiers").status_code in (401, 403)
-
-
-def test_route_renvoie_l_archive_et_supprime_le_fichier_temporaire(faux_disque, tmp_path, monkeypatch):
-    from backend.core.auth_deps import require_admin
-    temp = tmp_path / "temp"
-    temp.mkdir()
-    monkeypatch.setattr(sf, "ROOT", faux_disque)
-    monkeypatch.setattr(tempfile, "tempdir", str(temp))
-    app.dependency_overrides[require_admin] = lambda: {"email": "admin@exemple.fr"}
-    try:
-        r = TestClient(app).get("/admin/sauvegarde-fichiers")
-    finally:
-        app.dependency_overrides.pop(require_admin, None)
-    assert r.status_code == 200
-    assert r.headers["x-sauvegarde-fichiers"] == "4"
-    assert r.headers["cache-control"] == "no-store"
-    assert "backend/data/user_content/photos/abc.jpg" in _lire(r.content)
-    assert list(temp.iterdir()) == []          # supprimé une fois envoyé
-
-
-def test_route_occupee(faux_disque, monkeypatch):
-    from backend.core.auth_deps import require_admin
-    monkeypatch.setattr(sf, "ROOT", faux_disque)
-    app.dependency_overrides[require_admin] = lambda: {"email": "admin@exemple.fr"}
-    assert sf._EN_COURS.acquire(blocking=False)
-    try:
-        assert TestClient(app).get("/admin/sauvegarde-fichiers").status_code == 409
-    finally:
-        sf._EN_COURS.release()
-        app.dependency_overrides.pop(require_admin, None)

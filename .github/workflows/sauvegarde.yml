@@ -3,24 +3,27 @@
 # L'offre gratuite d'alwaysdata ne garde que 3 jours de sauvegardes. Les
 # comptes, avis, recettes de la communauté, prix et corrections acceptés et
 # données de santé (chiffrées) n'existent qu'en base ; les photos des membres
-# n'existent que sur le disque de l'API. Cette tâche prend les deux :
-#   - la base par pg_dump ;
-#   - les fichiers par GET /admin/sauvegarde-fichiers (backend/services/sauvegarde_fichiers.py).
+# n'existent que sur le disque de l'API.
 #
-# Le dépôt est PUBLIC : les journaux sont lisibles par tous et les artefacts
-# téléchargeables par tout compte GitHub. Le tout est donc chiffré (GPG,
-# AES-256) avant dépôt, et aucun nom de fichier n'est affiché dans le journal
-# (l'historique d'un membre porte son adresse e-mail dans son nom).
+# Depuis le 2026-12-05, TOUT est fait et chiffré sur le serveur
+# (POST /admin/sauvegarde-chiffree, backend/services/sauvegarde_chiffree.py) :
+# pg_dump, archive des fichiers, chiffrement gpg AES-256, relecture. Cette tâche
+# ne reçoit que le fichier chiffré et ne connaît ni la base ni la phrase secrète :
+# GitHub n'a pas de contrat de sous-traitance en offre gratuite
+# (docs/rgpd/contrats/README.md), rien de lisible ne doit y passer.
+# Le dépôt est PUBLIC : l'artefact est téléchargeable par tout compte GitHub,
+# d'où le chiffrement, et rien d'autre que sa taille n'est écrit dans le journal.
 #
-# À configurer une fois l'API en ligne (Settings > Secrets and variables > Actions) :
-#   secret   DATABASE_URL_BACKUP    postgresql://<utilisateur>:<mot de passe>@postgresql-<compte>.alwaysdata.net:5432/<base>
-#   secret   BACKUP_PASSPHRASE      phrase secrète longue (générée), gardée AUSSI dans un
+# Réglages :
+#   serveur alwaysdata (Web > Sites > Environnement) :
+#            BACKUP_PASSPHRASE      phrase secrète longue, gardée AUSSI dans un
 #                                   gestionnaire de mots de passe : sans elle, les
 #                                   sauvegardes sont irrécupérables, y compris pour vous.
-#   variable VEGALIM_API_URL        déjà utilisée par le déploiement et la purge
-#   secret   VEGALIM_ADMIN_API_KEY  déjà utilisée par la purge
-# Tant que rien n'est configuré, la tâche s'arrête sans erreur. Configurée à moitié,
-# elle échoue (une sauvegarde incomplète ne doit pas passer inaperçue).
+#   GitHub : variable VEGALIM_API_URL        déjà utilisée par le déploiement et la purge
+#            secret   VEGALIM_ADMIN_API_KEY  déjà utilisée par la purge
+#   Les anciens secrets DATABASE_URL_BACKUP et BACKUP_PASSPHRASE ne servent plus :
+#   les supprimer de GitHub (Settings > Secrets and variables > Actions).
+# Tant que rien n'est configuré, la tâche s'arrête sans erreur.
 #
 # Restauration (guide complet : docs/MISE_EN_LIGNE.md, « Restaurer une sauvegarde ») :
 #   unzip vegalim-AAAA-MM-JJ.zip                       (artefact téléchargé depuis GitHub)
@@ -46,102 +49,64 @@ concurrency:
 
 jobs:
   sauvegarde:
-    name: Base et fichiers, chiffrés
+    name: Sauvegarde chiffrée par le serveur
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
-      DB_URL: ${{ secrets.DATABASE_URL_BACKUP }}
-      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
       API_URL: ${{ vars.VEGALIM_API_URL }}
       API_KEY: ${{ secrets.VEGALIM_ADMIN_API_KEY }}
+      # Seulement pour signaler qu'ils sont devenus inutiles (jamais utilisés)
+      ANCIEN_DB: ${{ secrets.DATABASE_URL_BACKUP != '' }}
+      ANCIENNE_PHRASE: ${{ secrets.BACKUP_PASSPHRASE != '' }}
     steps:
       - name: Vérifier la configuration
         id: config
         run: |
-          presents=0; manque=""
-          for v in DB_URL PASSPHRASE API_URL API_KEY; do
-            if [ -n "${!v}" ]; then presents=$((presents+1)); else manque="$manque $v"; fi
-          done
-          if [ "$presents" -eq 0 ]; then
+          if [ "$ANCIEN_DB" = "true" ] || [ "$ANCIENNE_PHRASE" = "true" ]; then
+            echo "::warning::Les secrets DATABASE_URL_BACKUP et BACKUP_PASSPHRASE ne servent plus (chiffrement sur le serveur) : les supprimer de GitHub."
+          fi
+          if [ -z "$API_URL" ] && [ -z "$API_KEY" ]; then
             echo "::notice::Sauvegarde non configurée (site pas encore en ligne) — voir l'en-tête de ce fichier."
             echo "pret=non" >> "$GITHUB_OUTPUT"
-          elif [ -n "$manque" ]; then
-            # Noms des variables de cette tâche : DB_URL = DATABASE_URL_BACKUP,
-            # PASSPHRASE = BACKUP_PASSPHRASE, API_URL = VEGALIM_API_URL, API_KEY = VEGALIM_ADMIN_API_KEY
-            echo "::error::Configuration incomplète, manque :$manque — voir l'en-tête de .github/workflows/sauvegarde.yml."
+          elif [ -z "$API_URL" ] || [ -z "$API_KEY" ]; then
+            echo "::error::Configuration incomplète : VEGALIM_API_URL et VEGALIM_ADMIN_API_KEY sont nécessaires."
             exit 1
           else
             echo "pret=oui" >> "$GITHUB_OUTPUT"
           fi
 
-      # alwaysdata propose PostgreSQL 16 à 18 : pg_dump doit être au moins de la
-      # version du serveur. On prend le client le plus récent du dépôt officiel.
-      - name: Installer pg_dump (dernière version)
-        if: steps.config.outputs.pret == 'oui'
-        run: |
-          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client
-          PG_DUMP=$(ls -d /usr/lib/postgresql/*/bin/pg_dump | sort -V | tail -1)
-          echo "PG_DUMP=$PG_DUMP" >> "$GITHUB_ENV"
-          "$PG_DUMP" --version
-
-      - name: Base de données (pg_dump)
-        if: steps.config.outputs.pret == 'oui'
-        run: |
-          set -euo pipefail
-          # --no-owner / --no-acl : restaurable sur une base neuve dont les rôles diffèrent.
-          "$PG_DUMP" "$DB_URL" --no-owner --no-acl --format=plain | gzip -9 > base.sql.gz
-          # Un dump interrompu peut être court mais non vide : on vérifie le contenu.
-          gzip -t base.sql.gz
-          # (liste écrite dans un fichier : « gunzip | grep -q » échouerait avec pipefail,
-          # grep -q coupant la lecture au premier résultat)
-          gunzip -c base.sql.gz | grep '^CREATE TABLE ' > tables.txt || true
-          for table in public.users public.alembic_version; do
-            if ! grep -q "^CREATE TABLE $table " tables.txt; then
-              echo "::error::Table $table absente du dump : sauvegarde incomplète."
-              exit 1
-            fi
-          done
-          echo "Base : $(du -h base.sql.gz | cut -f1), $(wc -l < tables.txt) tables"
-          rm -f tables.txt
-
-      - name: Fichiers de l'API
-        if: steps.config.outputs.pret == 'oui'
-        run: |
-          set -euo pipefail
-          curl -fsS --max-time 900 --retry 3 --retry-delay 30 --retry-all-errors \
-               -H "X-API-Key: $API_KEY" "${API_URL%/}/admin/sauvegarde-fichiers" -o fichiers.tar.gz
-          gzip -t fichiers.tar.gz
-          # Le manifeste est écrit en dernier : présent = archive complète.
-          tar -xzf fichiers.tar.gz -O sauvegarde.json > manifeste.json
-          python3 -c "import json; m = json.load(open('manifeste.json')); print(f\"Fichiers : {m['fichiers']} ({m['octets']} octets), dossiers absents : {len(m['absents'])}\")"
-          echo "Archive : $(du -h fichiers.tar.gz | cut -f1)"
-
-      - name: Chiffrer et vérifier le déchiffrement
+      - name: Récupérer la sauvegarde chiffrée
         if: steps.config.outputs.pret == 'oui'
         run: |
           set -euo pipefail
           NOM="vegalim-$(date -u +%Y-%m-%d)"
           umask 077
-          # Phrase secrète dans un fichier plutôt qu'en argument (invisible dans la liste des processus)
-          printf '%s' "$PASSPHRASE" > "$RUNNER_TEMP/phrase"
-          tar -cf - base.sql.gz fichiers.tar.gz \
-            | gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/phrase" \
-                  --symmetric --cipher-algo AES256 --output "$NOM.tar.gpg"
-          # Une sauvegarde qu'on ne sait pas relire ne sert à rien : on la relit.
-          gpg --batch --quiet --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/phrase" \
-              --decrypt --output relu.tar "$NOM.tar.gpg"
-          contenu=$(tar -tf relu.tar | sort | tr '\n' ' ')
-          if [ "$contenu" != "base.sql.gz fichiers.tar.gz " ]; then
-            echo "::error::La sauvegarde chiffrée ne se relit pas correctement."
+          # Pas de --retry : chaque appel refait un pg_dump complet sur le serveur.
+          code=$(curl -sS --max-time 1800 -X POST -H "X-API-Key: $API_KEY" \
+                      -D entetes.txt -o "$NOM.tar.gpg" -w '%{http_code}' \
+                      "${API_URL%/}/admin/sauvegarde-chiffree")
+          if [ "$code" != "200" ]; then
+            # Le corps d'une erreur est un court message JSON, sans donnée personnelle.
+            echo "::error::Le serveur a refusé la sauvegarde (HTTP $code) : $(head -c 400 "$NOM.tar.gpg")"
             exit 1
           fi
-          cmp <(tar -xOf relu.tar base.sql.gz) base.sql.gz
-          rm -f "$RUNNER_TEMP/phrase" relu.tar base.sql.gz fichiers.tar.gz manifeste.json
+          attendu=$(grep -i '^x-sauvegarde-sha256:' entetes.txt | awk '{print $2}' | tr -d '\r')
+          recu=$(sha256sum "$NOM.tar.gpg" | cut -d' ' -f1)
+          if [ -z "$attendu" ] || [ "$attendu" != "$recu" ]; then
+            echo "::error::Sauvegarde incomplète : empreinte différente de celle annoncée par le serveur."
+            exit 1
+          fi
+          # Le serveur a déjà relu la sauvegarde avec la phrase ; ici on vérifie
+          # seulement qu'on a bien reçu un fichier chiffré par phrase (OpenPGP).
+          if ! gpg --batch --list-packets "$NOM.tar.gpg" 2>/dev/null | grep -q 'symkey enc packet'; then
+            echo "::error::Le fichier reçu n'est pas une sauvegarde chiffrée."
+            exit 1
+          fi
+          tables=$(grep -i '^x-sauvegarde-tables:' entetes.txt | awk '{print $2}' | tr -d '\r')
+          fichiers=$(grep -i '^x-sauvegarde-fichiers:' entetes.txt | awk '{print $2}' | tr -d '\r')
+          rm -f entetes.txt
           echo "NOM=$NOM" >> "$GITHUB_ENV"
-          echo "Sauvegarde chiffrée : $NOM.tar.gpg ($(du -h "$NOM.tar.gpg" | cut -f1))"
+          echo "Sauvegarde chiffrée : $NOM.tar.gpg ($(du -h "$NOM.tar.gpg" | cut -f1)), $tables tables, $fichiers fichiers"
 
       - name: Déposer la sauvegarde (90 jours)
         if: steps.config.outputs.pret == 'oui'

@@ -19,7 +19,7 @@ qu'une copie n'a pas changé.
 | alwaysdata | Conditions générales de prestation de service, version du 1er avril 2025, article 17.2 : clauses types de la Commission (décision 2021/915) | Oui, acceptées à l'inscription. L'annexe II (liste des parties) peut être remplie et signée en plus, ce n'est pas obligatoire | Partenaires « situés dans l'Union européenne » (art. 16.5) | « Dans les meilleurs délais » (17.2.9.2) | Conforme. Liste des sous-traitants d'alwaysdata (annexe V) non publiée : la demander à dpo@alwaysdata.com |
 | Cloudflare | Customer DPA **version 6.4 du 3 avril 2026**. Fait partie du Self-Serve Subscription Agreement (offre gratuite comprise) | Oui | Data Privacy Framework (art. 6.4) et clauses contractuelles types | « Without undue delay » | Conforme |
 | Resend (Plus Five Five, Inc., San Francisco) | Data Processing Addendum, mis à jour le 31 décembre 2025, pré-signé | Oui, à l'acceptation des conditions d'utilisation | Clauses contractuelles types (modules 1 à 3) **et** certification Data Privacy Framework (art. 11.1) | « Without undue delay » (8.6) | Conforme. DPF : voir plus bas |
-| GitHub | Data Protection Agreement, version d'octobre 2025 | **Non** : il « fait partie du GitHub Customer Agreement », contrat des offres payantes. Un compte gratuit relève seulement des conditions d'utilisation, qui n'ont pas les clauses de l'art. 28 | DPF et/ou clauses types, **seulement pour les clients du Customer Agreement** | — | **Écart** : voir plus bas |
+| GitHub | Data Protection Agreement, version d'octobre 2025 | **Non** : il « fait partie du GitHub Customer Agreement », contrat des offres payantes. Un compte gratuit relève seulement des conditions d'utilisation, qui n'ont pas les clauses de l'art. 28 | DPF et/ou clauses types, **seulement pour les clients du Customer Agreement** | — | Pas de contrat : GitHub ne reçoit plus que du chiffré (voir plus bas) |
 
 ### Resend et le Data Privacy Framework
 
@@ -43,17 +43,15 @@ qu'une copie n'a pas changé.
 
 ### GitHub : sauvegarde sans contrat de sous-traitance
 
-La sauvegarde nocturne (`.github/workflows/sauvegarde.yml`) fait passer la base
-**en clair** sur une machine de GitHub, le temps de la chiffrer, puis garde la
-copie chiffrée 90 jours. GitHub est donc sous-traitant, mais un compte gratuit
-n'a pas de contrat art. 28 avec lui. Pistes, à arbitrer par le responsable :
+Jusqu'au 5 décembre 2026, la sauvegarde nocturne faisait passer la base et les
+photos **en clair** sur une machine de GitHub, le temps de les chiffrer. Un compte
+gratuit n'a pas de contrat art. 28 avec GitHub.
 
-1. faire le `pg_dump` et le chiffrement **chez alwaysdata** (tâche planifiée),
-   et ne confier à GitHub que le fichier déjà chiffré, sans la phrase secrète ;
-2. passer à une offre GitHub payante couverte par le Customer Agreement et son
-   DPA (à confirmer auprès de GitHub) ;
-3. garder les sauvegardes ailleurs, chez un hébergeur européen qui fournit un
-   contrat de sous-traitance.
+**Choix retenu (5 décembre 2026)** : le `pg_dump`, l'archive des fichiers et le
+chiffrement sont faits **sur le serveur alwaysdata** (`POST /admin/sauvegarde-chiffree`,
+`backend/services/sauvegarde_chiffree.py`). GitHub ne reçoit que le fichier chiffré
+et ne connaît ni l'adresse de la base ni la phrase secrète. Restent possibles plus
+tard : une offre GitHub payante couverte par son DPA, ou un stockage européen.
 
 ## Fichiers
 
