@@ -11,6 +11,13 @@ Configuration :
   Variable d'environnement HEALTH_DATA_KEY (Fernet key en base64-urlsafe).
   Générer : python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
+Changement de clé (2026-12-05, services/cle_sante.py) :
+  HEALTH_DATA_KEY peut contenir plusieurs clés séparées par des virgules,
+  « nouvelle,ancienne ». La PREMIÈRE chiffre ; toutes savent déchiffrer
+  (MultiFernet). Au démarrage, l'API rechiffre avec la première clé tout ce qui
+  est encore sous une ancienne ; on retire ensuite l'ancienne de la variable.
+  Marche à suivre : docs/MISE_EN_LIGNE.md, « Changer la clé des données de santé ».
+
 Mode dégradé :
   Si HEALTH_DATA_KEY est absent (développement), données stockées en clair
   avec avertissement. Ne jamais déployer sans cette clé.
@@ -20,16 +27,23 @@ import os
 
 logger = logging.getLogger(__name__)
 
-_fernet = None
+_fernet = None      # MultiFernet : chiffre avec la 1re clé, déchiffre avec toutes
+_fernets: list = []  # les mêmes clés, une par une (pour savoir laquelle a servi)
 _warned = False
 
 
+def cles_configurees() -> list[str]:
+    """Clés de HEALTH_DATA_KEY, la clé actuelle d'abord. Ne jamais les journaliser."""
+    raw = os.getenv("HEALTH_DATA_KEY") or ""
+    return [k.strip() for k in raw.split(",") if k.strip()]
+
+
 def _get_fernet():
-    global _fernet, _warned
+    global _fernet, _fernets, _warned
     if _fernet is not None:
         return _fernet
-    key = os.getenv("HEALTH_DATA_KEY")
-    if not key:
+    cles = cles_configurees()
+    if not cles:
         if not _warned:
             logger.warning(
                 "HEALTH_DATA_KEY non défini — données santé stockées en clair. "
@@ -38,12 +52,26 @@ def _get_fernet():
             _warned = True
         return None
     try:
-        from cryptography.fernet import Fernet
-        _fernet = Fernet(key.encode() if isinstance(key, str) else key)
+        from cryptography.fernet import Fernet, MultiFernet
+        fernets = [Fernet(k.encode()) for k in cles]
+        _fernet, _fernets = MultiFernet(fernets), fernets
         return _fernet
     except Exception as e:
+        # Le message de cryptography ne contient pas la clé.
         logger.error("Erreur initialisation Fernet : %s", e)
         return None
+
+
+def fernets_par_cle() -> list:
+    """Un Fernet par clé configurée, dans l'ordre de HEALTH_DATA_KEY."""
+    return list(_fernets) if _get_fernet() is not None else []
+
+
+def ressemble_a_un_jeton(value) -> bool:
+    """Jeton Fernet : « gAAAAA… » (octet de version 0x80 + horodatage), au moins
+    100 caractères. Sert à ne pas confondre une valeur chiffrée avec une clé
+    inconnue et une ancienne valeur enregistrée en clair."""
+    return isinstance(value, str) and value.startswith("gAAAAA") and len(value) >= 100
 
 
 def encrypt_health(value: str | None) -> str | None:
@@ -66,6 +94,12 @@ def decrypt_health(value: str | None) -> str | None:
     try:
         return f.decrypt(value.encode()).decode()
     except Exception:
+        if ressemble_a_un_jeton(value):
+            # Chiffrée avec une clé qui n'est plus dans HEALTH_DATA_KEY (ancienne
+            # clé retirée trop tôt) : ne pas afficher le jeton comme une valeur.
+            # La base n'est pas modifiée : remettre la clé suffit à la relire.
+            logger.error("decrypt_health : donnée chiffrée avec une clé absente de HEALTH_DATA_KEY")
+            return None
         logger.debug("decrypt_health : erreur ignorée (repli)", exc_info=False)
         return value  # Valeur stockée en clair (migration)
 

@@ -233,6 +233,43 @@ def sauvegarde_chiffree(_user=Depends(require_admin)):
     )
 
 
+@router.get("/cle-sante")
+def cle_sante_etat(_user=Depends(require_admin)):
+    """Changement de HEALTH_DATA_KEY : combien de données de santé sont sous la
+    clé actuelle, sous une ancienne clé, en clair ou illisibles. Ne renvoie
+    jamais ni clé ni valeur (services/cle_sante.py)."""
+    from backend.db.session import DB_AVAILABLE, SessionLocal
+    from backend.services.cle_sante import etat
+    if not DB_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Base indisponible.")
+    db = SessionLocal()
+    try:
+        return etat(db)
+    finally:
+        db.close()
+
+
+@router.post("/cle-sante/rechiffrer")
+def cle_sante_rechiffrer(_user=Depends(require_admin)):
+    """Rechiffre tout de suite avec la clé actuelle (fait aussi à chaque
+    démarrage de l'API). Les valeurs illisibles ne sont jamais réécrites."""
+    from backend.db.session import DB_AVAILABLE, SessionLocal
+    from backend.services.cle_sante import rechiffrer
+    if not DB_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Base indisponible.")
+    db = SessionLocal()
+    try:
+        bilan = rechiffrer(db)
+    finally:
+        db.close()
+    if bilan.get("erreur"):
+        raise HTTPException(status_code=409 if "cours" in bilan["erreur"] else 503,
+                            detail=bilan["erreur"])
+    logger.info("cle_sante.rechiffrement cles=%s rechiffrees=%s illisibles=%s",
+                bilan["cles"], bilan["rechiffrees"], bilan["illisibles"])
+    return bilan
+
+
 @router.get("/contenu-public")
 def contenu_public(_user=Depends(require_admin)):
     """Archive .tar.gz du contenu public publié en ligne (photos acceptées,

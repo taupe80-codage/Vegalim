@@ -79,7 +79,7 @@ restauration testée le 4 décembre 2026 ; sondes de disponibilité (UptimeRobot
 | Conséquences pour les personnes | Adresse e-mail et préférences alimentaires exposées (hameçonnage ciblé, gêne) ; si la clé de chiffrement fuit aussi : objectif de santé et allergies révélés |
 | Sources | Pirate, mot de passe réutilisé, erreur de configuration |
 | Mesures | Chiffrement des données de santé, bcrypt, secrets hors du dépôt, limitation des tentatives, CSP |
-| Point faible | La clé `HEALTH_DATA_KEY` est dans les variables d'environnement du même serveur que la base : une prise de contrôle complète du compte alwaysdata donnerait les deux. Pas d'outil de changement de cette clé (rechiffrement) à ce jour. |
+| Point faible | La clé `HEALTH_DATA_KEY` est dans les variables d'environnement du même serveur que la base : une prise de contrôle complète du compte alwaysdata donnerait les deux. Changement de clé possible depuis le 5 décembre 2026 (rechiffrement par l'API au démarrage, `services/cle_sante.py`). |
 | Gravité | Importante (données de santé, même peu nombreuses) |
 | Vraisemblance | Limitée |
 
@@ -138,9 +138,9 @@ restauration testée le 4 décembre 2026 ; sondes de disponibilité (UptimeRobot
 |---|---|---|---|
 | Activer la double authentification sur alwaysdata, GitHub, Cloudflare, OVH, Resend et la boîte Proton Mail | 1 | Haute | À vérifier par le responsable |
 | Garder la phrase des sauvegardes et la `HEALTH_DATA_KEY` dans un gestionnaire de mots de passe, hors du serveur | 1, 3 | Haute | À vérifier par le responsable |
-| Script de changement de `HEALTH_DATA_KEY` (déchiffrer avec l'ancienne, rechiffrer avec la nouvelle) | 1 | Moyenne | À faire |
+| Outil de changement de `HEALTH_DATA_KEY` (déchiffrer avec l'ancienne, rechiffrer avec la nouvelle) | 1 | Moyenne | Fait le 5 décembre 2026 (`services/cle_sante.py`, marche à suivre dans `MISE_EN_LIGNE.md`) |
 | Télécharger et ranger les contrats de sous-traitance (DPA) d'alwaysdata, Cloudflare, Resend et GitHub ; vérifier la certification DPF de Resend | 5 | Moyenne | Fait le 5 décembre 2026 (`contrats/`) ; fiche DPF n° 8907 à confirmer dans un navigateur |
-| Sauvegarde : ne plus faire passer la base en clair chez GitHub | 5 | Moyenne | Fait le 5 décembre 2026 (`sauvegarde_chiffree.py`) ; à mettre en service sur le serveur, puis supprimer les secrets `DATABASE_URL_BACKUP` et `BACKUP_PASSPHRASE` de GitHub |
+| Sauvegarde : ne plus faire passer la base en clair chez GitHub | 5 | Moyenne | Fait et mis en service le 5 décembre 2026 (`sauvegarde_chiffree.py`) ; anciens secrets GitHub supprimés |
 | Demander à alwaysdata (dpo@alwaysdata.com) sa liste de sous-traitants ultérieurs (annexe V) | 5 | Basse | À faire |
 | Refaire une restauration d'essai sur une sauvegarde contenant des comptes | 3 | Moyenne | Dans quelques semaines |
 | Revoir cette analyse à 1 000 membres, ou à l'arrivée du paiement | Tous | — | Prévu |

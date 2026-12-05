@@ -219,8 +219,10 @@ Dans cet ordre (sinon Cloudflare répond une erreur 522) :
    Le fichier `sauvegarde.json` de l'archive indique sa date et le nombre de fichiers.
 5. Redémarrer le site depuis *Web > Sites* (bouton de redémarrage du site). Au
    démarrage, l'API rejoue les prix et corrections d'ingrédients acceptés, gardés en
-   base : ces fichiers-là ne sont pas dans l'archive. La `HEALTH_DATA_KEY` doit être
-   celle d'origine, sinon les données de santé restent illisibles.
+   base : ces fichiers-là ne sont pas dans l'archive. La `HEALTH_DATA_KEY` doit
+   contenir la clé en service à la date de la sauvegarde, sinon les données de santé
+   restent illisibles. Sauvegarde antérieure à un changement de clé : mettre
+   `HEALTH_DATA_KEY=<clé actuelle>,<ancienne clé>`, l'API rechiffre au démarrage.
 
 Essai sans toucher à la production : charger `base.sql.gz` dans une base locale
 (`createdb essai && gunzip -c base.sql.gz | psql essai`) et ouvrir `fichiers.tar.gz`.
@@ -238,6 +240,38 @@ dump par pg_dump 19) :
 - vérifier que l'API accepte la base : `DATABASE_URL=postgresql://postgres:essai@127.0.0.1:55432/essai`
   puis `python -m alembic upgrade head` (passé sans erreur ce jour-là) ;
 - à la fin : `docker rm -f vegalim-essai` et effacer les fichiers déchiffrés.
+
+## Changer la clé des données de santé
+
+À faire si `HEALTH_DATA_KEY` a pu fuir (voir `docs/rgpd/violation.md`), ou par
+précaution. Les allergies, objectifs santé et phases du cycle sont repassés sous la
+nouvelle clé par l'API elle-même, au démarrage (`backend/services/cle_sante.py`) :
+la clé n'existe que dans les variables du site, pas en SSH.
+
+1. Nouvelle clé, en SSH :
+   ```bash
+   cd ~/vegalim && venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+   La ranger tout de suite dans le gestionnaire de mots de passe.
+2. *Web > Sites > Modifier > Environnement* : remplacer la ligne par
+   `HEALTH_DATA_KEY=<nouvelle clé>,<ancienne clé>` (nouvelle **en premier**, une
+   virgule, sans espace), puis redémarrer le site. Au démarrage, la nouvelle clé
+   chiffre, les deux déchiffrent, et tout est rechiffré avec la nouvelle : ligne
+   `cle_sante.rechiffrement … illisibles=0` dans le journal du site.
+3. Vérifier (une seule ligne, en SSH, avec la clé d'API d'administration) :
+   ```bash
+   curl -s -H "X-API-Key: <clé admin>" https://vegalim.alwaysdata.net/admin/cle-sante
+   ```
+   Attendu : `"anciennes_cles":0`, `"illisibles":0`, `"peut_retirer_anciennes_cles":true`.
+   La réponse ne contient que des nombres, jamais de clé ni de donnée. Puis
+   `history -c && history -w` (la clé admin a été tapée).
+4. Remettre `HEALTH_DATA_KEY=<nouvelle clé>` seule, redémarrer, revérifier.
+5. **Garder l'ancienne clé 90 jours** dans le gestionnaire de mots de passe : les
+   sauvegardes d'avant le changement en ont besoin (voir « Restaurer une sauvegarde »).
+
+Si `illisibles` n'est pas à 0 : une valeur a été chiffrée par une clé qui n'est pas
+dans la liste. Elle n'est jamais réécrite ni effacée ; remettre la bonne clé en fin
+de liste suffit. En attendant, l'appli l'affiche comme vide.
 
 ## Mettre à jour l'API
 

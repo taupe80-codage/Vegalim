@@ -158,6 +158,11 @@ async def lifespan(app: FastAPI):
     from backend.services.donnees_en_ligne import au_demarrage as _rejouer_decisions
     _rejouer_decisions()
 
+    # Changement de clé des données de santé : avec HEALTH_DATA_KEY=« nouvelle,
+    # ancienne », tout repasse sous la nouvelle clé (services/cle_sante.py).
+    from backend.services.cle_sante import au_demarrage as _rechiffrer_sante
+    _rechiffrer_sante()
+
     _startup_checks(logger)
 
     # ── Durées de conservation (RGPD) : purge au démarrage puis chaque jour ──
