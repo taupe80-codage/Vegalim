@@ -241,6 +241,12 @@ dump par pg_dump 19) :
   puis `python -m alembic upgrade head` (passé sans erreur ce jour-là) ;
 - à la fin : `docker rm -f vegalim-essai` et effacer les fichiers déchiffrés.
 
+Essai refait le 2026-12-05 sur la première sauvegarde chiffrée par le serveur
+(`vegalim-2026-12-05.tar.gpg`, 20 Ko) : même méthode, déchiffrement par gpg de Git,
+base rechargée sans erreur dans PostgreSQL 17 (19 tables, 1 compte, migration
+`b5c6d7e8f9a0` = la dernière), comptes relus par l'API ; `fichiers.tar.gz` contient
+`community_recipes.json`, `ingredient_corrections.json` et `sauvegarde.json`.
+
 ## Changer la clé des données de santé
 
 À faire si `HEALTH_DATA_KEY` a pu fuir (voir `docs/rgpd/violation.md`), ou par

@@ -115,7 +115,7 @@ Nginx (reverse proxy + SSL Let's Encrypt)
 |---|---|
 | HTTPS | Let's Encrypt (certificat gratuit, auto-renouvellement) |
 | Authentification API | Clés SHA-256 + rate limiting (100 req/60s) |
-| Mots de passe | bcrypt (jamais en clair) |
+| Mots de passe | argon2id (jamais en clair) |
 | Données utilisateurs | Chiffrées au repos (PostgreSQL encryption) |
 | Dataset réel | Fernet AES-128 (`secure_loader.py`) |
 | RGPD | Droit à l'effacement, export données, consentement explicite |
@@ -158,7 +158,7 @@ Aucun transfert de données hors UE sans garanties adéquates.
 
 **2. Chiffrement des données sensibles**
 - Données de santé (cycle, objectifs) : chiffrées au repos (AES-256)
-- Mots de passe : bcrypt (jamais en clair, jamais stockés)
+- Mots de passe : argon2id (jamais en clair, jamais stockés)
 - Dataset recettes réel : Fernet AES-128 (`secure_loader.py`)
 - Communications : HTTPS TLS 1.3 obligatoire
 

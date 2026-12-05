@@ -37,7 +37,7 @@ Aucun outil de mesure d'audience ni cookie publicitaire.
 | Finalité | Créer et gérer un compte, s'identifier, confirmer l'adresse e-mail, réinitialiser le mot de passe |
 | Base légale | Exécution du service demandé (art. 6-1-b) |
 | Personnes concernées | Membres de 15 ans et plus (case à cocher à l'inscription) |
-| Données | Adresse e-mail ; empreinte bcrypt du mot de passe ; dates de création, de confirmation de l'adresse, de dernière connexion, d'avertissement d'inactivité ; version des conditions acceptée et date ; préférence d'e-mails ; compteur de sessions (déconnexion de tous les appareils) |
+| Données | Adresse e-mail ; empreinte argon2id du mot de passe ; dates de création, de confirmation de l'adresse, de dernière connexion, d'avertissement d'inactivité ; version des conditions acceptée et date ; préférence d'e-mails ; compteur de sessions (déconnexion de tous les appareils) |
 | Destinataires | Le responsable ; alwaysdata (hébergement) ; Resend (e-mails) |
 | Durée | Tant que le compte sert. Sans connexion pendant 3 ans : e-mail d'avertissement, puis suppression 30 jours après (`services/account_retention.py`, tâche mensuelle). Suppression immédiate à la demande, depuis le profil. Lien de confirmation : 48 heures ; lien de réinitialisation : 30 minutes, usage unique. |
 | Source dans le code | `db/models.py` (User, EmailVerificationToken, PasswordResetToken), `api/routes/auth.py` |
@@ -137,7 +137,7 @@ local du navigateur et ne sont pas envoyés au serveur : pas de traitement côt�
 ## Mesures de sécurité communes (art. 32)
 
 - HTTPS partout, HSTS ; en-têtes de sécurité (CSP, `X-Frame-Options`, `nosniff`).
-- Mots de passe : bcrypt. Jetons de connexion signés, 24 heures, révocables (déconnexion de tous les appareils).
+- Mots de passe : argon2id (les anciennes empreintes bcrypt sont remplacées à la connexion suivante). Jetons de connexion signés, 24 heures, révocables (déconnexion de tous les appareils).
 - Données de santé chiffrées par l'application, avec une clé distincte des accès à la base.
 - Adresse e-mail confirmée avant toute publication ; anti-robot à l'inscription ; limitation des tentatives par adresse IP réelle.
 - Secrets hors du dépôt (`.env`, variables alwaysdata, secrets GitHub) ; journaux sans adresse e-mail.

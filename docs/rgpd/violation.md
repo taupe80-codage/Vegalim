@@ -47,7 +47,7 @@ Selon ce qui est touché. Ne rien effacer : on a besoin des traces.
 ## Étape 3 — Évaluer le risque (avant la 48e heure)
 
 Répondre par écrit, dans le registre :
-1. **Quelles données ?** E-mails, mots de passe (empreintes bcrypt), profils, contributions, **données de santé** ?
+1. **Quelles données ?** E-mails, mots de passe (empreintes argon2id), profils, contributions, **données de santé** ?
 2. **Combien de personnes ?** Requête SQL sur la copie de la base, ou ordre de grandeur.
 3. **Lisibles ?** Données de santé : chiffrées ; la clé a-t-elle fui aussi ? Sauvegardes : la phrase a-t-elle fui ?
 4. **Conséquences possibles** : hameçonnage ciblé, révélation d'une maladie ou d'une allergie, perte de contributions.

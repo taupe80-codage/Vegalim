@@ -124,7 +124,7 @@ export function ConfidentialitePage() {
 
       <h2>3. Si vous créez un compte</h2>
       <ul>
-        <li><strong>Identification</strong> : adresse e-mail, mot de passe (jamais stocké en clair : seule une empreinte bcrypt est gardée), dates de création, de confirmation de l'adresse et de dernière connexion. Le prénom saisi à l'inscription n'est pas enregistré en base.</li>
+        <li><strong>Identification</strong> : adresse e-mail, mot de passe (jamais stocké en clair : seule une empreinte argon2id est gardée), dates de création, de confirmation de l'adresse et de dernière connexion. Le prénom saisi à l'inscription n'est pas enregistré en base.</li>
         <li><strong>Profil</strong> : régime, budget, nombre de convives, ingrédients aimés ou évités.</li>
         <li><strong>Personnalisation</strong> : recettes aimées, écartées ou consultées, pour adapter les suggestions ; versions de recettes que vous avez modifiées et enregistrées.</li>
         <li><strong>Contributions</strong> : recettes et photos proposées, avis et notes, réponses, signalements, corrections d'ingrédients (avec leur source), prix proposés pour la liste de courses. Elles sont publiées sous le pseudo que vous choisissez, jamais sous votre adresse.</li>
@@ -209,7 +209,7 @@ export function ConfidentialitePage() {
 
       <h2>10. Sécurité</h2>
       <p>
-        Connexions chiffrées (HTTPS), mots de passe protégés par bcrypt, données de santé chiffrées en base,
+        Connexions chiffrées (HTTPS), mots de passe protégés par argon2id, données de santé chiffrées en base,
         adresse confirmée par e-mail avant toute publication, anti-robot à l'inscription, limitation des
         tentatives, sauvegardes de la base.
       </p>

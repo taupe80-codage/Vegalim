@@ -26,7 +26,7 @@ Le détail des données, durées et prestataires est dans le [registre](registre
 En résumé :
 
 - **Sans compte** : consultation libre ; réglages gardés dans le navigateur ; rien sur le serveur sauf le journal d'accès (IP, 14 jours).
-- **Avec compte** : e-mail, mot de passe (bcrypt), profil, historique, contributions.
+- **Avec compte** : e-mail, mot de passe (empreinte argon2id), profil, historique, contributions.
 - **Santé, avec consentement explicite** : objectif et allergies chiffrés en base. Phase du cycle et ménopause : jamais enregistrées sur le serveur ; envoyées dans le corps d'une requête, sans identifiant, le temps de calculer la liste de recettes.
 - **Hébergement** : alwaysdata (France) ; site sur Cloudflare ; e-mails par Resend ; sauvegardes sur GitHub. Trois prestataires américains (voir section 5).
 
@@ -52,7 +52,7 @@ En résumé :
 ## 4. Mesures existantes
 
 **Sur les données :** chiffrement des données de santé par l'application (clé
-`HEALTH_DATA_KEY`, distincte des accès à la base) ; mots de passe bcrypt ; clés
+`HEALTH_DATA_KEY`, distincte des accès à la base) ; mots de passe hachés en argon2id ; clés
 d'API stockées en empreinte SHA-256 ; adresses e-mail pseudonymisées dans les
 journaux ; durées de conservation appliquées chaque jour.
 
@@ -78,7 +78,7 @@ restauration testée le 4 décembre 2026 ; sondes de disponibilité (UptimeRobot
 | Ce qui pourrait arriver | Vol des identifiants alwaysdata, GitHub ou d'un compte administrateur ; faille dans l'API ; fuite de la base |
 | Conséquences pour les personnes | Adresse e-mail et préférences alimentaires exposées (hameçonnage ciblé, gêne) ; si la clé de chiffrement fuit aussi : objectif de santé et allergies révélés |
 | Sources | Pirate, mot de passe réutilisé, erreur de configuration |
-| Mesures | Chiffrement des données de santé, bcrypt, secrets hors du dépôt, limitation des tentatives, CSP |
+| Mesures | Chiffrement des données de santé, argon2id, secrets hors du dépôt, limitation des tentatives, CSP |
 | Point faible | La clé `HEALTH_DATA_KEY` est dans les variables d'environnement du même serveur que la base : une prise de contrôle complète du compte alwaysdata donnerait les deux. Changement de clé possible depuis le 5 décembre 2026 (rechiffrement par l'API au démarrage, `services/cle_sante.py`). |
 | Gravité | Importante (données de santé, même peu nombreuses) |
 | Vraisemblance | Limitée |
@@ -142,7 +142,7 @@ restauration testée le 4 décembre 2026 ; sondes de disponibilité (UptimeRobot
 | Télécharger et ranger les contrats de sous-traitance (DPA) d'alwaysdata, Cloudflare, Resend et GitHub ; vérifier la certification DPF de Resend | 5 | Moyenne | Fait le 5 décembre 2026 (`contrats/`) ; fiche DPF n° 8907 à confirmer dans un navigateur |
 | Sauvegarde : ne plus faire passer la base en clair chez GitHub | 5 | Moyenne | Fait et mis en service le 5 décembre 2026 (`sauvegarde_chiffree.py`) ; anciens secrets GitHub supprimés |
 | Demander à alwaysdata (dpo@alwaysdata.com) sa liste de sous-traitants ultérieurs (annexe V) | 5 | Basse | À faire |
-| Refaire une restauration d'essai sur une sauvegarde contenant des comptes | 3 | Moyenne | Dans quelques semaines |
+| Refaire une restauration d'essai sur une sauvegarde contenant des comptes | 3 | Moyenne | Fait le 5 décembre 2026 sur la sauvegarde chiffrée par le serveur (19 tables, 1 compte, schéma à jour). Aucun profil de santé en base ce jour-là : le déchiffrement des données de santé reste à essayer quand il y en aura |
 | Revoir cette analyse à 1 000 membres, ou à l'arrivée du paiement | Tous | — | Prévu |
 
 ## 7. Conclusion
