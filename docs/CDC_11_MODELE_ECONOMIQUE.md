@@ -22,7 +22,7 @@ Le partage ci-dessous est remplacé par trois niveaux, appliqués par l'API
 | Premium | + planning, budget fixe, batch, anti-gaspi, courses, mode cuisine, nutrition et carences, bilan semaine, cycle, astro, FODMAP, sur place, version vegan, versions modifiées, export agenda |
 
 Paiement pas encore branché : activation manuelle (`scripts/comptes_premium.py`).
-Prix toujours à fixer. Les CGU (« service gratuit ») et des CGV seront à revoir à l'ouverture du paiement.
+Prix toujours à fixer. Conditions d'utilisation mises à jour le 5 décembre 2026 (article « Formules », version 2026-12-05) ; des CGV restent à rédiger avant d'ouvrir le paiement.
 
 ### Plan Gratuit (toujours disponible)
 Accès suffisant pour découvrir et utiliser le produit au quotidien.

@@ -55,8 +55,9 @@ export function MentionsLegalesPage() {
 
       <h2>Nature du service</h2>
       <p>
-        {SITE} propose gratuitement des recettes végétariennes, des menus, des listes de courses et des
-        informations nutritionnelles. <strong>Ces informations sont indicatives</strong> : elles ne
+        {SITE} propose des recettes végétariennes, des menus, des listes de courses et des
+        informations nutritionnelles. La recherche et les fiches sont gratuites ; certaines fonctions
+        demandent un compte, gratuit ou Premium (voir les <Link to="/conditions">conditions d'utilisation</Link>). <strong>Ces informations sont indicatives</strong> : elles ne
         constituent pas un avis médical ou diététique et ne remplacent pas une consultation. Les modes
         « diabète », « FODMAP » ou « cycle » aident à choisir des recettes ; ils ne prescrivent rien. En
         cas d'allergie, vérifiez toujours l'étiquette des produits.
@@ -231,12 +232,40 @@ export function ConditionsPage() {
     <Page title="Conditions d'utilisation">
       <h2>1. Objet</h2>
       <p>
-        {SITE} est un service gratuit de recettes végétariennes, de menus et d'informations nutritionnelles,
+        {SITE} est un service de recettes végétariennes, de menus et d'informations nutritionnelles,
         édité par {EDITEUR.nom} (voir les <Link to="/mentions-legales">mentions légales</Link>). Utiliser le
         site vaut acceptation des présentes conditions.
       </p>
 
-      <h2>2. Compte</h2>
+      <h2>2. Formules</h2>
+      <ul>
+        <li>
+          <strong>Sans compte</strong> : la recherche, les fiches recettes et les fiches ingrédients sont
+          ouvertes à tous, gratuitement.
+        </li>
+        <li>
+          <strong>Compte gratuit</strong> : il ajoute le profil, les favoris, Mon frigo, les avis et les
+          propositions de recettes et de photos.
+        </li>
+        <li>
+          <strong>Premium</strong> : il ajoute les autres fonctions (planning des repas, liste de courses,
+          mode cuisine, suivi nutritionnel, modes cycle, FODMAP et « Sur place », versions modifiées des
+          recettes, entre autres). Le détail de chaque formule est sur la page <Link to="/premium">Formules</Link>.
+        </li>
+      </ul>
+      <p>
+        Le Premium n'est pas encore en vente. En attendant, {SITE} peut l'accorder gratuitement, par exemple
+        pour un essai ou aux personnes qui modèrent le site, et le retirer ensuite. Quand il sera en vente, le
+        prix, la durée, le paiement et le droit de rétractation figureront dans des conditions générales de
+        vente, présentées avant tout paiement.
+      </p>
+      <p>
+        Le contenu des formules peut évoluer avec le service. Si une fonction passe d'une formule à une autre,
+        ce que vous avez enregistré (profil, favoris, versions de recettes, contributions) reste dans votre compte et
+        reste téléchargeable depuis votre profil.
+      </p>
+
+      <h2>3. Compte</h2>
       <ul>
         <li>Le compte est réservé aux personnes de {AGE_MINIMUM} ans et plus. Une personne, un compte.</li>
         <li>L'adresse e-mail doit être la vôtre : elle est confirmée par un lien avant de pouvoir publier quoi que ce soit.</li>
@@ -244,7 +273,7 @@ export function ConditionsPage() {
         <li>Vous pouvez supprimer votre compte à tout moment depuis votre profil.</li>
       </ul>
 
-      <h2>3. Ce que vous publiez</h2>
+      <h2>4. Ce que vous publiez</h2>
       <ul>
         <li>Vous publiez sous un pseudo. Il ne doit pas usurper l'identité d'une personne ni de {SITE}.</li>
         <li>Vous garantissez que les photos sont les vôtres et que les recettes, avis et corrections sont de vous et n'enfreignent les droits de personne.</li>
@@ -257,7 +286,7 @@ export function ConditionsPage() {
         <li>Sont interdits : contenus illicites, injurieux ou discriminatoires, publicité, données personnelles d'autrui, informations de santé présentées comme des conseils médicaux.</li>
       </ul>
 
-      <h2>4. Modération</h2>
+      <h2>5. Modération</h2>
       <p>
         Les recettes, photos et corrections sont relues avant publication. Chaque avis a un bouton
         « Signaler », et chaque fiche recette un lien « Signaler cette recette ou sa photo » (compte
@@ -268,7 +297,7 @@ export function ConditionsPage() {
         suspendre un compte en cas d'abus répétés.
       </p>
 
-      <h2>5. Informations nutritionnelles et santé</h2>
+      <h2>6. Informations nutritionnelles et santé</h2>
       <p>
         Les valeurs nutritionnelles, prix et empreintes carbone sont des estimations calculées à partir de
         tables publiques ; elles peuvent comporter des erreurs. {SITE} ne remplace ni un médecin ni un
@@ -276,16 +305,16 @@ export function ConditionsPage() {
         professionnel de santé.
       </p>
 
-      <h2>6. Responsabilité et disponibilité</h2>
+      <h2>7. Responsabilité et disponibilité</h2>
       <p>
-        Le service est fourni gratuitement, sans garantie de disponibilité permanente. {SITE} ne saurait être
+        Le service est fourni sans garantie de disponibilité permanente. {SITE} ne saurait être
         tenu responsable d'un usage des informations publiées contraire à ces conditions.
       </p>
 
-      <h2>7. Données personnelles</h2>
+      <h2>8. Données personnelles</h2>
       <p>Voir la <Link to="/confidentialite">politique de confidentialité</Link>.</p>
 
-      <h2>8. Droit applicable</h2>
+      <h2>9. Droit applicable</h2>
       <p>Ces conditions sont soumises au droit français. Pour toute question : <Mail />.</p>
     </Page>
   );

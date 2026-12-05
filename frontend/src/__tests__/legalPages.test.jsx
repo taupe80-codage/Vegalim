@@ -34,4 +34,14 @@ describe('pages légales', () => {
       expect(t).toContain(attendu);
     }
   });
+
+  it('conditions : les trois formules, Premium pas encore en vente, plus de « service gratuit »', () => {
+    const t = texte(<ConditionsPage />);
+    for (const attendu of ['Formules', 'Sans compte', 'Compte gratuit', 'Premium',
+      "Le Premium n'est pas encore en vente", 'conditions générales de vente', 'téléchargeable depuis votre profil']) {
+      expect(t).toContain(attendu);
+    }
+    expect(t).not.toContain('service gratuit');
+    expect(t).not.toContain('fourni gratuitement');
+  });
 });
