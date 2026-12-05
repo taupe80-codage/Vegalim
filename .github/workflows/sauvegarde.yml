@@ -98,7 +98,10 @@ jobs:
           fi
           # Le serveur a déjà relu la sauvegarde avec la phrase ; ici on vérifie
           # seulement qu'on a bien reçu un fichier chiffré par phrase (OpenPGP).
-          if ! gpg --batch --list-packets "$NOM.tar.gpg" 2>/dev/null | grep -q 'symkey enc packet'; then
+          # Sans la phrase, gpg finit en erreur après avoir listé les paquets :
+          # on garde sa sortie sans tenir compte de son code (pipefail).
+          paquets=$(gpg --batch --list-packets "$NOM.tar.gpg" 2>/dev/null || true)
+          if ! grep -q 'symkey enc packet' <<< "$paquets"; then
             echo "::error::Le fichier reçu n'est pas une sauvegarde chiffrée."
             exit 1
           fi
